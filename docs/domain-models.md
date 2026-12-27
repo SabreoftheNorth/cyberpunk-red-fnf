@@ -39,7 +39,7 @@ Cyberpunk RED Core Rulebook:
 - [x] Equipment models
 - [x] Combatant models
 - [x] Battlefield models
-- [ ] Encounter models
+- [x] Encounter models
 - [ ] Combat event models
 - [ ] Runtime validation
 - [ ] Automated rule tests
@@ -215,4 +215,76 @@ on page 183 lists 20 HP.
 
 Individual cover definitions may explicitly
 override the general material value.
+
+
+## Encounter Architecture
+
+An encounter is the authoritative gameplay snapshot
+containing the battlefield, combatants, factions
+and combat progression state.
+
+### Core Models
+
+- CombatActionIntent
+- ActionTarget
+- OngoingCombatTask
+- InitiativeRollRecord
+- InitiativeEntry
+- InitiativeState
+- CombatClock
+- CombatTurnState
+- TurnMovementState
+- TurnActionState
+- AttackActionBudget
+- HeldActionState
+- HeldActionResolutionContext
+- GrappleRelationship
+- GrapplingState
+- EncounterSettings
+- EncounterCombatState
+- Encounter
+
+### Encounter Principles
+
+- Initiative is normally REF + 1d10.
+- Initiative ties require additional rolls.
+- Resolved initiative order is authoritative.
+- Initiative normally persists across rounds.
+- Each completed round represents approximately
+  three seconds of combat time.
+- Standard movement and Run movement are separate.
+- Movement may be split around other Actions.
+- ROF 2 attacks may share one Attack Action.
+- ROF 1 attacks consume the full Attack Action.
+- Attack capacity units are an internal abstraction.
+- Held Actions expire within their declared round.
+- Held Actions may interrupt normal turn progression.
+- Grappling relationships are authoritative.
+- Grapple penalties are derived, not permanent.
+- Combat tasks may require multiple turns.
+- Encounter conclusions are manually controlled.
+- Rule enforcement and dice modes are configurable.
+- Homebrew content must be explicitly enabled.
+- Encounter snapshots are independent of UI state.
+
+### Application Defaults
+
+- Rule enforcement: assisted
+- Dice mode: mixed
+- Homebrew: disabled
+- Round duration: 3 seconds
+- Ordinary Attack Action capacity: 2 units
+
+### Additional Rule References
+
+Cyberpunk RED Core Rulebook:
+
+- Pages 126-127: Combat time and initiative
+- Page 127: Held Actions
+- Page 128: Multi-turn tasks
+- Page 168: Initiative and action economy
+- Page 169: Movement, Run and split ROF
+- Page 177: Grappling, choking and throwing
+- Page 184: Human shields
+- Page 197: NET Actions
 
