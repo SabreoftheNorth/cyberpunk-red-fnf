@@ -11,6 +11,10 @@ import type {
   ValidationResult,
 } from "./types";
 
+import {
+  RED_ATTACK_ACTION_CAPACITY,
+} from "../models";
+
 function isNonnegativeInteger(
   value: number,
 ): boolean {
@@ -119,6 +123,61 @@ export function validateCombatState(
     }
   }
 
+
+  // ATTACK ACTION BUDGET
+
+  if (turn !== null) {
+    const action = turn.action;
+
+    const attackBudget =
+      action.status === "attacking" ||
+      action.status === "spent"
+        ? action.attackBudget
+        : undefined;
+
+    if (attackBudget !== undefined) {
+      const path =
+        "combat.currentTurn.action.attackBudget";
+
+      if (
+        !isNonnegativeInteger(
+          attackBudget.spentCapacity,
+        ) ||
+        !isNonnegativeInteger(
+          attackBudget.attacksPerformed,
+        )
+      ) {
+        collector.error(
+          "ATTACK_INVALID_BUDGET",
+          path,
+          "Attack budget must contain nonnegative integers.",
+        );
+      }
+
+      if (
+        attackBudget.spentCapacity >
+        RED_ATTACK_ACTION_CAPACITY
+      ) {
+        collector.error(
+          "ATTACK_CAPACITY_EXCEEDED",
+          `${path}.spentCapacity`,
+          "Spent attack capacity exceeds the maximum.",
+        );
+      }
+
+      if (
+        attackBudget.attacksPerformed >
+        attackBudget.spentCapacity
+      ) {
+        collector.error(
+          "ATTACK_COUNT_EXCEEDS_CAPACITY",
+          `${path}.attacksPerformed`,
+          "Attack count exceeds consumed capacity.",
+        );
+      }
+    }
+  }
+
   // HELD ACTIONS
 
   const heldActionIds = new Set<string>();
@@ -164,6 +223,33 @@ export function validateCombatState(
       );
     }
   });
+
+
+  // CURRENT TURN HELD ACTION REFERENCE
+
+  if (turn !== null && turn.action.status === "held") {
+    const heldActionId = turn.action.heldActionId;
+
+    const held = combat.heldActions.find(
+      (entry) => entry.id === heldActionId,
+    );
+
+    if (!held) {
+      collector.error(
+        "TURN_UNKNOWN_HELD_ACTION",
+        "combat.currentTurn.action.heldActionId",
+        "Current turn references an unknown held action.",
+      );
+    } else if (
+      held.ownerCombatantId !== turn.combatantId
+    ) {
+      collector.error(
+        "TURN_HELD_ACTION_OWNER_MISMATCH",
+        "combat.currentTurn.action.heldActionId",
+        "Held action belongs to another combatant.",
+      );
+    }
+  }
 
   // PENDING HELD ACTION
 

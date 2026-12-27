@@ -1,13 +1,33 @@
 
 import { z } from "zod";
 
-import type {
-  Encounter,
-} from "../models";
+import type { Encounter } from "../models";
 
 import {
   DOMAIN_SCHEMA_VERSION,
 } from "../factories/identity";
+
+import {
+  EncounterSchema,
+  TimestampSchema,
+} from "../validation/schemas";
+
+import {
+  validateEncounter,
+} from "../validation/encounter";
+
+import type {
+  ValidationIssue,
+  ValidationResult,
+} from "../validation/types";
+
+import type {
+  ValidationCatalog,
+} from "../validation/catalog";
+
+// ==================================================
+// FILE FORMAT
+// ==================================================
 
 export const ENCOUNTER_FILE_FORMAT =
   "cyberpunk-red-fnf-encounter";
@@ -24,117 +44,80 @@ export interface EncounterExportDocument {
   encounter: Encounter;
 }
 
-const EncounterEnvelopeSchema = z.object({
-  format: z.literal(ENCOUNTER_FILE_FORMAT),
+// ==================================================
+// IMPORT RESULT TYPES
+// ==================================================
 
-  formatVersion: z.literal(
-    ENCOUNTER_FILE_VERSION,
-  ),
+export type EncounterImportFailureStage =
+  | "json"
+  | "schema"
+  | "domain";
 
-  exportedAt: z.string(),
+export interface EncounterImportOptions {
+  catalog?: ValidationCatalog;
 
-  encounter: z.object({
-    id: z.string().min(1),
+  includeWarnings?: boolean;
+}
 
-    schemaVersion: z.literal(
-      DOMAIN_SCHEMA_VERSION,
+export interface EncounterImportSuccess {
+  success: true;
+
+  document: EncounterExportDocument;
+
+  encounter: Encounter;
+
+  validation: ValidationResult;
+
+  warnings: ValidationIssue[];
+}
+
+export interface EncounterImportFailure {
+  success: false;
+
+  stage: EncounterImportFailureStage;
+
+  message: string;
+
+  issues: ValidationIssue[];
+}
+
+export type EncounterImportResult =
+  | EncounterImportSuccess
+  | EncounterImportFailure;
+
+// ==================================================
+// COMPLETE DOCUMENT SCHEMA
+// ==================================================
+
+export const EncounterExportDocumentSchema =
+  z.strictObject({
+    format: z.literal(
+      ENCOUNTER_FILE_FORMAT,
     ),
 
-    name: z.string().min(1),
-
-    status: z.enum([
-      "preparation",
-      "initiative",
-      "active",
-      "paused",
-      "completed",
-      "abandoned",
-    ]),
-
-    settings: z.object({
-      ruleMode: z.enum([
-        "strict",
-        "assisted",
-        "sandbox",
-      ]),
-
-      diceMode: z.enum([
-        "automatic",
-        "manual",
-        "mixed",
-      ]),
-
-      allowHomebrew: z.boolean(),
-    }),
-
-    narrative: z.object({
-      objectives: z.array(z.string()),
-    }),
-
-    battlefield: z.object({
-      id: z.string().min(1),
-
-      encounterId: z.string().min(1),
-
-      grid: z.object({
-        dimensions: z.object({
-          columns: z.number().int().positive(),
-          rows: z.number().int().positive(),
-        }),
-
-        cellSize: z.literal(2),
-      }),
-    }),
-
-    combatants: z.array(
-      z.object({
-        id: z.string().min(1),
-
-        encounterId: z.string().min(1),
-
-        identity: z.object({
-          name: z.string().min(1),
-        }),
-      }),
+    formatVersion: z.literal(
+      ENCOUNTER_FILE_VERSION,
     ),
 
-    factions: z.object({
-      factions: z.array(z.unknown()),
-      relationships: z.array(z.unknown()),
+    exportedAt: TimestampSchema,
+
+    encounter: EncounterSchema.extend({
+      schemaVersion: z.literal(
+        DOMAIN_SCHEMA_VERSION,
+      ),
+
+      metadata:
+        EncounterSchema.shape.metadata.extend({
+          schemaVersion: z.literal(
+            DOMAIN_SCHEMA_VERSION,
+          ),
+        }),
     }),
+  }) satisfies z.ZodType<EncounterExportDocument>;
 
-    combat: z.object({
-      clock: z.object({
-        roundNumber:
-          z.number().int().nonnegative(),
-
-        completedRounds:
-          z.number().int().nonnegative(),
-
-        totalTurnsCompleted:
-          z.number().int().nonnegative(),
-      }),
-
-      initiative: z.object({
-        entries: z.array(z.unknown()),
-      }),
-
-      heldActions: z.array(z.unknown()),
-
-      ongoingTasks: z.array(z.unknown()),
-    }),
-
-    conclusion: z.unknown(),
-
-    metadata: z.object({
-      createdAt: z.string(),
-      updatedAt: z.string(),
-      schemaVersion: z.number().int(),
-    }),
-
-    tags: z.array(z.string()),
-  }),
-});
+// ==================================================
+// EXPORT
+// ==================================================
 
 export function serializeEncounter(
   encounter: Encounter,
@@ -153,37 +136,105 @@ export function serializeEncounter(
   return JSON.stringify(document, null, 2);
 }
 
-/**
- * Preliminary import inspection.
- *
- * This validates the file envelope and selected
- * structural fields, but does not yet establish
- * that the entire encounter is valid.
- */
-export function inspectEncounterExport(
+// ==================================================
+// INTERNAL DOCUMENT PARSING
+// ==================================================
+
+type DocumentParseResult =
+  | {
+      success: true;
+      document: EncounterExportDocument;
+    }
+  | EncounterImportFailure;
+
+function parseDocument(
   json: string,
-): unknown {
-  let document: unknown;
+): DocumentParseResult {
+  let raw: unknown;
 
   try {
-    document = JSON.parse(json);
+    raw = JSON.parse(json);
   } catch {
-    throw new Error(
-      "Invalid encounter JSON.",
-    );
+    return {
+      success: false,
+
+      stage: "json",
+
+      message: "Invalid encounter JSON.",
+
+      issues: [
+        {
+          code: "IMPORT_INVALID_JSON",
+
+          severity: "error",
+
+          path: "$",
+
+          message:
+            "The document is not valid JSON.",
+        },
+      ],
+    };
   }
 
-  const result =
-    EncounterEnvelopeSchema.safeParse(document);
+  const parsed =
+    EncounterExportDocumentSchema.safeParse(
+      raw,
+    );
+
+  if (!parsed.success) {
+    return {
+      success: false,
+
+      stage: "schema",
+
+      message:
+        "Invalid or unsupported encounter document.",
+
+      issues: parsed.error.issues.map(
+        (issue): ValidationIssue => ({
+          code: "IMPORT_INVALID_SCHEMA",
+
+          severity: "error",
+
+          path: issue.path.length === 0
+            ? "$"
+            : issue.path.map(String).join("."),
+
+          message: issue.message,
+        }),
+      ),
+    };
+  }
+
+  return {
+    success: true,
+
+    document: parsed.data,
+  };
+}
+
+// ==================================================
+// BACKWARD-COMPATIBLE INSPECTION
+// ==================================================
+
+export function inspectEncounterExport(
+  json: string,
+): EncounterExportDocument {
+  const result = parseDocument(json);
 
   if (!result.success) {
     throw new Error(
-      "Invalid or unsupported encounter document: " +
-      result.error.message,
+      result.message +
+      " " +
+      result.issues.map(
+        (issue) =>
+          `${issue.path}: ${issue.message}`,
+      ).join("; "),
     );
   }
 
-  const encounter = result.data.encounter;
+  const { encounter } = result.document;
 
   if (
     encounter.battlefield.encounterId !==
@@ -195,14 +246,97 @@ export function inspectEncounterExport(
   }
 
   for (const combatant of encounter.combatants) {
-    if (combatant.encounterId !== encounter.id) {
+    if (
+      combatant.encounterId !== encounter.id
+    ) {
       throw new Error(
         "Combatant encounter ID mismatch.",
       );
     }
   }
 
-  // Return the original document so that fields
-  // outside the preliminary schema are preserved.
-  return document;
+  return result.document;
+}
+
+// ==================================================
+// SAFE IMPORT
+// ==================================================
+
+export function safeImportEncounter(
+  json: string,
+  options: EncounterImportOptions = {},
+): EncounterImportResult {
+  const parsed = parseDocument(json);
+
+  if (!parsed.success) {
+    return parsed;
+  }
+
+  const { document } = parsed;
+
+  const { encounter } = document;
+
+  const validation = validateEncounter(
+    encounter,
+    {
+      includeWarnings:
+        options.includeWarnings ?? true,
+    },
+    options.catalog,
+  );
+
+  if (!validation.valid) {
+    return {
+      success: false,
+
+      stage: "domain",
+
+      message:
+        "Encounter failed domain validation.",
+
+      issues: validation.issues,
+    };
+  }
+
+  return {
+    success: true,
+
+    document,
+
+    encounter,
+
+    validation,
+
+    warnings: validation.issues.filter(
+      (issue) =>
+        issue.severity === "warning",
+    ),
+  };
+}
+
+// ==================================================
+// THROWING IMPORT CONVENIENCE FUNCTION
+// ==================================================
+
+export function importEncounter(
+  json: string,
+  options: EncounterImportOptions = {},
+): Encounter {
+  const result = safeImportEncounter(
+    json,
+    options,
+  );
+
+  if (!result.success) {
+    throw new Error(
+      result.message +
+      " " +
+      result.issues.map(
+        (issue) =>
+          `${issue.path}: ${issue.message}`,
+      ).join("; "),
+    );
+  }
+
+  return result.encounter;
 }

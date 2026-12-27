@@ -610,3 +610,150 @@ Gameplay rule enforcement remains separate.
 Edge-based objects connect orthogonally adjacent
 grid cells as a battlefield representation convention.
 
+
+## Domain Integration and Runtime Validation
+
+### Validation Architecture
+
+The domain uses two complementary validation layers:
+
+1. Runtime schemas using Zod.
+2. Domain invariant and relationship validation.
+
+Runtime schemas validate external data structures before they
+enter the domain layer. Domain validators enforce relationships,
+resource constraints, ownership, and internal consistency.
+
+Runtime validation does not replace gameplay rule enforcement.
+
+### Runtime Schema Coverage
+
+Implemented runtime schemas include:
+
+- Shared identifiers, timestamps, coordinates, and metadata.
+- Dice expressions and combat action intents.
+- Initiative, combat clocks, and turn progression.
+- Movement and attack budgets.
+- Held actions, grappling, and ongoing tasks.
+- Equipment instances, ammunition, and inventory.
+- Character attributes, skills, and modifiers.
+- Role ranks, resources, and allocations.
+- Luck, Humanity, health, and Death Save state.
+- Critical injuries and status effects.
+- Combatant templates and encounter instances.
+- Battlefield grids and terrain.
+- Destructible cover and battlefield objects.
+- Deployment zones and spawn points.
+- Battlefield backgrounds and environmental state.
+- Battlefield templates and encounter instances.
+- Factions and faction relationships.
+- Complete encounter state.
+
+Schemas reject unsupported properties and malformed data
+without silently coercing or repairing values.
+
+### Encounter Serialization
+
+The encounter JSON format uses:
+
+- Format identifier: cyberpunk-red-fnf-encounter
+- File format version: 1
+- Domain schema version: 1
+
+Public serialization functions:
+
+- serializeEncounter()
+- inspectEncounterExport()
+- safeImportEncounter()
+- importEncounter()
+
+The import pipeline performs JSON parsing, version validation,
+complete runtime schema validation, and domain validation.
+
+Catalog validation is optional. Imports without a catalog
+cannot guarantee that referenced content definitions exist.
+
+Validation warnings are non-blocking. Validation errors
+prevent successful import.
+
+Unsupported versions are rejected. Automatic version
+migration is not currently implemented.
+
+### History and Snapshot Integrity
+
+History validation covers:
+
+- Snapshot ownership and identifiers.
+- Snapshot revision ordering.
+- Transaction chains.
+- Event ownership and transaction references.
+- History cursor consistency.
+- Checkpoint references.
+
+Snapshots contain independent copies of encounter state.
+
+The current encounter export format does not include history,
+combat logs, checkpoints, content packs, or image assets.
+
+### Integration Fixture
+
+The Warehouse fixture provides a synthetic encounter for
+testing domain components together.
+
+It includes:
+
+- A 15 by 12 battlefield.
+- Four combatants.
+- Two hostile factions.
+- Terrain overrides.
+- Destructible walls and crates.
+- Weapons, armor, and ammunition.
+- Initial encounter history and combat log state.
+
+Additional fixtures represent active combat, held actions,
+and ongoing tasks.
+
+Fixture values are synthetic and do not constitute an
+official Cyberpunk RED equipment catalog.
+
+### Current Limitations
+
+The domain foundation represents combat state but does not
+yet execute the complete Friday Night Firefight rules.
+
+The following remain future implementation work:
+
+- Dice resolution and critical dice behavior.
+- Effective STAT and skill calculations.
+- Modifier aggregation.
+- Initiative resolution.
+- Movement and pathfinding.
+- Line of sight and attack resolution.
+- Damage, armor ablation, and critical injuries.
+- Death Saves and stabilization resolution.
+- Role ability execution.
+- Cyberware and status effect behavior.
+- Undo and redo execution.
+- Complete history and combat log serialization.
+- Runtime validation of imported content packs.
+- Persistent storage and asset management.
+- Tactical user interface.
+
+### Architectural Principles
+
+- Domain logic remains independent of React and persistence.
+- Character templates remain independent of deployed instances.
+- Battlefield templates remain independent of encounter maps.
+- Combat state is represented explicitly.
+- Official rules and homebrew extensions remain distinguishable.
+- Invalid imported data is rejected rather than silently repaired.
+- Gameplay calculations are implemented as testable domain functions.
+- Official gameplay rules reference printed Core Rulebook pages.
+
+### Phase 0.3 Completion
+
+The domain model, factory, fixture, validation, and encounter
+serialization foundations are implemented.
+
+Subsequent development will focus on deterministic rules
+execution and the tactical application interface.
