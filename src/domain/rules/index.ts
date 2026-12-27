@@ -10,3 +10,5 @@ export * from "./lucky-check";
 export * from "./enforcement-types";
 export * from "./rule-enforcement";
 export * from "./enforcement-adapters";
+export * from "./check-dice";
+export * from "./skill-check-pipeline";
