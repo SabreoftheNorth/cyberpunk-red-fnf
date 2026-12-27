@@ -138,8 +138,8 @@
 @media (max-height: 800px) {
   .fnf-shell {
     --fnf-initiative-height: 64px;
-    --fnf-action-height: 64px;
-    --fnf-log-height: 112px;
+    --fnf-action-height: 80px;
+    --fnf-log-height: 140px;
   }
 }
 

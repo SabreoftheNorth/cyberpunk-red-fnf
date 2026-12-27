@@ -76,7 +76,26 @@ export const WAREHOUSE_PISTOL: WeaponDefinition = {
     ],
   },
 
-  attackProfiles: [],
+  attackProfiles: [
+  {
+    id: "fixture-pistol-single-shot",
+    name: "Single Shot",
+    mode: "single-shot",
+
+    skillId: "handgun",
+
+    rateOfFire: 2,
+    ammunitionCost: 1,
+
+    allowsAimedShot: true,
+
+    compatibleAmmoTypeIds: [
+      "fixture-pistol-ammo",
+    ],
+
+    notes: "Development-only attack profile.",
+  },
+],
   attachmentSlots: 0,
 };
 
