@@ -11,7 +11,6 @@ import {
   Grid3X3,
   Move,
   RotateCcw,
-  Shield,
   Target,
   Terminal,
   Footprints,
@@ -22,13 +21,11 @@ import {
 import {
   AppShell,
   AppHeader,
-  WorkspacePlaceholder,
 } from "../components/layout";
 
 import {
   Button,
   Panel,
-  StatusLabel,
 } from "../components/ui";
 
 import type {
@@ -37,6 +34,7 @@ import type {
 
 import {
   createCombatStateFixture,
+  WAREHOUSE_CONTENT,
 } from "../domain/fixtures";
 
 import {
@@ -50,6 +48,14 @@ import {
 import type {
   FactionPresentationMap,
 } from "../features/combatants/presentation";
+
+import {
+  BattlefieldViewport,
+} from "../features/battlefield/BattlefieldViewport";
+
+import {
+  CombatantInspector,
+} from "../features/combatants/inspector/CombatantInspector";
 
 export interface TacticalWorkspaceProps {
   onOpenDesignPreview: () => void;
@@ -162,42 +168,16 @@ const factions: FactionPresentationMap =
         <Panel
           title="Battlefield"
           icon={<Grid3X3 size={15} />}
-          contentClassName="!p-0"
+          contentClassName="!p-0 overflow-hidden"
           headerActions={
-            <StatusLabel tone="neutral">
-              Preview
-            </StatusLabel>
+            <span className="font-data text-[10px] uppercase text-fnf-muted">
+              {encounter.battlefield.name}
+            </span>
           }
         >
-          <div
-            className={[
-              "fnf-battlefield-placeholder",
-
-              "flex h-full min-h-0 min-w-0",
-
-              "items-center justify-center",
-            ].join(" ")}
-          >
-            <div
-              className={[
-                "mx-4 w-full max-w-72",
-
-                "rounded-panel border",
-
-                "border-fnf-border-strong",
-
-                "bg-fnf-background/95",
-
-                "px-4 py-5 shadow-tactical",
-              ].join(" ")}
-            >
-              <WorkspacePlaceholder
-                title="Tactical Viewport"
-                description="The interactive battlefield will be initialized in a subsequent milestone."
-                icon={<Crosshair size={36} />}
-              />
-            </div>
-          </div>
+          <BattlefieldViewport
+            grid={encounter.battlefield.grid}
+          />
         </Panel>
       }
 
@@ -206,24 +186,16 @@ const factions: FactionPresentationMap =
          ===================================== */
 
       inspector={
-        <Panel
-          title="Inspector"
-          icon={<Shield size={15} />}
-        >
-          {selectedCombatant ? (
-            <WorkspacePlaceholder
-              title={selectedCombatant.identity.name}
-              description="Combatant selected. The full character inspector will be implemented in Phase 0.5.5."
-              icon={<Target size={32} />}
-            />
-          ) : (
-            <WorkspacePlaceholder
-              title="No Selection"
-              description="Select a combatant from the roster or initiative timeline."
-              icon={<Target size={32} />}
-            />
-          )}
-        </Panel>
+        <CombatantInspector
+          combatant={selectedCombatant}
+          factions={factions}
+          catalog={WAREHOUSE_CONTENT}
+          active={
+            selectedCombatant !== null &&
+            selectedCombatant.id ===
+              initiative.activeCombatantId
+          }
+        />
       }
 
       /* =====================================
