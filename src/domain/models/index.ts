@@ -26,3 +26,8 @@ export * from "./turns";
 export * from "./held-actions";
 export * from "./grappling";
 export * from "./encounters";
+export * from "./roll-records";
+export * from "./combat-results";
+export * from "./combat-events";
+export * from "./combat-log";
+export * from "./encounter-history";

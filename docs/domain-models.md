@@ -288,3 +288,73 @@ Cyberpunk RED Core Rulebook:
 - Page 184: Human shields
 - Page 197: NET Actions
 
+
+## Combat Events and Encounter History
+
+Combat operations produce structured events and
+updated encounter snapshots.
+
+### Core Models
+
+- RecordedDie
+- DiceRollRecord
+- RollModifierRecord
+- CheckResolutionRecord
+- AttackResolutionRecord
+- ArmorInteractionRecord
+- CriticalInjuryResolutionRecord
+- CombatantDamageRecord
+- CoverDamageRecord
+- MovementResolutionRecord
+- ActionResolutionRecord
+- CombatEvent
+- CombatEventPayloadMap
+- CombatRuleOverrideRecord
+- CombatLogEntry
+- CombatLogFilter
+- EncounterSnapshot
+- EncounterTransaction
+- EncounterCheckpoint
+- EncounterHistoryState
+
+### Architectural Principles
+
+- Individual dice results must be preserved.
+- Manual and automatic dice rolls are recorded.
+- Action intentions are separate from results.
+- Attack checks are separate from damage rolls.
+- Raw damage and effective armor SP are separate.
+- Critical injury bonus damage is recorded separately.
+- Combatant damage and cover damage are distinct.
+- Combat events are strongly typed.
+- Related events share one transaction identifier.
+- Encounter snapshots are authoritative.
+- Events describe changes rather than applying them.
+- Combat logs are derived presentation records.
+- Undo and redo operate on complete transactions.
+- Restoring snapshots must not reroll dice.
+- History remains separate from encounter state.
+- Manual rule overrides require explicit reasons.
+- Named checkpoints survive redo branch removal.
+
+### Application Defaults
+
+- Maximum undo transactions: 100
+- Automatic checkpoints: enabled
+- Round-start checkpoints: enabled
+- Pre-combat checkpoints: enabled
+
+### Additional Rule References
+
+Cyberpunk RED Core Rulebook:
+
+- Pages 128-130: Skill checks
+- Page 130: Critical successes and failures
+- Page 168: Initiative
+- Page 172: Ranged attack resolution
+- Page 173: Autofire
+- Page 176: Melee combat and armor
+- Page 182: Destructible cover
+- Page 186: Damage, armor and Death Saves
+- Pages 187-188: Critical injuries
+
