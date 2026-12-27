@@ -358,3 +358,47 @@ Cyberpunk RED Core Rulebook:
 - Page 186: Damage, armor and Death Saves
 - Pages 187-188: Critical injuries
 
+
+## Domain Integration
+
+Domain integration verifies that independently
+defined models can operate as one coherent
+encounter state.
+
+### Integration Stages
+
+- [x] 0.3.7.1 Domain audit and testing infrastructure
+- [ ] 0.3.7.2 Default factories and initial state
+- [ ] 0.3.7.3 Sample encounter and serialization
+- [ ] 0.3.7.4 Domain invariants and integration tests
+
+### Domain Directories
+
+- models: Domain types and constants
+- factories: Valid domain object construction
+- fixtures: Development and test data
+- serialization: JSON conversion and compatibility
+- validation: Domain invariants
+- rules: Pure Cyberpunk RED rule functions
+- dice: Dice generation and resolution
+- geometry: Grid and spatial calculations
+
+### Testing Principles
+
+- Domain tests run independently of React.
+- Unit tests verify isolated functions.
+- Integration tests verify connected systems.
+- Test fixtures use deterministic data.
+- Tests must not depend on external services.
+- TypeScript compilation and runtime tests
+  are separate verification requirements.
+- Application defaults are distinguished
+  from official Cyberpunk RED rules.
+
+### Verification Commands
+
+- npm run typecheck
+- npm run test
+- npm run test:watch
+- npm run check
+
