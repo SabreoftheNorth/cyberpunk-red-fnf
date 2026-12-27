@@ -445,3 +445,46 @@ Deferred integration issues:
 - Normalize imported injury timing references.
 - Define history cursor and undo semantics.
 
+
+### Warehouse Development Fixture
+
+The Warehouse Test is a synthetic encounter
+used for domain integration and future
+combat engine development.
+
+Initial fixture:
+
+- 15 by 12 battlefield
+- Four manually controlled combatants
+- Independent health and equipment
+- Unique equipment instance identifiers
+- Initial encounter snapshot
+- Empty encounter history and combat log
+
+Fixture statistics and equipment are synthetic.
+They do not represent official content or
+canonical campaign character sheets.
+
+### Encounter Serialization
+
+Encounter exports use a versioned JSON envelope.
+
+- File format: cyberpunk-red-fnf-encounter
+- File format version: 1
+- Domain schema version: 1
+
+Preliminary import inspection validates the
+document envelope, selected structural fields,
+and encounter ownership references.
+
+Full runtime validation is required before
+imported data can become authoritative state.
+
+Pending fixture additions:
+
+- Faction definitions and relationships
+- Terrain catalog
+- Destructible cover
+- Ammunition definitions and loaded weapons
+- Complete runtime deserialization
+
