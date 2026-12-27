@@ -36,10 +36,58 @@ Cyberpunk RED Core Rulebook:
 - [x] Primary STAT models
 - [x] Skill models
 - [x] Role models
-- [ ] Equipment models
+- [x] Equipment models
 - [ ] Combatant models
 - [ ] Battlefield models
 - [ ] Encounter models
 - [ ] Combat event models
 - [ ] Runtime validation
 - [ ] Automated rule tests
+
+## Equipment Architecture
+
+Equipment is separated into catalog definitions
+and individual equipment instances.
+
+### Definitions
+
+- WeaponDefinition
+- ArmorDefinition
+- ShieldDefinition
+- AmmunitionDefinition
+- AttachmentDefinition
+
+### Instances
+
+- WeaponInstance
+- ArmorInstance
+- ShieldInstance
+- AmmunitionStack
+- AttachmentInstance
+
+### Equipment Principles
+
+- Catalog definitions remain unchanged during combat.
+- Ammunition and malfunctions belong to weapon instances.
+- Alternate attack modes use separate attack profiles.
+- Armor sources maintain independent SP values.
+- Shields use HP rather than SP.
+- Inventory ownership is separate from active loadout.
+- Special mechanics reference dedicated rule handlers.
+- Official and homebrew equipment remain distinguishable.
+
+### Additional Rule References
+
+Cyberpunk RED Core Rulebook:
+
+- Page 94: Ranged weapons and ammunition
+- Page 96: Armor and weapon attachments
+- Pages 171-174: Ranged attacks and alternate fire modes
+- Pages 175-177: Melee combat
+- Pages 183-184: Shields
+- Pages 184-186: Armor and damage
+- Pages 340-341: Weapon catalogs
+- Page 342: Weapon quality
+- Pages 342-343: Weapon attachments
+- Page 344 onward: Special ammunition
+
