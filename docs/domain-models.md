@@ -37,7 +37,7 @@ Cyberpunk RED Core Rulebook:
 - [x] Skill models
 - [x] Role models
 - [x] Equipment models
-- [ ] Combatant models
+- [x] Combatant models
 - [ ] Battlefield models
 - [ ] Encounter models
 - [ ] Combat event models
@@ -90,4 +90,52 @@ Cyberpunk RED Core Rulebook:
 - Page 342: Weapon quality
 - Pages 342-343: Weapon attachments
 - Page 344 onward: Special ammunition
+
+
+## Combatant Architecture
+
+Combatants are divided into reusable templates
+and encounter-specific instances.
+
+### Core Models
+
+- CombatantData
+- CombatantTemplate
+- CombatantInstance
+- CombatantIdentity
+- HealthState
+- DeathSaveState
+- CriticalInjuryDefinition
+- CriticalInjuryInstance
+- StatusEffectDefinition
+- StatusEffectInstance
+- FactionState
+- CyberwareState
+
+### Combatant Principles
+
+- Templates must not be mutated by encounter actions.
+- Encounter instances maintain independent equipment state.
+- Wound states are derived from HP and life state.
+- Reaching zero HP does not automatically cause death.
+- Base and accumulated Death Save penalties are separate.
+- Critical injuries are separate from wound states.
+- Status effects support explicit expiration conditions.
+- Factions do not restrict manual player control.
+- Cyberware mechanics use dedicated rule handlers.
+- Initiative and action economy belong to encounter state.
+- Grappling relationships belong to encounter state.
+- Campaign progression requires explicit template updates.
+
+### Additional Rule References
+
+Cyberpunk RED Core Rulebook:
+
+- Pages 72-73: Primary STATs
+- Pages 79-80: Derived STATs
+- Page 186: Wound states
+- Page 187: Body critical injuries
+- Page 188: Head critical injuries and Death Saves
+- Pages 222-223: Stabilization and healing
+- Page 358 onward: Cyberware
 
