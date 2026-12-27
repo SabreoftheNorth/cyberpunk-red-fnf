@@ -28,6 +28,7 @@ import type {
 import { validateCombatant } from "./combatant";
 import { validateEquipment } from "./equipment";
 import { validateBattlefield } from "./battlefield";
+import { validateCombatState } from "./combat-state";
 
 export function validateEncounter(
   encounter: Encounter,
@@ -476,5 +477,11 @@ export function validateEncounter(
     },
   );
   
+    // COMBAT STATE VALIDATION
+
+  collector.merge(
+    validateCombatState(encounter, options),
+  );
+
   return collector.result();
 }
