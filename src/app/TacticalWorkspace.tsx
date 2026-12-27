@@ -5,7 +5,6 @@ import {
 } from "react";
 
 import {
-  Activity,
   ChevronDown,
   ChevronUp,
   Crosshair,
@@ -15,8 +14,6 @@ import {
   Shield,
   Target,
   Terminal,
-  Timer,
-  Users,
   Footprints,
   Hand,
   ChevronRight,
@@ -34,6 +31,26 @@ import {
   StatusLabel,
 } from "../components/ui";
 
+import type {
+  CombatantId,
+} from "../domain/models";
+
+import {
+  createCombatStateFixture,
+} from "../domain/fixtures";
+
+import {
+  CombatantRoster,
+} from "../features/combatants/CombatantRoster";
+
+import {
+  InitiativeTimeline,
+} from "../features/initiative/InitiativeTimeline";
+
+import type {
+  FactionPresentationMap,
+} from "../features/combatants/presentation";
+
 export interface TacticalWorkspaceProps {
   onOpenDesignPreview: () => void;
 }
@@ -45,6 +62,51 @@ export function TacticalWorkspace({
     useState(false);
 
   const logContentId = useId();
+
+
+const [fixture] = useState(
+  () => createCombatStateFixture(),
+);
+
+const { encounter } = fixture;
+
+const { initiative, clock } = encounter.combat;
+
+const [
+  selectedCombatantId,
+  setSelectedCombatantId,
+] = useState<CombatantId | null>(
+  initiative.activeCombatantId,
+);
+
+const selectedCombatant =
+  encounter.combatants.find(
+    (combatant) =>
+      combatant.id === selectedCombatantId,
+  ) ?? null;
+
+const referenceFactionId =
+  fixture.actor.factionId;
+
+const opposingFactionId =
+  fixture.target.factionId;
+
+const factions: FactionPresentationMap =
+  Object.fromEntries(
+    encounter.factions.factions.map((faction) => [
+      faction.id,
+      {
+        name: faction.name,
+
+        tone:
+          faction.id === referenceFactionId
+            ? "friendly"
+            : faction.id === opposingFactionId
+              ? "hostile"
+              : "neutral",
+      },
+    ]),
+  );
 
   return (
     <AppShell
@@ -67,64 +129,15 @@ export function TacticalWorkspace({
          ===================================== */
 
       initiative={
-        <section
-          className={[
-            "flex min-h-0 min-w-0 items-stretch",
-
-            "rounded-panel border border-fnf-border",
-
-            "bg-fnf-surface",
-          ].join(" ")}
-        >
-          <div
-            className={[
-              "flex w-32 shrink-0 flex-col",
-
-              "justify-center gap-1 px-3",
-
-              "border-r border-fnf-border",
-            ].join(" ")}
-          >
-            <div className="flex items-center gap-2">
-              <Timer
-                size={13}
-                className="text-fnf-primary"
-                aria-hidden="true"
-              />
-
-              <span className="font-tactical text-xs font-bold uppercase tracking-widest text-fnf-primary">
-                Round 00
-              </span>
-            </div>
-
-            <span className="font-data text-xl leading-none text-fnf-text">
-              00:00
-            </span>
-
-            <span className="font-data text-[9px] uppercase text-fnf-muted">
-              Combat time
-            </span>
-          </div>
-
-          <div className="flex min-w-0 flex-1 items-center justify-center px-3">
-            <div className="flex items-center gap-3 text-fnf-muted">
-              <Activity
-                size={20}
-                aria-hidden="true"
-              />
-
-              <div>
-                <p className="font-tactical text-sm font-bold uppercase tracking-widest">
-                  Initiative Timeline
-                </p>
-
-                <p className="text-xs">
-                  Combat has not started.
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
+        <InitiativeTimeline
+          initiative={initiative}
+          combatants={encounter.combatants}
+          factions={factions}
+          roundNumber={clock.roundNumber}
+          elapsedSeconds={clock.completedRounds * 3}
+          selectedCombatantId={selectedCombatantId}
+          onSelect={setSelectedCombatantId}
+        />
       }
 
       /* =====================================
@@ -132,21 +145,13 @@ export function TacticalWorkspace({
          ===================================== */
 
       roster={
-        <Panel
-          title="Combatants"
-          icon={<Users size={15} />}
-          headerActions={
-            <span className="font-data text-xs text-fnf-muted">
-              00
-            </span>
-          }
-        >
-          <WorkspacePlaceholder
-            title="Empty Roster"
-            description="Combatants will appear here when an encounter is loaded."
-            icon={<Users size={30} />}
-          />
-        </Panel>
+        <CombatantRoster
+          combatants={encounter.combatants}
+          factions={factions}
+          selectedCombatantId={selectedCombatantId}
+          activeCombatantId={initiative.activeCombatantId}
+          onSelect={setSelectedCombatantId}
+        />
       }
 
       /* =====================================
@@ -205,11 +210,19 @@ export function TacticalWorkspace({
           title="Inspector"
           icon={<Shield size={15} />}
         >
-          <WorkspacePlaceholder
-            title="No Selection"
-            description="Select a combatant to inspect their statistics, equipment and resources."
-            icon={<Target size={32} />}
-          />
+          {selectedCombatant ? (
+            <WorkspacePlaceholder
+              title={selectedCombatant.identity.name}
+              description="Combatant selected. The full character inspector will be implemented in Phase 0.5.5."
+              icon={<Target size={32} />}
+            />
+          ) : (
+            <WorkspacePlaceholder
+              title="No Selection"
+              description="Select a combatant from the roster or initiative timeline."
+              icon={<Target size={32} />}
+            />
+          )}
         </Panel>
       }
 
@@ -241,7 +254,7 @@ export function TacticalWorkspace({
             </span>
 
             <span className="font-data text-[9px] uppercase text-fnf-muted">
-              No active turn
+              Read-only preview
             </span>
           </div>
 
@@ -402,12 +415,22 @@ export function TacticalWorkspace({
               [SYSTEM] Interface regions registered.
             </p>
 
-            <p className="text-fnf-muted">
-              [SYSTEM] Awaiting encounter initialization.
+            <p className="text-fnf-success">
+              [SYSTEM] Development combat fixture loaded.
             </p>
 
             <p className="text-fnf-muted">
-              [DEV] Phase 0.5.2 — Application shell.
+              [SYSTEM] {encounter.combatants.length} combatants registered.
+            </p>
+
+            <p className="text-fnf-muted">
+              [UI] Selected: {
+                selectedCombatant?.identity.name ?? "None"
+              }
+            </p>
+
+            <p className="text-fnf-muted">
+              [DEV] Phase 0.5.3 — Read-only combat preview.
             </p>
           </div>
         </section>

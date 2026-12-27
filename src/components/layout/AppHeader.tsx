@@ -61,7 +61,7 @@ export function AppHeader({
           tone="neutral"
           indicator
         >
-          Preparation
+          Read-only
         </StatusLabel>
 
         <StatusLabel tone="primary">
