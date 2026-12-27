@@ -16,9 +16,23 @@ import type {
   ValidationResult,
 } from "./types";
 
+import {
+  createCatalogIndex,
+  validateCatalog,
+} from "./catalog";
+
+import type {
+  ValidationCatalog,
+} from "./catalog";
+
+import { validateCombatant } from "./combatant";
+import { validateEquipment } from "./equipment";
+import { validateBattlefield } from "./battlefield";
+
 export function validateEncounter(
   encounter: Encounter,
   options: ValidationOptions = {},
+  catalog?: ValidationCatalog,
 ): ValidationResult {
   const collector =
     new ValidationCollector(options);
@@ -379,5 +393,88 @@ export function validateEncounter(
     );
   }
 
+
+  // --------------------------------------
+  // COMPONENT AND CATALOG VALIDATION
+  // --------------------------------------
+
+  const catalogIndex = catalog
+    ? createCatalogIndex(catalog)
+    : undefined;
+
+  if (catalog) {
+    collector.merge(
+      validateCatalog(catalog, options),
+    );
+  }
+
+  collector.merge(
+    validateBattlefield(
+      encounter.battlefield,
+      catalogIndex,
+      factionIds,
+      options,
+    ),
+  );
+
+  const encounterEquipmentIds = new Set<string>();
+
+  encounter.combatants.forEach(
+    (combatant, index) => {
+      const path = `combatants[${index}]`;
+
+      collector.merge(
+        validateCombatant(
+          combatant,
+          encounter.battlefield.grid.dimensions,
+          path,
+          options,
+        ),
+      );
+
+      collector.merge(
+        validateEquipment(
+          combatant,
+          catalogIndex,
+          path,
+          options,
+        ),
+      );
+
+      // Equipment instances must not be shared
+      // between separate combatants.
+
+      const items = [
+        ...combatant.inventory.weapons,
+        ...combatant.inventory.armor,
+        ...combatant.inventory.shields,
+        ...combatant.inventory.ammunition,
+        ...combatant.inventory.attachments,
+        ...combatant.inventory.generalItems,
+        ...combatant.cyberware.installedCyberware,
+      ];
+
+      const localIds = new Set<string>();
+
+      for (const item of items) {
+        if (localIds.has(item.id)) {
+          continue;
+        }
+
+        localIds.add(item.id);
+
+        if (encounterEquipmentIds.has(item.id)) {
+          collector.error(
+            "EQUIPMENT_SHARED_INSTANCE",
+            path,
+            `Equipment instance ${item.id} is shared between combatants.`,
+          );
+        }
+
+        encounterEquipmentIds.add(item.id);
+      }
+    },
+  );
+  
   return collector.result();
 }

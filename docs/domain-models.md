@@ -569,3 +569,44 @@ and generate a non-blocking warning.
 Gameplay legality is not enforced by these
 structural and referential integrity checks.
 
+
+### Component and Catalog Integrity
+
+The domain validation layer now supports:
+
+- Combatant identity and numerical STAT integrity.
+- Maximum and current HP consistency.
+- Luck and Humanity resource consistency.
+- Combatant deployment and coordinate bounds.
+- Equipment instance uniqueness.
+- Cross-combatant equipment ownership.
+- Loadout and hand assignment references.
+- Ammunition quantities and compatibility.
+- Magazine capacity and capacity overrides.
+- Armor stopping power and shield HP.
+- Weapon attachment ownership.
+- Basic cyberware parent references.
+- Battlefield dimensions and cell size.
+- Terrain definition references and unique tiles.
+- Battlefield object and section identifiers.
+- Cell and edge placement integrity.
+- Cover HP and definition references.
+- Deployment faction and spawn zone references.
+- Catalog indexing and duplicate definition detection.
+
+Catalog validation is optional when validating an
+encounter. Without a catalog, internal integrity
+checks still run, but external content references
+cannot be fully verified.
+
+Validators do not mutate encounter state.
+
+Custom STAT values, negative character HP, zero-SP
+armor, and destroyed cover at zero HP remain valid
+representable states.
+
+Gameplay rule enforcement remains separate.
+
+Edge-based objects connect orthogonally adjacent
+grid cells as a battlefield representation convention.
+
