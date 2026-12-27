@@ -526,3 +526,46 @@ Serialization preserves populated encounter state.
 Import inspection remains preliminary and does not
 replace comprehensive runtime validation.
 
+
+### Domain Validation Architecture
+
+Validation is divided into three layers:
+
+1. Runtime schema validation.
+2. Domain invariant validation.
+3. Gameplay rule enforcement.
+
+Domain integrity is independent of encounter
+rule mode. Strict, Assisted, and Sandbox modes
+must all preserve internally consistent state.
+
+Validation reports contain:
+
+- Stable issue codes.
+- Error or warning severity.
+- Affected property paths.
+- Human-readable descriptions.
+- Error and warning counts.
+
+Validators are non-mutating and may collect
+multiple issues in a single validation pass.
+
+Implemented encounter-level checks:
+
+- Encounter identity and schema version.
+- Battlefield ownership.
+- Combatant identity and ownership.
+- Faction identity and references.
+- Faction relationship uniqueness.
+- Combat clock counters.
+- Initiative references.
+- Active combatant consistency.
+- Current turn references.
+- Completed encounter conclusions.
+
+Empty preparation encounters are permitted
+and generate a non-blocking warning.
+
+Gameplay legality is not enforced by these
+structural and referential integrity checks.
+
