@@ -368,7 +368,7 @@ encounter state.
 ### Integration Stages
 
 - [x] 0.3.7.1 Domain audit and testing infrastructure
-- [ ] 0.3.7.2 Default factories and initial state
+- [x] 0.3.7.2 Default factories and initial state
 - [ ] 0.3.7.3 Sample encounter and serialization
 - [ ] 0.3.7.4 Domain invariants and integration tests
 
@@ -401,4 +401,47 @@ encounter state.
 - npm run test
 - npm run test:watch
 - npm run check
+
+
+### Default Factories
+
+The domain factory layer constructs independent
+domain objects without React or persistence
+dependencies.
+
+Factory modules:
+
+- identity.ts: IDs, timestamps and metadata
+- character-state.ts: Initial character state
+- equipment.ts: Equipment instance construction
+- combatant.ts: Templates and deployed instances
+- battlefield.ts: Initial battlefield state
+- encounter.ts: Encounter and combat initialization
+- history.ts: Snapshots, history and combat logs
+
+Factory conventions:
+
+- IDs and timestamps can be injected for testing.
+- Mutable state is independently allocated.
+- Combatant deployment regenerates equipment IDs.
+- Internal equipment references are remapped.
+- Equipment definition IDs remain unchanged.
+- New encounters begin in preparation mode.
+- Round zero represents the pre-combat state.
+- New weapons are unloaded.
+- New armor and shields are unequipped.
+- Maximum HP is supplied explicitly.
+- Snapshots contain independent encounter copies.
+- Factories do not implement full combat rules.
+
+Deferred integration issues:
+
+- Unify initiative and generic dice recording.
+- Represent aimed-shot targets in action intents.
+- Add explicit attack-profile selection.
+- Implement comprehensive domain validation.
+- Validate all content catalog references.
+- Define encounter-local modifier ID ownership.
+- Normalize imported injury timing references.
+- Define history cursor and undo semantics.
 

@@ -2,6 +2,7 @@
 import type {
   EncounterId,
   EntityMetadata,
+  RuleMode,
 } from "./common";
 
 import type {
@@ -50,10 +51,7 @@ export type EncounterStatus =
 
 // Application-level rule enforcement.
 
-export type EncounterRuleMode =
-  | "strict"
-  | "assisted"
-  | "sandbox";
+export type EncounterRuleMode = RuleMode;
 
 export type EncounterDiceMode =
   | "automatic"
