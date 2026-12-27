@@ -369,7 +369,7 @@ encounter state.
 
 - [x] 0.3.7.1 Domain audit and testing infrastructure
 - [x] 0.3.7.2 Default factories and initial state
-- [ ] 0.3.7.3 Sample encounter and serialization
+- [x] 0.3.7.3 Sample encounter and serialization
 - [ ] 0.3.7.4 Domain invariants and integration tests
 
 ### Domain Directories
@@ -487,4 +487,42 @@ Pending fixture additions:
 - Destructible cover
 - Ammunition definitions and loaded weapons
 - Complete runtime deserialization
+
+
+### Completed Warehouse Fixture
+
+The Warehouse fixture now includes:
+
+- Four independently deployed combatants.
+- Two mutually hostile factions.
+- A 15 by 12 battlefield.
+- Two terrain definitions.
+- Six sparse terrain overrides.
+- Ten destructible concrete wall sections.
+- Six destructible wooden crates.
+- Eight loaded rounds per combatant.
+- Sixteen reserve rounds per combatant.
+- Independent cover and ammunition state.
+- An initial snapshot of the populated encounter.
+
+Battlefield object factories construct independent
+object sections and cover HP state.
+
+Cover material HP values reference the existing
+Core Rulebook material table (printed page 182).
+
+Fixture-specific decisions:
+
+- Walls occupy full grid cells.
+- Crates are tall enough to block vision and attacks.
+- The loading area is a visual terrain distinction.
+- Equipment definitions remain synthetic.
+- All combatants remain manually controlled.
+
+The fixture catalog is separate from official
+Cyberpunk RED content.
+
+Serialization preserves populated encounter state.
+Import inspection remains preliminary and does not
+replace comprehensive runtime validation.
 

@@ -6,3 +6,4 @@ export * from "./combatant";
 export * from "./battlefield";
 export * from "./encounter";
 export * from "./history";
+export * from "./battlefield-object";
