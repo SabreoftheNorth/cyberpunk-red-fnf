@@ -212,6 +212,7 @@ describe("Check total calculations", () => {
       modifierTotal: -2,
       adjustedBase: 12,
       diceContribution: 6,
+      luckBonus: 0,
       total: 18,
     });
   });

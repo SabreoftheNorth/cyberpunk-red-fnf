@@ -5,3 +5,5 @@ export * from "./situational-modifiers";
 export * from "./check-modifiers";
 export * from "./difficulty-values";
 export * from "./check-resolution";
+export * from "./luck";
+export * from "./lucky-check";

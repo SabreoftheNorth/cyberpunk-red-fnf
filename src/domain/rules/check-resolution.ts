@@ -30,6 +30,8 @@ export interface CheckTotalInput {
   modifierTotal: number;
 
   diceContribution: number;
+
+  luckBonus?: number;
 }
 
 export interface ResolvedSkillCheckInput {
@@ -38,6 +40,8 @@ export interface ResolvedSkillCheckInput {
   modifiers: CheckModifierResult;
 
   diceContribution: number;
+
+  luckBonus?: number;
 }
 
 // ==================================================
@@ -52,6 +56,8 @@ export interface CheckTotalResult {
   adjustedBase: number;
 
   diceContribution: number;
+
+  luckBonus: number;
 
   total: number;
 }
@@ -154,6 +160,7 @@ function validateDiceContribution(
 // CHECK TOTAL
 // ==================================================
 
+
 export function calculateCheckTotal(
   input: CheckTotalInput,
 ): CheckTotalResult {
@@ -161,6 +168,7 @@ export function calculateCheckTotal(
     base,
     modifierTotal,
     diceContribution,
+    luckBonus = 0,
   } = input;
 
   validateInteger(
@@ -177,6 +185,17 @@ export function calculateCheckTotal(
     diceContribution,
   );
 
+  validateInteger(
+    luckBonus,
+    "LUCK bonus",
+  );
+
+  if (luckBonus < 0) {
+    throw new RangeError(
+      "LUCK bonus cannot be negative.",
+    );
+  }
+
   const adjustedBase =
     base + modifierTotal;
 
@@ -185,8 +204,16 @@ export function calculateCheckTotal(
     "Adjusted check base",
   );
 
-  const total =
+  const subtotal =
     adjustedBase + diceContribution;
+
+  validateInteger(
+    subtotal,
+    "Check subtotal",
+  );
+
+  const total =
+    subtotal + luckBonus;
 
   validateInteger(
     total,
@@ -198,9 +225,11 @@ export function calculateCheckTotal(
     modifierTotal,
     adjustedBase,
     diceContribution,
+    luckBonus,
     total,
   };
 }
+
 
 // ==================================================
 // FIXED DIFFICULTY CHECK
@@ -295,6 +324,10 @@ export function createSkillCheckInput(
 
     diceContribution:
       input.diceContribution,
+
+    ...(input.luckBonus !== undefined
+      ? { luckBonus: input.luckBonus }
+      : {}),
   };
 }
 
