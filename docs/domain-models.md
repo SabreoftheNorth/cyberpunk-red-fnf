@@ -38,7 +38,7 @@ Cyberpunk RED Core Rulebook:
 - [x] Role models
 - [x] Equipment models
 - [x] Combatant models
-- [ ] Battlefield models
+- [x] Battlefield models
 - [ ] Encounter models
 - [ ] Combat event models
 - [ ] Runtime validation
@@ -138,4 +138,81 @@ Cyberpunk RED Core Rulebook:
 - Page 188: Head critical injuries and Death Saves
 - Pages 222-223: Stabilization and healing
 - Page 358 onward: Cyberware
+
+
+## Battlefield Architecture
+
+Battlefields are divided into reusable templates
+and encounter-specific instances.
+
+### Core Models
+
+- GridConfiguration
+- GridPosition
+- GridPath
+- GridEdge
+- GridFootprint
+- TerrainDefinition
+- TerrainTile
+- TerrainLayer
+- CoverDefinition
+- CoverSectionState
+- BattlefieldObjectDefinition
+- BattlefieldObject
+- BattlefieldObjectSection
+- DeploymentZone
+- SpawnPoint
+- BattlefieldBackground
+- BattlefieldData
+- BattlefieldTemplate
+- BattlefieldInstance
+
+### Battlefield Principles
+
+- The official grid scale is 2 m/yd per square.
+- Coordinates are zero-based.
+- X increases rightward and Y increases downward.
+- Standard movement supports eight directions.
+- Movement expenditure and attack distance are separate.
+- Terrain uses sparse storage with a default terrain.
+- Movement, vision and attack blocking are independent.
+- Cyberpunk RED does not use partial-cover bonuses.
+- Cover sections have independent Hit Points.
+- Cover destruction is derived from remaining HP.
+- Objects can occupy cells or grid edges.
+- Doors have independent open and lock states.
+- Background images do not define gameplay geometry.
+- Combatant positions remain in combatant instances.
+- Deployment zones are optional application features.
+- Battlefield instances must not mutate templates.
+- Camera and editor state remain outside the domain.
+
+### Application Defaults
+
+- Default battlefield dimensions: 30 x 20 squares.
+- Default cell size: 2 m/yd.
+- Default movement mode: eight-directional.
+- Empty allowedFactionIds means unrestricted deployment.
+- Custom cover HP overrides must remain explicit.
+
+### Additional Rule References
+
+Cyberpunk RED Core Rulebook:
+
+- Page 126: Distance and movement
+- Pages 168-169: Move Actions and diagonal movement
+- Page 169: Split movement and special movement
+- Pages 170-174: Ranged combat
+- Pages 180-181: Environmental hazards
+- Page 182: Cover and cover material Hit Points
+- Page 183: Cover examples and shields
+
+### Rulebook Discrepancy
+
+The general cover table on page 182 assigns
+25 HP to thin steel. The metal door example
+on page 183 lists 20 HP.
+
+Individual cover definitions may explicitly
+override the general material value.
 
