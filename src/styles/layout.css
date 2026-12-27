@@ -1,0 +1,227 @@
+
+/* ===========================================
+   TACTICAL APPLICATION SHELL
+   =========================================== */
+
+.fnf-shell {
+  display: grid;
+
+  grid-template-areas:
+    "header header header"
+    "initiative initiative initiative"
+    "roster battlefield inspector"
+    "actions actions actions"
+    "log log log";
+
+  grid-template-columns:
+    var(--fnf-roster-width)
+    minmax(0, 1fr)
+    var(--fnf-inspector-width);
+
+  grid-template-rows:
+    var(--fnf-header-height)
+    var(--fnf-initiative-height)
+    minmax(0, 1fr)
+    var(--fnf-action-height)
+    var(--fnf-log-height);
+
+  gap: var(--fnf-panel-gap);
+
+  padding: var(--fnf-panel-gap);
+
+  width: 100%;
+  height: 100dvh;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+
+  background: var(--color-fnf-background);
+}
+
+/* ===========================================
+   GRID REGIONS
+   =========================================== */
+
+.fnf-shell-header {
+  grid-area: header;
+}
+
+.fnf-shell-initiative {
+  grid-area: initiative;
+}
+
+.fnf-shell-roster {
+  grid-area: roster;
+}
+
+.fnf-shell-battlefield {
+  grid-area: battlefield;
+}
+
+.fnf-shell-inspector {
+  grid-area: inspector;
+}
+
+.fnf-shell-actions {
+  grid-area: actions;
+}
+
+.fnf-shell-log {
+  grid-area: log;
+}
+
+.fnf-shell-region {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  min-height: 0;
+
+  overflow: hidden;
+}
+
+.fnf-shell-region > * {
+  flex: 1 1 auto;
+
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ===========================================
+   COLLAPSED COMBAT LOG
+   =========================================== */
+
+.fnf-shell[data-log-collapsed="true"] {
+  grid-template-rows:
+    var(--fnf-header-height)
+    var(--fnf-initiative-height)
+    minmax(0, 1fr)
+    var(--fnf-action-height)
+    36px;
+}
+
+/* ===========================================
+   BATTLEFIELD PLACEHOLDER
+   =========================================== */
+
+.fnf-battlefield-placeholder {
+  background-color: var(--color-fnf-inset);
+
+  background-image:
+    linear-gradient(
+      to right,
+      var(--color-fnf-border) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      var(--color-fnf-border) 1px,
+      transparent 1px
+    );
+
+  background-size: 32px 32px;
+}
+
+/* ===========================================
+   COMPACT DESKTOP
+   =========================================== */
+
+@media (max-width: 1400px) {
+  .fnf-shell {
+    --fnf-roster-width: 210px;
+    --fnf-inspector-width: 260px;
+  }
+}
+
+@media (max-height: 800px) {
+  .fnf-shell {
+    --fnf-initiative-height: 64px;
+    --fnf-action-height: 64px;
+    --fnf-log-height: 112px;
+  }
+}
+
+/* ===========================================
+   NARROW WINDOWS
+
+   Preserve access to every region instead
+   of forcing an unusably small battlefield.
+   =========================================== */
+
+@media (max-width: 1000px) {
+  .fnf-shell,
+  .fnf-shell[data-log-collapsed="true"] {
+    height: auto;
+    min-height: 100dvh;
+
+    grid-template-areas:
+      "header header"
+      "initiative initiative"
+      "battlefield battlefield"
+      "roster inspector"
+      "actions actions"
+      "log log";
+
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+
+    grid-template-rows:
+      auto
+      76px
+      minmax(360px, 55dvh)
+      280px
+      auto
+      150px;
+
+    overflow: visible;
+  }
+
+  .fnf-shell[data-log-collapsed="true"] {
+    grid-template-rows:
+      auto
+      76px
+      minmax(360px, 55dvh)
+      280px
+      auto
+      36px;
+  }
+}
+
+@media (max-width: 600px) {
+  .fnf-shell,
+  .fnf-shell[data-log-collapsed="true"] {
+    grid-template-areas:
+      "header"
+      "initiative"
+      "battlefield"
+      "roster"
+      "inspector"
+      "actions"
+      "log";
+
+    grid-template-columns: minmax(0, 1fr);
+
+    grid-template-rows:
+      auto
+      76px
+      360px
+      240px
+      280px
+      auto
+      150px;
+  }
+
+  .fnf-shell[data-log-collapsed="true"] {
+    grid-template-rows:
+      auto
+      76px
+      360px
+      240px
+      280px
+      auto
+      36px;
+  }
+}
