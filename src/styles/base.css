@@ -1,0 +1,87 @@
+
+@layer base {
+  :root {
+    color-scheme: dark;
+
+    font-family: var(--font-interface);
+
+    color: var(--color-fnf-text);
+    background: var(--color-fnf-background);
+
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+  }
+
+  body {
+    min-width: 320px;
+    font-size: 14px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-fnf-primary);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    color: var(--color-fnf-background);
+    background: var(--color-fnf-primary);
+  }
+
+  * {
+    scrollbar-width: thin;
+
+    scrollbar-color:
+      var(--color-fnf-border-strong)
+      var(--color-fnf-background);
+  }
+
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-fnf-background);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-fnf-border-strong);
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

@@ -1,0 +1,106 @@
+
+@theme {
+  /* =========================================
+     SURFACES
+     ========================================= */
+
+  --color-fnf-background: #090d12;
+  --color-fnf-surface: #111923;
+  --color-fnf-elevated: #192631;
+  --color-fnf-hover: #22323f;
+  --color-fnf-inset: #0c1219;
+
+  /* =========================================
+     BORDERS
+     ========================================= */
+
+  --color-fnf-border: #293b48;
+  --color-fnf-border-strong: #415563;
+
+  /* =========================================
+     TYPOGRAPHY
+     ========================================= */
+
+  --color-fnf-text: #e5e9ef;
+  --color-fnf-muted: #8295a5;
+  --color-fnf-subtle: #637787;
+
+  /* =========================================
+     SEMANTIC ACCENTS
+     ========================================= */
+
+  --color-fnf-primary: #e8bd59;
+  --color-fnf-friendly: #39c6d6;
+  --color-fnf-hostile: #e56b65;
+  --color-fnf-neutral: #8295a5;
+
+  --color-fnf-success: #70c997;
+  --color-fnf-warning: #e8bd59;
+  --color-fnf-danger: #e56b65;
+  --color-fnf-info: #6ca8e8;
+
+  /* =========================================
+     MUTED ACCENT SURFACES
+     ========================================= */
+
+  --color-fnf-primary-dim: #30291c;
+  --color-fnf-friendly-dim: #163039;
+  --color-fnf-hostile-dim: #382126;
+  --color-fnf-success-dim: #183129;
+
+  /* =========================================
+     FONTS
+     ========================================= */
+
+  --font-interface:
+    "Inter",
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+
+  --font-tactical:
+    "Rajdhani",
+    "Bahnschrift",
+    "Arial Narrow",
+    system-ui,
+    sans-serif;
+
+  --font-data:
+    "JetBrains Mono",
+    "Cascadia Code",
+    monospace;
+
+  /* =========================================
+     BORDER RADIUS
+     ========================================= */
+
+  --radius-tactical: 2px;
+  --radius-panel: 4px;
+
+  /* =========================================
+     SHADOWS
+     ========================================= */
+
+  --shadow-tactical:
+    0 4px 16px rgb(0 0 0 / 20%);
+}
+
+/* ===========================================
+   APPLICATION DIMENSIONS
+   =========================================== */
+
+:root {
+  --fnf-header-height: 40px;
+  --fnf-initiative-height: 76px;
+
+  --fnf-roster-width: 240px;
+  --fnf-inspector-width: 300px;
+
+  --fnf-action-height: 76px;
+  --fnf-log-height: 150px;
+
+  --fnf-panel-gap: 6px;
+
+  --fnf-transition-fast: 120ms;
+  --fnf-transition-normal: 180ms;
+}
