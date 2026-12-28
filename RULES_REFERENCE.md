@@ -24,3 +24,28 @@ Primary authority: Cyberpunk RED Core Rulebook, printed page numbers (not PDF vi
 
 ## Implementation record template
 For each new rule record: mechanic; printed page(s) checked; official behavior in original words of implementation summary; exceptions; inputs and outputs; tests; app convention or house-rule decision if any; unresolved questions. Avoid copying large copyrighted tables or text into public repository. Use lawful content and owner-approved distribution scope.
+
+## Phase 2 Batch A — verified 2026-12-28
+
+Checked the local Core Rulebook. Printed p. 79 is PDF page 80 in this copy. All references below use printed pagination.
+
+| Printed pages | Applied in sheet preparation |
+|---|---|
+| 72–73, 79–80 | Ten permanent STATs. Derived maximum HP = 10 + 5 × ceil((BODY + WILL) / 2). Base Death Save = BODY. Starting Humanity = EMP × 10. Current nonnegative Humanity sets EMP by its tens value. Preserve original EMP, manual HP and current pools. |
+| 79, 186 | Seriously Wounded threshold = ceil(maximum HP / 2). The penalty threshold is crossed strictly below this value. Less than 1 HP means Mortally Wounded for a living actor. Death is a separate recorded state. Display only. |
+| 82–85, 128, 130–142 | 66 skill families with linked STAT, category and seven double-cost skills. Keep Language, Local Expert, Science, Martial Arts and Play Instrument entries separate by specialization. A Level adds the effective STAT once. |
+| 72, 130, 412, 415 | LUCK pool size follows LUCK. The p. 412 NPC blocks already include relevant bonuses in Skill Bases and usually lack LUCK and Roles. Explicit NPC entries are supported. No pool is spent in preparation. |
+| 143–161 | Ten Role and ability names. Record multiple ranks. No automatic advancement, generation or ability execution. |
+| 96–97, 184–185, 350 | Highest current worn SP at each location. Apply the worst worn penalty once to REF, DEX and MOVE, minimum zero for armor. Eight standard armor definitions. Bodyweight Suit is one purchase, worn on both locations together with separate SP tracks. Only one may be worn. |
+| 94, 170, 341–342, 344–345 | Standard Medium, Heavy and Very Heavy Pistols, compatible basic bullets, magazine, hand, concealability, cost, quality and profile metadata. No attack or reload execution. |
+
+### Application conventions
+
+- Sheet entry copies existing characters. Zero STATs and 10 HP are blank-form defaults. Starting budgets, Lifepath, required creation skills and starting loadouts are outside this editor. Manual HP accepts a copied maximum without requiring a formula match.
+- Enter permanent STATs before armor. For paired NPC values, copy the adjusted Base and leave the included STAT automatic, or copy the unadjusted Base and specify the unadjusted STAT. New Base entries capture the effective STAT at save. Existing references remain fixed. Legacy entries lacking a reference start with the raw STAT. Adjusted Base = recorded Base + current effective STAT − included STAT + applicable skill modifiers outside the recorded Base. Mark embedded modifiers individually. Changing or removing an embedded bonus requires reviewing the recorded number.
+- Skill names use stable catalog IDs. Specialization text is trimmed and checked for duplicates without regard to case. A recorded effect is an owner-supplied adjustment or note, with no inferred duration or rules handler. Negative Humanity, wound consequences, injury effects, cyberware and Role Ability effects need owner review.
+- The first faction is the selected perspective. Its outgoing relationships color other factions. Missing relationships appear neutral. Colors have no effect on control.
+- Preparation, manual control, fresh reserve identities, stale-form protection, reference integrity and valid fields are editor boundaries. The enforcement adapters classify integrity and configuration errors as hard blockers in all modes. Custom sheet entry is distinct from homebrew. No new house rules or gameplay overrides.
+- Bodyweight Suit tracks pair by inventory order within each location. The editor adds, toggles and removes both tracks together. Repairs and cyberdeck interactions are outside Batch A.
+
+Automated coverage is in `core-content.test.ts` and `roster-editing.test.ts` alongside the existing domain and editor suites.

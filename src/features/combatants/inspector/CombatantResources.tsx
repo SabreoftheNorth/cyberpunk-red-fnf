@@ -1,3 +1,5 @@
+import { getWoundSummary } from "../../../domain/rules";
+import { formatStateLabel } from "../presentation";
 
 import { HeartPulse } from "lucide-react";
 
@@ -30,6 +32,7 @@ export function CombatantResources({
     humanity,
   } = combatant;
 
+  const wound = getWoundSummary(health);
   return (
     <InspectorSection
       title="Resources"
@@ -42,6 +45,17 @@ export function CombatantResources({
         maximum={health.hitPoints.maximum}
         tone={getCombatantHealthTone(combatant)}
       />
+
+      <p className="text-[11px] text-fnf-muted">
+        {formatStateLabel(wound.state)} · Serious below {wound.seriousThreshold} HP
+        <br />Base Death Save {combatant.stats.base.BODY}
+        {health.hitPoints.current < wound.seriousThreshold && (
+          <span className="block text-fnf-warning">Review wound effects manually (Core p. 186).</span>
+        )}
+        {humanity && humanity.current < 0 && (
+          <span className="block text-fnf-warning">Review negative Humanity manually (Core p. 80).</span>
+        )}
+      </p>
 
       {luck.available ? (
         luck.maximum > 0 ? (

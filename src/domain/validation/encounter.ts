@@ -1,3 +1,4 @@
+import { validateSheet } from "./sheet";
 
 import type {
   Encounter,
@@ -403,6 +404,8 @@ export function validateEncounter(
     ? createCatalogIndex(catalog)
     : undefined;
 
+  const effectIds = new Set<string>();
+
   if (catalog) {
     collector.merge(
       validateCatalog(catalog, options),
@@ -423,6 +426,18 @@ export function validateEncounter(
   encounter.combatants.forEach(
     (combatant, index) => {
       const path = `combatants[${index}]`;
+      if (catalogIndex) validateSheet(combatant, catalogIndex, path, collector);
+      combatant.statusEffects.forEach((effect, i) => {
+        const at = path + ".statusEffects[" + i + "]";
+        if (effectIds.has(effect.id) || effect.targetCombatantId !== combatant.id) {
+          collector.error("INVALID_STATUS_OWNER", at, "Duplicate or misassigned status effect.");
+        }
+        effectIds.add(effect.id);
+        if ((effect.sourceCombatantId !== undefined && !combatantIds.has(effect.sourceCombatantId)) ||
+            (effect.duration.type === "turn-boundary" && !combatantIds.has(effect.duration.combatantId))) {
+          collector.error("UNKNOWN_STATUS_REFERENCE", at, "Another status still references this combatant.");
+        }
+      });
 
       collector.merge(
         validateCombatant(

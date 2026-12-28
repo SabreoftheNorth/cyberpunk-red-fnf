@@ -329,6 +329,20 @@ export function validateEquipment(
 
   // ARMOR STATE
 
+  // Core p. 350. Pair tracks in inventory order within each location.
+  for (const definition of catalog?.armor.values() ?? []) {
+    if (!definition.pairedSuit) continue;
+    const pieces = inventory.armor.filter((item) => item.definitionId === definition.id);
+    const heads = pieces.filter((item) => item.location === "head");
+    const bodies = pieces.filter((item) => item.location === "body");
+    if (heads.length !== bodies.length ||
+        heads.some((head, i) => head.equipped !== bodies[i]?.equipped) ||
+        heads.filter((item) => item.equipped).length > 1) {
+      collector.error("ARMOR_INVALID_SUIT", path + ".inventory.armor",
+        definition.name + " requires both locations and only one worn suit (Core p. 350).");
+    }
+  }
+
   inventory.armor.forEach((armor, index) => {
     const armorPath =
       `${path}.inventory.armor[${index}]`;

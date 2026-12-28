@@ -134,12 +134,11 @@ export interface DeployCombatantInput {
   joinedAtRound?: number;
 }
 
-export function createCombatantInstance(
-  template: CombatantTemplate,
-  input: DeployCombatantInput,
-  context: FactoryContext = DEFAULT_FACTORY_CONTEXT,
-): CombatantInstance {
-  const data = structuredClone(template);
+function copyOwnedData<T extends CombatantTemplate | CombatantInstance>(
+  original: T,
+  context: FactoryContext,
+): T {
+  const data = structuredClone(original);
 
   const equipmentIds = new Map<string, string>();
 
@@ -206,6 +205,16 @@ export function createCombatantInstance(
     delete injury.inflictedByCombatantId;
   }
 
+  return data;
+}
+
+export function createCombatantInstance(
+  template: CombatantTemplate,
+  input: DeployCombatantInput,
+  context: FactoryContext = DEFAULT_FACTORY_CONTEXT,
+): CombatantInstance {
+  const data = copyOwnedData(template, context);
+
   const position = structuredClone(
     input.position ?? null,
   );
@@ -257,4 +266,26 @@ export function createCombatantInstance(
 
     joinedAtRound: input.joinedAtRound ?? 0,
   };
+}
+
+export function duplicateCombatant(
+  original: CombatantInstance,
+  context: FactoryContext = DEFAULT_FACTORY_CONTEXT,
+): CombatantInstance {
+  const copy = copyOwnedData(original, context);
+  copy.id = createEntityId(context);
+  copy.identity.name += " (copy)";
+  copy.position = null;
+  copy.participation = "reserve";
+  copy.controlMode = "manual";
+  copy.joinedAtRound = 0;
+  for (const effect of copy.statusEffects) {
+    effect.id = createEntityId(context);
+    effect.targetCombatantId = copy.id;
+    if (effect.sourceCombatantId === original.id) effect.sourceCombatantId = copy.id;
+    if (effect.duration.type === "turn-boundary" && effect.duration.combatantId === original.id) {
+      effect.duration.combatantId = copy.id;
+    }
+  }
+  return copy;
 }

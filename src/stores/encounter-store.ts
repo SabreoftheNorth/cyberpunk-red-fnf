@@ -1,6 +1,7 @@
 
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
+import { applyRosterEdit, rosterLabels, type RosterEdit } from "../features/editor/roster-editor";
 
 import type {
   Encounter,
@@ -126,6 +127,8 @@ export interface EncounterActions {
   ) => void;
 
   // Combatant deployment
+
+  editRoster: (expected: Encounter, change: RosterEdit) => void;
 
   addCombatant: (
     template: CombatantTemplate,
@@ -384,6 +387,14 @@ export function createEncounterStore(
       // --------------------------------------------
       // Combatant creation
       // --------------------------------------------
+
+      editRoster: (expected, change) => {
+        const state = requireEditMode("Roster changes require Edit mode.");
+        if (state.encounter !== expected || state.editorHistory.transaction !== null) {
+          throw new Error("The editor changed. Reopen the sheet before saving.");
+        }
+        publishEditorChange(expected, applyRosterEdit(expected, change), rosterLabels[change.type]);
+      },
 
       addCombatant: (
         template,

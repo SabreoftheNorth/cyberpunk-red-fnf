@@ -1,5 +1,7 @@
 
 import type {
+  SkillDefinition,
+  RoleDefinition,
   WeaponDefinition,
   ArmorDefinition,
   ShieldDefinition,
@@ -20,6 +22,8 @@ import type {
 } from "./types";
 
 export interface ValidationCatalog {
+  skills?: readonly SkillDefinition[];
+  roles?: readonly RoleDefinition[];
   weapons: readonly WeaponDefinition[];
   armor: readonly ArmorDefinition[];
   ammunition: readonly AmmunitionDefinition[];
@@ -36,6 +40,8 @@ export interface ValidationCatalog {
 }
 
 export interface CatalogIndex {
+  skills?: Map<string, SkillDefinition>;
+  roles?: Map<string, RoleDefinition>;
   weapons: Map<string, WeaponDefinition>;
   armor: Map<string, ArmorDefinition>;
   shields: Map<string, ShieldDefinition>;
@@ -65,6 +71,8 @@ export function createCatalogIndex(
   catalog: ValidationCatalog,
 ): CatalogIndex {
   return {
+    skills: catalog.skills && indexDefinitions(catalog.skills),
+    roles: catalog.roles && indexDefinitions(catalog.roles),
     weapons: indexDefinitions(catalog.weapons),
     armor: indexDefinitions(catalog.armor),
     ammunition: indexDefinitions(catalog.ammunition),
@@ -98,6 +106,8 @@ export function validateCatalog(
   const equipmentIds = new Set<string>();
 
   const groups = [
+    ["skills", catalog.skills ?? []],
+    ["roles", catalog.roles ?? []],
     ["weapons", catalog.weapons],
     ["armor", catalog.armor],
     ["ammunition", catalog.ammunition],
@@ -112,6 +122,8 @@ export function validateCatalog(
 
   for (const [group, definitions] of groups) {
     const ids =
+      group === "skills" ||
+      group === "roles" ||
       group === "terrain" ||
       group === "cover" ||
       group === "battlefieldObjects"
@@ -144,6 +156,13 @@ export function validateCatalog(
   const index = createCatalogIndex(catalog);
 
   catalog.weapons.forEach((weapon, i) => {
+    weapon.attackProfiles.forEach((profile, j) => {
+      if (index.skills && !index.skills.has(profile.skillId)) {
+        collector.error("CATALOG_UNKNOWN_SKILL",
+          `catalog.weapons[${i}].attackProfiles[${j}].skillId`,
+          "Weapon profile references an unknown skill.");
+      }
+    });
     const feed = weapon.ammunitionFeed;
 
     if (

@@ -20,3 +20,30 @@ Check actual branch, existing milestone docs, baseline test count and rulebook a
 
 ### Ongoing log format
 Append date, milestone, scope, files changed, rules/pages checked, decisions and rationale, automated commands/results, owner manual acceptance status, unresolved defects/limitations, next action. Keep historical entries; correct inaccurate claims explicitly. Record actual Git checkpoint only after verification.
+
+## 2026-12-28 — Phase 2 Batch A implemented, owner acceptance pending
+
+The owner approved the five-batch plan and authorized Batch A only. Work remains uncommitted on `phase-2-combat-execution` at HEAD `893ac77`. The preflight tree was clean. The Phase 1 branch tip `ace777c` contains template and file work after the existing tag at `0127da9`. No tag, dependency or housekeeping changes.
+
+### Files and decisions
+
+- Content in `src/content/core/index.ts` and `src/content/catalog.ts` adds 66 skills, ten Roles, eight armor types, three standard pistols and compatible basic ammunition alongside the warehouse fixture catalog.
+- Domain changes cover `factories/combatant.ts`, `models/armor.ts`, `rules/character-sheet.ts`, `rules/index.ts` and the catalog, sheet, equipment and encounter validators. Reused the effective STAT and Skill Base resolvers. Duplicates receive independent equipment, injury and status identities and remapped references.
+- Preparation changes cover `stores/encounter-store.ts`, the roster and deployment editors, EditorToolbar, TacticalWorkspace, AppHeader, CombatantRoster, RosterControls, FactionEditor, SheetIdentity, SheetSkills, SheetGear, SheetStatus, sheet-fields, presentation, inspector components and helpers, index.css and roster.css. A saved draft creates one editor change. Deployment and manual control remain separate from sheet entry.
+- The two new suites are `tests/integration/domain/core-content.test.ts` and `tests/unit/stores/roster-editing.test.ts`. Updated PROJECT_CONTEXT, ROADMAP, RULES_REFERENCE, roster, inspector, effective STAT and skill base documentation. See [owner checklist](docs/phase-2-batch-a-acceptance.md).
+- Verified printed Core pp. 72–73, 79–85, 94, 96–97, 128, 130–143, individual Role headings through 161, 170, 184–186, 341–342, 344–345, 350, 412 and 415. RULES_REFERENCE records the calculation decisions and application conventions. No character creation budgets, attack execution, house rules or automatic adjudication were added.
+
+### Observed checks
+
+- Preflight `npm run check` passed 1,765 tests across 55 files.
+- Focused Vitest runs passed 33 catalog/equipment tests, 167 roster/editor/import tests, 56 inspector/presentation/UI tests and 26 new tests. These groups overlap. The first roster run had three failures from a case-sensitive expectation in a new test for the existing Luck error message. Corrected that assertion and reran successfully.
+- An intermediate full Vitest run passed 1,786 tests. Final `npm run check` passed both TypeScript checks, Oxlint, **1,791/1,791 tests in 57 files**, and the production build. The existing Vite warning remains (854.86 kB minified JS). No warning configuration changes.
+- Temporary local headless Brave smoke check at 1920×1080 exercised faction creation and assignment, both sheet modes, paired SP, equipment, status adjustments, NPC Base recalculation and modifier exclusion, duplication/removal, deployment, reserve, undo/redo and mode changes. Corrected a temporary browser label selector during the run. No browser tooling was installed.
+
+### Boundaries and next step
+
+Owner manual acceptance is pending. In-memory preparation only. Battlefield templates still exclude actors. Other gear can be recorded in notes. No automatic Role, injury, wound penalty, negative Humanity, equipment repair or timed-effect handling. The development encounter, initiative timeline and combat log remain previews. Stop here until the owner completes the checklist and explicitly authorizes Batch B.
+
+## 2026-12-28 — Phase 2 Batch A accepted
+
+Owner confirmed all 16 manual checks passed, specifically including armor penalties and SP stacking. No outstanding defects were reported. Updated the Batch A checklist, roster notes, project context and roadmap. Baseline rerun passed 1,791 tests across 57 files. Owner authorized a local Batch A commit and implementation of Batch B only. No Batch B commit or Batch C work authorized.

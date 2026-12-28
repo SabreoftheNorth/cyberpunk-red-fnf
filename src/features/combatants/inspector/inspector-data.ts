@@ -10,8 +10,10 @@ import type {
 } from "../../../domain/models";
 
 import {
-  resolveEffectiveStat,
+  resolveSheet,
 } from "../../../domain/rules";
+
+import { WORKSPACE_INDEX } from "../../../content/catalog";
 
 export interface InspectorDefinition {
   id: string;
@@ -54,11 +56,9 @@ export function resolveInspectorName(
 export function getInspectorStats(
   combatant: CombatantInstance,
 ): InspectorStat[] {
+  const { stats } = resolveSheet(combatant, WORKSPACE_INDEX.armor);
   return STAT_KEYS.map((key) => {
-    const result = resolveEffectiveStat(
-      combatant.stats,
-      key,
-    );
+    const result = stats[key];
 
     return {
       key,

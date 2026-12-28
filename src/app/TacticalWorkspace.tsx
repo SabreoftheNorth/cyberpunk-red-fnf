@@ -9,7 +9,8 @@ import {
 
 import { Panel } from "../components/ui";
 
-import { WAREHOUSE_CONTENT } from "../domain/fixtures";
+import { WORKSPACE_CONTENT } from "../content/catalog";
+import { RosterControls } from "../features/combatants/RosterControls";
 
 import {
   CombatantRoster,
@@ -19,8 +20,8 @@ import {
   InitiativeTimeline,
 } from "../features/initiative/InitiativeTimeline";
 
-import type {
-  FactionPresentationMap,
+import {
+  getFactionPresentation,
 } from "../features/combatants/presentation";
 
 import {
@@ -124,37 +125,10 @@ export function TacticalWorkspace({
         combatant.id === selectedCombatantId,
     ) ?? null;
 
-  // Temporary faction presentation perspective
-
-  const factions: FactionPresentationMap =
-    useMemo(() => {
-      const referenceFactionId =
-        encounter.combatants.find(
-          (combatant) =>
-            combatant.identity.name === "Vilde Østenstad",
-        )?.factionId ??
-        encounter.combatants[0]?.factionId;
-
-      return Object.fromEntries(
-        encounter.factions.factions.map(
-          (faction) => [
-            faction.id,
-            {
-              name: faction.name,
-              tone:
-                referenceFactionId === undefined
-                  ? "neutral"
-                  : faction.id === referenceFactionId
-                    ? "friendly"
-                    : "hostile",
-            },
-          ],
-        ),
-      );
-    }, [
-      encounter.factions.factions,
-      encounter.combatants,
-    ]);
+  const factions = useMemo(
+    () => getFactionPresentation(encounter.factions),
+    [encounter.factions],
+  );
 
   const previewLog = useMemo(
     () => createPreviewLog(encounter),
@@ -168,6 +142,7 @@ export function TacticalWorkspace({
       header={
         <AppHeader
           onOpenDesignPreview={onOpenDesignPreview}
+          preparing={mode === "edit" && encounter.status === "preparation"}
           showWorkspaceControls
         />
       }
@@ -186,6 +161,8 @@ export function TacticalWorkspace({
 
       roster={
         <CombatantRoster
+          controls={mode === "edit" && encounter.status === "preparation" &&
+            <RosterControls key={encounter.id} encounter={encounter} selected={selectedCombatant} />}
           combatants={encounter.combatants}
           factions={factions}
           selectedCombatantId={selectedCombatantId}
@@ -223,7 +200,7 @@ export function TacticalWorkspace({
           <BattlefieldViewport
             key={encounter.id}
             encounter={encounter}
-            catalog={WAREHOUSE_CONTENT}
+            catalog={WORKSPACE_CONTENT}
             factions={factions}
           />
         </Panel>
@@ -233,7 +210,7 @@ export function TacticalWorkspace({
         <CombatantInspector
           combatant={selectedCombatant}
           factions={factions}
-          catalog={WAREHOUSE_CONTENT}
+          catalog={WORKSPACE_CONTENT}
           active={
             selectedCombatant !== null &&
             selectedCombatant.id ===
@@ -248,7 +225,7 @@ export function TacticalWorkspace({
         ) : (
           <ActionToolbar
             encounter={encounter}
-            weapons={WAREHOUSE_CONTENT.weapons}
+            weapons={WORKSPACE_CONTENT.weapons}
           />
         )
       }

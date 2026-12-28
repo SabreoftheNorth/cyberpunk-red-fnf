@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 
 import { Users } from "lucide-react";
 
@@ -20,6 +21,7 @@ import {
 } from "./presentation";
 
 export interface CombatantRosterProps {
+  controls?: ReactNode;
   combatants: readonly CombatantInstance[];
 
   factions: FactionPresentationMap;
@@ -32,6 +34,7 @@ export interface CombatantRosterProps {
 }
 
 export function CombatantRoster({
+  controls,
   combatants,
   factions,
   selectedCombatantId,
@@ -54,6 +57,7 @@ export function CombatantRoster({
         </span>
       }
     >
+      {controls}
       {combatants.length === 0 ? (
         <WorkspacePlaceholder
           title="Empty Roster"

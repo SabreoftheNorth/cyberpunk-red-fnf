@@ -26,6 +26,9 @@ export interface ArmorDefinition
   supportedLocations: HitLocation[];
 
   sourceType: ArmorSourceType;
+
+  // Core p. 350. One suit, two independent SP tracks.
+  pairedSuit?: boolean;
 }
 
 // Individual armor state

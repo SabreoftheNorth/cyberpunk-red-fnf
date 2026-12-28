@@ -39,19 +39,7 @@ React components.
 
 ## Rule Integration
 
-Effective STATs use the existing domain
-effective STAT resolver.
-
-Skill levels and recorded skill bases
-remain distinct.
-
-Armor stopping power is displayed per
-equipment instance.
-
-The inspector does not calculate combined
-armor protection.
-
-No new gameplay rules are introduced.
+The read-only inspector shares the sheet resolver with the preparation editor. It displays effective STATs, recorded Levels or Bases and current Skill Bases. It displays individual worn SP tracks and the highest current SP at each location. Resource information includes the wound threshold and base Death Save. See RULES_REFERENCE.md for Core pages and conventions.
 
 ## Content Resolution
 
@@ -70,8 +58,7 @@ initiative, camera or combat resources.
 ## Current Limitations
 
 - Read-only presentation.
-- No automatic wound-state calculations.
-- No automatic armor penalty generation.
+- Wound state is informational. Penalties, rolls and consequences require manual review.
 - No resource expenditure.
 - No injury treatment.
 - No status-effect expiration processing.

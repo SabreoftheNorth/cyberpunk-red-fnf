@@ -11,6 +11,7 @@ import type {
 import {
   createCombatantInstance,
 } from "../../domain/factories";
+import { evaluateContentPermission } from "../../domain/rules/enforcement-adapters";
 
 export interface DeploymentCatalog {
   terrain: readonly TerrainDefinition[];
@@ -187,6 +188,8 @@ export function addReserveCombatant(
   factionId: string | null = null,
 ): Encounter {
   requirePreparation(encounter);
+  const [blocked] = evaluateContentPermission(encounter.settings, template.source, template.id);
+  if (blocked) throw new Error(blocked.message);
 
   if (
     factionId !== null &&

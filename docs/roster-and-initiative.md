@@ -3,8 +3,11 @@
 
 ## Purpose
 
-Phase 0.5.3 introduces read-only presentation
-of existing encounter combatants and initiative.
+Phase 2 Batch A adds preparation controls to the Phase 1 workspace. Start in Edit Mode, create a battlefield, then use the left roster. Quick NPC defaults to recorded Bases and manual HP. Advanced defaults to Levels and derived HP. Both accept copied sheet values. See RULES_REFERENCE.md for printed pages and calculation conventions.
+
+Sheet, Skills, Equipment and Status are tabs on a local draft. Saving validates the complete sheet and records a single editor history entry. New and duplicated actors enter reserve. Editing preserves deployment. Deploy and Reposition use the existing battlefield tools. Stop placing exits deployment. Remove asks for confirmation. Mode changes and encounter replacement still clear editor history.
+
+Battlefield exports contain layout only. Sheet drafts and live encounter changes have no automatic persistence in this batch.
 
 ## Components
 
@@ -36,23 +39,14 @@ Selected combatant ID is independent of the
 active combatant ID.
 
 Roster and initiative selection share the
-same local React state.
+same Zustand UI selection.
 
 Selecting a combatant does not advance combat,
 change initiative or consume resources.
 
 ## Faction Presentation
 
-Faction colors are supplied explicitly by
-the workspace.
-
-The development fixture uses the actor and
-target factions as its visual perspective.
-
-Unknown and unaffiliated factions use neutral
-presentation.
-
-This is not a faction relationship engine.
+Manage factions allows creation, naming and directed relationships. View from here moves that faction to the front. Its perspective drives roster, token, timeline and inspector tones. Missing relationships and unaffiliated actors use neutral presentation. Every actor stays manually controlled.
 
 ## Health Presentation
 
@@ -78,11 +72,8 @@ The clock does not advance in real time.
 - Initiative rolling is not implemented here.
 - Turn advancement is not implemented here.
 - All combat action buttons remain disabled.
-- Selection uses temporary local React state.
 - The inspector displays selection only.
-- The battlefield remains a placeholder.
-- Full encounter integration remains pending.
-- Browser-oriented automated tests remain pending.
+- Owner accepted the preparation workflow on 2026-12-28 (16/16).
 
 ## Verification
 

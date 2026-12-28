@@ -22,6 +22,10 @@ React + TypeScript + Vite; Tailwind CSS; React Konva/Konva canvas; Zustand store
 - `tests/unit`: domain, feature/editor and store tests. Existing tests are regression contracts, not proof of complete rule coverage.
 
 ## Current implementation
+
+**2026-12-28 update** — Phase 2 Batch A was accepted by the owner (16/16 manual checks, 1,791 tests). Start a new battlefield in Edit Mode to access the roster sheet controls. Combat execution is still a preview. See DEVELOPMENT_LOG.md and RULES_REFERENCE.md for the current scope. The owner authorized Batch B only after accepting Batch A.
+
+### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
 
 Encounter lifecycle supports preparation/initiative/active/paused/completed/abandoned in models; execution is not yet wired. Existing development fixture has active initiative/turn for display. Do not mistake fixture data or disabled action buttons for completed execution. Edit/Combat workspace mode is distinct from encounter lifecycle status. New blank encounters start in preparation. Deployment is preparation-only. Combat controls are read-only/disabled where unimplemented.
@@ -33,7 +37,7 @@ Editor history stores immutable before/after encounter references, default limit
 Battlefield templates clone layout, regenerate object/section/cover/background identities, reset surviving cover HP, clear object runtime state and deployment layer, exclude combatants/factions/combat state. Removed objects cannot be reconstructed. Authored door state is currently lost. Background asset IDs retained but binaries not bundled. Import creates fresh preparation encounter, validates JSON and domain/catalog references, asks before replacing current encounter, resets editor/UI/history and enters Edit Mode. Format `cyberpunk-red-fnf-battlefield`, v1, `.battlefield.json`, 10 MiB cap. UI currently uses warehouse catalog. Full encounter serialization exists but persistent autosave/library not yet integrated.
 
 ## Important technical debt / review targets
-- Faction presentation currently uses a temporary friendly/hostile heuristic; replace with actual faction relationships when appropriate, not campaign name matching.
+- Batch A replaced the temporary faction heuristic with directed relationships viewed from the first faction. The owner can change perspective in Manage factions.
 - Deployment validation and spatial index may disagree on open doors, destroyed cover or edge sections. Unify authoritative validation during movement work after rule review.
 - Measurement session may retain stale state on external tool changes; panel height changes may shift viewport. Verify before fixing.
 - File import uses loadEncounter then setMode(edit), not one atomic store action; evaluate if lifecycle observers make this unsafe.
