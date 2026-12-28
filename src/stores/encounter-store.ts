@@ -25,6 +25,11 @@ import {
   eraseTerrainCell,
 } from "../features/editor/terrain-editor";
 
+import {
+  placeObjectAtCell,
+  removeObjectAtCell,
+} from "../features/editor/object-editor";
+
 export type WorkspaceMode = "edit" | "combat";
 
 export type TerrainStroke =
@@ -35,6 +40,17 @@ export type TerrainStroke =
     }
   | {
       tool: "erase";
+      positions: readonly GridPosition[];
+    };
+
+export type ObjectStroke =
+  | {
+      tool: "place-object";
+      objectDefinitionId: string;
+      positions: readonly GridPosition[];
+    }
+  | {
+      tool: "remove-object";
       positions: readonly GridPosition[];
     };
 
@@ -56,6 +72,10 @@ export interface EncounterActions {
 
   applyTerrainStroke: (
     stroke: TerrainStroke,
+  ) => void;
+
+  applyObjectStroke: (
+    stroke: ObjectStroke,
   ) => void;
 }
 
@@ -121,6 +141,37 @@ export function createEncounterStore(
                 WAREHOUSE_CONTENT.terrain,
               )
             : eraseTerrainCell(
+                encounter,
+                position,
+              );
+      }
+
+      if (encounter !== state.encounter) {
+        set({ encounter });
+      }
+    },
+
+    applyObjectStroke: (stroke) => {
+      const state = get();
+
+      if (state.mode !== "edit") {
+        throw new Error(
+          "Object editing requires Edit mode.",
+        );
+      }
+
+      let encounter = state.encounter;
+
+      for (const position of stroke.positions) {
+        encounter =
+          stroke.tool === "place-object"
+            ? placeObjectAtCell(
+                encounter,
+                position,
+                stroke.objectDefinitionId,
+                WAREHOUSE_CONTENT,
+              )
+            : removeObjectAtCell(
                 encounter,
                 position,
               );

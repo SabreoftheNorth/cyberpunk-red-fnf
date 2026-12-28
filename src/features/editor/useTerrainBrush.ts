@@ -15,9 +15,23 @@ import {
   useEditorStore,
 } from "../../stores/editor-store";
 
+import type {
+  EditorTool,
+} from "../../stores/editor-store";
+
 import { uiStore } from "../../stores/ui-store";
 
 import { getStrokeCells } from "./terrain-editor";
+
+interface StrokeContext {
+  encounterId: string;
+
+  tool: Exclude<EditorTool, "inspect">;
+
+  terrainDefinitionId: string;
+
+  objectDefinitionId: string;
+}
 
 export function useTerrainBrush() {
   const mode = useEncounterStore(
@@ -34,11 +48,8 @@ export function useTerrainBrush() {
 
   const painting = useRef(false);
 
-  const strokeContext = useRef<{
-    encounterId: string;
-    tool: "paint" | "erase";
-    terrainDefinitionId: string;
-  } | null>(null);
+  const strokeContext =
+    useRef<StrokeContext | null>(null);
 
   const enabled =
     mode === "edit" && tool !== "inspect";
@@ -61,6 +72,8 @@ export function useTerrainBrush() {
       editor.tool !== context.tool ||
       editor.terrainDefinitionId !==
         context.terrainDefinitionId ||
+      editor.objectDefinitionId !==
+        context.objectDefinitionId ||
       uiStore.getState().battlefield.viewportTool !==
         "inspect"
     ) {
@@ -68,19 +81,47 @@ export function useTerrainBrush() {
       return;
     }
 
-    state.applyTerrainStroke(
-      context.tool === "paint"
-        ? {
-            tool: "paint",
-            terrainDefinitionId:
-              context.terrainDefinitionId,
-            positions,
-          }
-        : {
-            tool: "erase",
-            positions,
-          },
-    );
+    switch (context.tool) {
+      case "paint":
+        state.applyTerrainStroke({
+          tool: "paint",
+
+          terrainDefinitionId:
+            context.terrainDefinitionId,
+
+          positions,
+        });
+
+        break;
+
+      case "erase":
+        state.applyTerrainStroke({
+          tool: "erase",
+          positions,
+        });
+
+        break;
+
+      case "place-object":
+        state.applyObjectStroke({
+          tool: "place-object",
+
+          objectDefinitionId:
+            context.objectDefinitionId,
+
+          positions,
+        });
+
+        break;
+
+      case "remove-object":
+        state.applyObjectStroke({
+          tool: "remove-object",
+          positions,
+        });
+
+        break;
+    }
   }
 
   function start(cell: GridPosition | null) {
@@ -97,9 +138,14 @@ export function useTerrainBrush() {
 
     strokeContext.current = {
       encounterId: state.encounter.id,
+
       tool: editor.tool,
+
       terrainDefinitionId:
         editor.terrainDefinitionId,
+
+      objectDefinitionId:
+        editor.objectDefinitionId,
     };
 
     painting.current = true;
@@ -129,11 +175,11 @@ export function useTerrainBrush() {
       return true;
     }
 
-    apply(
-      previous
-        ? getStrokeCells(previous, cell)
-        : [cell],
-    );
+    const cells = previous
+      ? getStrokeCells(previous, cell).slice(1)
+      : [cell];
+
+    apply(cells);
 
     if (painting.current) {
       lastCell.current = cell;

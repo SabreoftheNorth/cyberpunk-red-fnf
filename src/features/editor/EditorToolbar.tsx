@@ -4,6 +4,8 @@ import { useState } from "react";
 import {
   Plus,
   RotateCcw,
+  Layers,
+  Box,
 } from "lucide-react";
 
 import { Button } from "../../components/ui";
@@ -24,6 +26,9 @@ import {
 } from "./NewBattlefieldDialog";
 
 import { TerrainPalette } from "./TerrainPalette";
+import { ObjectPalette } from "./ObjectPalette";
+
+type PaletteTab = "terrain" | "objects";
 
 export function EditorToolbar() {
   const encounter = useEncounterStore(
@@ -38,11 +43,28 @@ export function EditorToolbar() {
     (state) => state.tool,
   );
 
+  const setTool = useEditorStore(
+    (state) => state.setTool,
+  );
+
   const [showNewDialog, setShowNewDialog] =
     useState(false);
 
+  const [tab, setTab] =
+    useState<PaletteTab>(
+      tool === "place-object" ||
+      tool === "remove-object"
+        ? "objects"
+        : "terrain",
+    );
+
   const { columns, rows } =
     encounter.battlefield.grid.dimensions;
+
+  function handleTabChange(next: PaletteTab) {
+    setTab(next);
+    setTool("inspect");
+  }
 
   function handleResetWarehouse() {
     const confirmed = window.confirm(
@@ -60,16 +82,27 @@ export function EditorToolbar() {
     uiStore.getState().resetEncounterUI(null);
   }
 
+  const instructions = {
+    inspect: "Inspect combatants and navigate.",
+    paint: "Left-click or drag to paint terrain.",
+    erase: "Left-click or drag to restore default terrain.",
+    "place-object":
+      "Left-click or drag to place objects.",
+    "remove-object":
+      "Left-click or drag to remove objects.",
+  }[tool];
+
   return (
-    <section className="flex min-h-0 flex-col justify-center gap-1 overflow-y-auto rounded-panel border border-fnf-friendly/40 bg-fnf-surface px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
+    <section className="flex min-h-0 flex-col justify-start gap-1 overflow-y-auto rounded-panel border border-fnf-friendly/40 bg-fnf-surface px-3 py-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-tactical text-sm font-bold uppercase tracking-wider text-fnf-friendly">
           Battlefield Editor
         </span>
 
         <span className="font-data text-[10px] uppercase text-fnf-muted">
           {columns} × {rows} //{" "}
-          {encounter.battlefield.terrain.tiles.length} terrain overrides
+          {encounter.battlefield.terrain.tiles.length} tiles //{" "}
+          {encounter.battlefield.objectLayer.objects.length} objects
         </span>
       </div>
 
@@ -94,17 +127,77 @@ export function EditorToolbar() {
 
         <div className="h-6 w-px bg-fnf-border" />
 
-        <TerrainPalette />
+        {([
+          {
+            id: "terrain",
+            label: "Terrain",
+            icon: Layers,
+          },
+          {
+            id: "objects",
+            label: "Objects",
+            icon: Box,
+          },
+        ] as const).map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={tab === item.id}
+              onClick={() =>
+                handleTabChange(item.id)
+              }
+              className={[
+                "flex h-7 items-center gap-1",
+                "rounded-tactical border px-2",
+                "font-tactical text-xs font-bold uppercase",
+                tab === item.id
+                  ? "border-fnf-friendly text-fnf-friendly"
+                  : "border-fnf-border text-fnf-muted",
+              ].join(" ")}
+            >
+              <Icon size={13} />
+              {item.label}
+            </button>
+          );
+        })}
       </div>
 
-      <span className="font-data text-[10px] text-fnf-muted">
-        {tool === "paint"
-          ? "Left-click or drag to paint terrain."
-          : tool === "erase"
-            ? "Left-click or drag to restore default terrain."
-            : "Inspect combatants and navigate the battlefield."}
-        {" // Middle mouse to pan"}
-      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        {tab === "terrain" ? (
+          <TerrainPalette />
+        ) : (
+          <>
+            <button
+              type="button"
+              aria-pressed={tool === "inspect"}
+              onClick={() => {
+                setTool("inspect");
+
+                uiStore.getState()
+                  .setViewportTool("inspect");
+              }}
+              className={[
+                "h-7 rounded-tactical border px-2",
+                "font-tactical text-xs font-bold uppercase",
+                tool === "inspect"
+                  ? "border-fnf-friendly text-fnf-friendly"
+                  : "border-fnf-border text-fnf-muted",
+              ].join(" ")}
+            >
+              Inspect
+            </button>
+
+            <ObjectPalette />
+          </>
+        )}
+
+        <span className="font-data text-[10px] text-fnf-muted">
+          {instructions}
+        </span>
+      </div>
 
       {showNewDialog && (
         <NewBattlefieldDialog
