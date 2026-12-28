@@ -2,10 +2,14 @@
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
 
-import type { Encounter } from "../domain/models";
+import type {
+  Encounter,
+  GridPosition,
+} from "../domain/models";
 
 import {
   createCombatStateFixture,
+  WAREHOUSE_CONTENT,
 } from "../domain/fixtures";
 
 import {
@@ -16,7 +20,23 @@ import type {
   NewBattlefieldInput,
 } from "../features/editor/battlefield-editor";
 
+import {
+  paintTerrainCell,
+  eraseTerrainCell,
+} from "../features/editor/terrain-editor";
+
 export type WorkspaceMode = "edit" | "combat";
+
+export type TerrainStroke =
+  | {
+      tool: "paint";
+      terrainDefinitionId: string;
+      positions: readonly GridPosition[];
+    }
+  | {
+      tool: "erase";
+      positions: readonly GridPosition[];
+    };
 
 export interface EncounterState {
   encounter: Encounter;
@@ -32,6 +52,10 @@ export interface EncounterActions {
 
   createBattlefield: (
     input: NewBattlefieldInput,
+  ) => void;
+
+  applyTerrainStroke: (
+    stroke: TerrainStroke,
   ) => void;
 }
 
@@ -74,6 +98,37 @@ export function createEncounterStore(
         encounter,
         mode: "edit",
       });
+    },
+
+    applyTerrainStroke: (stroke) => {
+      const state = get();
+
+      if (state.mode !== "edit") {
+        throw new Error(
+          "Terrain editing requires Edit mode.",
+        );
+      }
+
+      let encounter = state.encounter;
+
+      for (const position of stroke.positions) {
+        encounter =
+          stroke.tool === "paint"
+            ? paintTerrainCell(
+                encounter,
+                position,
+                stroke.terrainDefinitionId,
+                WAREHOUSE_CONTENT.terrain,
+              )
+            : eraseTerrainCell(
+                encounter,
+                position,
+              );
+      }
+
+      if (encounter !== state.encounter) {
+        set({ encounter });
+      }
     },
   }));
 }

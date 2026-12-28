@@ -1,8 +1,15 @@
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import { Layer, Stage } from "react-konva";
 
-import type { KonvaEventObject } from "konva/lib/Node";
+import type {
+  KonvaEventObject,
+} from "konva/lib/Node";
 
 import type {
   Encounter,
@@ -17,7 +24,18 @@ import type {
   BattlefieldCatalog,
 } from "./battlefield-presentation";
 
-import { uiStore, useUIStore } from "../../stores/ui-store";
+import {
+  uiStore,
+  useUIStore,
+} from "../../stores/ui-store";
+
+import {
+  useEditorStore,
+} from "../../stores/editor-store";
+
+import {
+  useTerrainBrush,
+} from "../editor/useTerrainBrush";
 
 import {
   BASE_CELL_PIXELS,
@@ -52,6 +70,12 @@ export function BattlefieldViewport({
   const { dimensions } = grid;
 
   const { containerRef, size } = useViewportSize();
+
+  const brush = useTerrainBrush();
+
+  const editorTool = useEditorStore(
+    (state) => state.tool,
+  );
 
   const camera = useUIStore(
     (state) => state.battlefield.camera,
@@ -138,7 +162,17 @@ export function BattlefieldViewport({
     previousSize.current = size;
   }, [size, dimensions, setCamera, panCamera]);
 
+  function getCell(pointer: Point) {
+    return screenToGrid(
+      pointer,
+      uiStore.getState().battlefield.camera,
+      dimensions,
+    );
+  }
+
   function handleFit() {
+    brush.stop();
+
     setCamera(
       fitCameraToBattlefield(size, dimensions),
     );
@@ -147,6 +181,8 @@ export function BattlefieldViewport({
   }
 
   function handleReset() {
+    brush.stop();
+
     const center = getViewportCenter(size);
 
     setCamera({
@@ -165,6 +201,8 @@ export function BattlefieldViewport({
   }
 
   function handleZoomIn() {
+    brush.stop();
+
     const current =
       uiStore.getState().battlefield.camera;
 
@@ -177,6 +215,8 @@ export function BattlefieldViewport({
   }
 
   function handleZoomOut() {
+    brush.stop();
+
     const current =
       uiStore.getState().battlefield.camera;
 
@@ -192,6 +232,8 @@ export function BattlefieldViewport({
     event: KonvaEventObject<WheelEvent>,
   ) {
     event.evt.preventDefault();
+
+    brush.stop();
 
     const pointer =
       event.target.getStage()?.getPointerPosition();
@@ -210,29 +252,12 @@ export function BattlefieldViewport({
         : current.zoom / ZOOM_FACTOR,
     );
 
-    setHoveredCell(
-      screenToGrid(
-        pointer,
-        uiStore.getState().battlefield.camera,
-        dimensions,
-      ),
-    );
+    setHoveredCell(getCell(pointer));
   }
 
   function handleMouseDown(
     event: KonvaEventObject<MouseEvent>,
   ) {
-    const middleButton = event.evt.button === 1;
-
-    const panTool =
-      tool === "pan" && event.evt.button === 0;
-
-    if (!middleButton && !panTool) {
-      return;
-    }
-
-    event.evt.preventDefault();
-
     const pointer =
       event.target.getStage()?.getPointerPosition();
 
@@ -240,10 +265,36 @@ export function BattlefieldViewport({
       return;
     }
 
-    dragPosition.current = pointer;
+    const middleButton = event.evt.button === 1;
 
-    setIsPanning(true);
-    setHoveredCell(null);
+    const panTool =
+      tool === "pan" && event.evt.button === 0;
+
+    if (middleButton || panTool) {
+      event.evt.preventDefault();
+
+      brush.stop();
+
+      dragPosition.current = pointer;
+
+      setIsPanning(true);
+      setHoveredCell(null);
+
+      return;
+    }
+
+    if (
+      event.evt.button === 0 &&
+      brush.enabled
+    ) {
+      event.evt.preventDefault();
+
+      const cell = getCell(pointer);
+
+      brush.start(cell);
+
+      setHoveredCell(cell);
+    }
   }
 
   function handleMouseMove(
@@ -257,6 +308,11 @@ export function BattlefieldViewport({
     }
 
     if (dragPosition.current) {
+      if (event.evt.buttons === 0) {
+        stopInteraction();
+        return;
+      }
+
       panCamera({
         x: pointer.x - dragPosition.current.x,
         y: pointer.y - dragPosition.current.y,
@@ -267,22 +323,28 @@ export function BattlefieldViewport({
       return;
     }
 
-    setHoveredCell(
-      screenToGrid(
-        pointer,
-        uiStore.getState().battlefield.camera,
-        dimensions,
-      ),
-    );
+    const cell = getCell(pointer);
+
+    setHoveredCell(cell);
+
+    if ((event.evt.buttons & 1) !== 0) {
+      brush.move(cell);
+    } else {
+      brush.stop();
+    }
   }
 
-  function stopPanning() {
+  function stopInteraction() {
     dragPosition.current = null;
+
     setIsPanning(false);
+
+    brush.stop();
   }
 
   function handleMouseLeave() {
-    stopPanning();
+    stopInteraction();
+
     setHoveredCell(null);
   }
 
@@ -292,6 +354,13 @@ export function BattlefieldViewport({
       ? "grab"
       : "crosshair";
 
+  const modeLabel =
+    tool === "pan"
+      ? "pan"
+      : brush.enabled
+        ? editorTool
+        : "inspect";
+
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <BattlefieldToolbar
@@ -299,7 +368,10 @@ export function BattlefieldViewport({
         tool={tool}
         showGrid={showGrid}
         showCoordinates={showCoordinates}
-        onToolChange={setViewportTool}
+        onToolChange={(next) => {
+          stopInteraction();
+          setViewportTool(next);
+        }}
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onFit={handleFit}
@@ -320,7 +392,7 @@ export function BattlefieldViewport({
             onWheel={handleWheel}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
-            onMouseUp={stopPanning}
+            onMouseUp={stopInteraction}
             onMouseLeave={handleMouseLeave}
           >
             <Layer>
@@ -340,8 +412,14 @@ export function BattlefieldViewport({
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-fnf-border bg-fnf-inset px-2 py-1 font-data text-[10px] text-fnf-muted">
-        <span className="uppercase">
-          {tool} mode
+        <span
+          className={
+            brush.enabled && tool !== "pan"
+              ? "uppercase text-fnf-friendly"
+              : "uppercase"
+          }
+        >
+          {modeLabel} mode
         </span>
 
         <span>

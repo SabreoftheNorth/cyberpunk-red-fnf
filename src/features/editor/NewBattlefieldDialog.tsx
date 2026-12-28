@@ -13,6 +13,8 @@ import {
 
 import { uiStore } from "../../stores/ui-store";
 
+import { editorStore } from "../../stores/editor-store";
+
 import {
   validateNewBattlefield,
   MIN_BATTLEFIELD_DIMENSION,
@@ -84,6 +86,8 @@ export function NewBattlefieldDialog({
 
     try {
       createBattlefield(input);
+
+      editorStore.getState().resetEditor();
 
       uiStore.getState().resetEncounterUI(null);
 

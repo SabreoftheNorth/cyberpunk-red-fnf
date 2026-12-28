@@ -27,6 +27,8 @@ import { BattlefieldTerrain } from "./BattlefieldTerrain";
 import { BattlefieldObjects } from "./BattlefieldObjects";
 import { BattlefieldTokens } from "./BattlefieldTokens";
 import { BattlefieldGrid } from "./BattlefieldGrid";
+import { useEncounterStore } from "../../stores/encounter-store";
+import { useEditorStore } from "../../stores/editor-store";
 
 interface BattlefieldSceneProps {
   encounter: Encounter;
@@ -96,6 +98,14 @@ export function BattlefieldScene({
     ],
   );
 
+  const workspaceMode = useEncounterStore(
+  (state) => state.mode,
+  );
+
+  const editorTool = useEditorStore(
+    (state) => state.tool,
+  );
+
   return (
     <Group
       x={camera.x}
@@ -121,7 +131,13 @@ export function BattlefieldScene({
       <BattlefieldTokens
         tokens={tokens}
         zoom={camera.zoom}
-        selectable={tool === "inspect"}
+        selectable={
+          tool === "inspect" &&
+          (
+            workspaceMode === "combat" ||
+            editorTool === "inspect"
+          )
+        }
         onSelect={selectCombatant}
       />
     </Group>

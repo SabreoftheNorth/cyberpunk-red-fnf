@@ -12,11 +12,18 @@ import {
   useEncounterStore,
 } from "../../stores/encounter-store";
 
+import {
+  editorStore,
+  useEditorStore,
+} from "../../stores/editor-store";
+
 import { uiStore } from "../../stores/ui-store";
 
 import {
   NewBattlefieldDialog,
 } from "./NewBattlefieldDialog";
+
+import { TerrainPalette } from "./TerrainPalette";
 
 export function EditorToolbar() {
   const encounter = useEncounterStore(
@@ -25,6 +32,10 @@ export function EditorToolbar() {
 
   const resetDevelopmentEncounter = useEncounterStore(
     (state) => state.resetDevelopmentEncounter,
+  );
+
+  const tool = useEditorStore(
+    (state) => state.tool,
   );
 
   const [showNewDialog, setShowNewDialog] =
@@ -44,18 +55,21 @@ export function EditorToolbar() {
 
     resetDevelopmentEncounter();
 
+    editorStore.getState().resetEditor();
+
     uiStore.getState().resetEncounterUI(null);
   }
 
   return (
-    <section className="flex min-h-0 flex-col justify-center gap-1 rounded-panel border border-fnf-friendly/40 bg-fnf-surface px-3 py-2">
+    <section className="flex min-h-0 flex-col justify-center gap-1 overflow-y-auto rounded-panel border border-fnf-friendly/40 bg-fnf-surface px-3 py-2">
       <div className="flex items-center justify-between gap-2">
         <span className="font-tactical text-sm font-bold uppercase tracking-wider text-fnf-friendly">
           Battlefield Editor
         </span>
 
         <span className="font-data text-[10px] uppercase text-fnf-muted">
-          {columns} × {rows} // {columns * rows} squares
+          {columns} × {rows} //{" "}
+          {encounter.battlefield.terrain.tiles.length} terrain overrides
         </span>
       </div>
 
@@ -77,10 +91,19 @@ export function EditorToolbar() {
         >
           Load Warehouse
         </Button>
+
+        <div className="h-6 w-px bg-fnf-border" />
+
+        <TerrainPalette />
       </div>
 
       <span className="font-data text-[10px] text-fnf-muted">
-        Preparation tools // Combat execution disabled
+        {tool === "paint"
+          ? "Left-click or drag to paint terrain."
+          : tool === "erase"
+            ? "Left-click or drag to restore default terrain."
+            : "Inspect combatants and navigate the battlefield."}
+        {" // Middle mouse to pan"}
       </span>
 
       {showNewDialog && (
