@@ -1,15 +1,41 @@
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
 import { Group, Layer, Stage } from "react-konva";
 
-import type { KonvaEventObject } from "konva/lib/Node";
+import type {
+  KonvaEventObject,
+} from "konva/lib/Node";
 
 import type {
-  GridConfiguration,
+  Encounter,
   GridPosition,
 } from "../../domain/models";
 
-import { uiStore, useUIStore } from "../../stores/ui-store";
+import type {
+  FactionPresentationMap,
+} from "../combatants/presentation";
+
+import type {
+  BattlefieldCatalog,
+} from "./battlefield-presentation";
+
+import {
+  uiStore,
+  useUIStore,
+} from "../../stores/ui-store";
+
+import {
+  useEditorStore,
+} from "../../stores/editor-store";
+
+import {
+  useTerrainBrush,
+} from "../editor/useTerrainBrush";
 
 import {
   BASE_CELL_PIXELS,
@@ -26,21 +52,35 @@ import type {
 } from "./camera";
 
 import { useViewportSize } from "./useViewportSize";
-import { BattlefieldGrid } from "./BattlefieldGrid";
 import { BattlefieldToolbar } from "./BattlefieldToolbar";
+import { BattlefieldScene } from "./BattlefieldScene";
+
+import { useMeasurement } from "./useMeasurement";
+import { isMeasurementTool } from "./measurement";
+import { MeasurementOverlay } from "./MeasurementOverlay";
+import { MeasurementPanel } from "./MeasurementPanel";
 
 interface BattlefieldViewportProps {
-  grid: GridConfiguration;
+  encounter: Encounter;
+  catalog: BattlefieldCatalog;
+  factions: FactionPresentationMap;
 }
 
 export function BattlefieldViewport({
-  grid,
+  encounter,
+  catalog,
+  factions,
 }: BattlefieldViewportProps) {
+  const grid = encounter.battlefield.grid;
   const { dimensions } = grid;
 
   const { containerRef, size } = useViewportSize();
 
-  // Shared UI state
+  const brush = useTerrainBrush();
+
+  const editorTool = useEditorStore(
+    (state) => state.tool,
+  );
 
   const camera = useUIStore(
     (state) => state.battlefield.camera,
@@ -82,24 +122,26 @@ export function BattlefieldViewport({
     (state) => state.toggleCoordinates,
   );
 
-  // Temporary local interaction state
-
   const [hoveredCell, setHoveredCell] =
     useState<GridPosition | null>(null);
 
   const [isPanning, setIsPanning] =
     useState(false);
 
-  const dragPosition = useRef<Point | null>(null);
+  const measurement = useMeasurement(
+    encounter,
+    catalog,
+    tool,
+    hoveredCell,
+  );
 
+  const dragPosition = useRef<Point | null>(null);
   const initialized = useRef(false);
 
   const previousSize = useRef<ViewportSize>({
     width: 0,
     height: 0,
   });
-
-  // Initial fitting and viewport resizing
 
   useEffect(() => {
     if (size.width <= 0 || size.height <= 0) {
@@ -131,9 +173,36 @@ export function BattlefieldViewport({
     previousSize.current = size;
   }, [size, dimensions, setCamera, panCamera]);
 
-  // Camera controls
+  function getCell(pointer: Point) {
+    return screenToGrid(
+      pointer,
+      uiStore.getState().battlefield.camera,
+      dimensions,
+    );
+  }
+
+  function updateHoveredCell(cell: GridPosition | null) {
+    setHoveredCell((previous) => {
+      if (previous === null && cell === null) {
+        return previous;
+      }
+
+      if (
+        previous !== null &&
+        cell !== null &&
+        previous.x === cell.x &&
+        previous.y === cell.y
+      ) {
+        return previous;
+      }
+
+      return cell;
+    });
+  }
 
   function handleFit() {
+    stopInteraction();
+
     setCamera(
       fitCameraToBattlefield(size, dimensions),
     );
@@ -142,6 +211,8 @@ export function BattlefieldViewport({
   }
 
   function handleReset() {
+    stopInteraction();
+
     const center = getViewportCenter(size);
 
     setCamera({
@@ -160,24 +231,28 @@ export function BattlefieldViewport({
   }
 
   function handleZoomIn() {
-    const currentCamera =
+    stopInteraction();
+
+    const current =
       uiStore.getState().battlefield.camera;
 
     zoomCamera(
       getViewportCenter(size),
-      currentCamera.zoom * ZOOM_FACTOR,
+      current.zoom * ZOOM_FACTOR,
     );
 
     setHoveredCell(null);
   }
 
   function handleZoomOut() {
-    const currentCamera =
+    stopInteraction();
+
+    const current =
       uiStore.getState().battlefield.camera;
 
     zoomCamera(
       getViewportCenter(size),
-      currentCamera.zoom / ZOOM_FACTOR,
+      current.zoom / ZOOM_FACTOR,
     );
 
     setHoveredCell(null);
@@ -188,6 +263,8 @@ export function BattlefieldViewport({
   ) {
     event.evt.preventDefault();
 
+    stopInteraction();
+
     const pointer =
       event.target.getStage()?.getPointerPosition();
 
@@ -195,41 +272,22 @@ export function BattlefieldViewport({
       return;
     }
 
-    const currentCamera =
+    const current =
       uiStore.getState().battlefield.camera;
 
-    const requestedZoom =
+    zoomCamera(
+      pointer,
       event.evt.deltaY < 0
-        ? currentCamera.zoom * ZOOM_FACTOR
-        : currentCamera.zoom / ZOOM_FACTOR;
-
-    zoomCamera(pointer, requestedZoom);
-
-    setHoveredCell(
-      screenToGrid(
-        pointer,
-        uiStore.getState().battlefield.camera,
-        dimensions,
-      ),
+        ? current.zoom * ZOOM_FACTOR
+        : current.zoom / ZOOM_FACTOR,
     );
-  }
 
-  // Pointer interactions
+    updateHoveredCell(getCell(pointer));
+  }
 
   function handleMouseDown(
     event: KonvaEventObject<MouseEvent>,
   ) {
-    const middleButton = event.evt.button === 1;
-
-    const panTool =
-      tool === "pan" && event.evt.button === 0;
-
-    if (!middleButton && !panTool) {
-      return;
-    }
-
-    event.evt.preventDefault();
-
     const pointer =
       event.target.getStage()?.getPointerPosition();
 
@@ -237,10 +295,50 @@ export function BattlefieldViewport({
       return;
     }
 
-    dragPosition.current = pointer;
+    const middleButton = event.evt.button === 1;
 
-    setIsPanning(true);
-    setHoveredCell(null);
+    const panTool =
+      tool === "pan" && event.evt.button === 0;
+
+    if (middleButton || panTool) {
+      event.evt.preventDefault();
+
+      brush.stop();
+
+      dragPosition.current = pointer;
+
+      setIsPanning(true);
+      setHoveredCell(null);
+
+      return;
+    }
+
+    if (event.evt.button !== 0) {
+      return;
+    }
+
+    const cell = getCell(pointer);
+
+    // Measurement takes priority over editing.
+    if (measurement.enabled) {
+      event.evt.preventDefault();
+
+      brush.stop();
+
+      measurement.selectCell(cell);
+
+      updateHoveredCell(cell);
+
+      return;
+    }
+
+    if (brush.enabled) {
+      event.evt.preventDefault();
+
+      brush.start(cell);
+
+      updateHoveredCell(cell);
+    }
   }
 
   function handleMouseMove(
@@ -254,6 +352,11 @@ export function BattlefieldViewport({
     }
 
     if (dragPosition.current) {
+      if (event.evt.buttons === 0) {
+        stopInteraction();
+        return;
+      }
+
       panCamera({
         x: pointer.x - dragPosition.current.x,
         y: pointer.y - dragPosition.current.y,
@@ -264,22 +367,33 @@ export function BattlefieldViewport({
       return;
     }
 
-    setHoveredCell(
-      screenToGrid(
-        pointer,
-        uiStore.getState().battlefield.camera,
-        dimensions,
-      ),
-    );
+    const cell = getCell(pointer);
+
+    updateHoveredCell(cell);
+
+    if (measurement.enabled) {
+      brush.stop();
+      return;
+    }
+
+    if ((event.evt.buttons & 1) !== 0) {
+      brush.move(cell);
+    } else {
+      brush.stop();
+    }
   }
 
-  function stopPanning() {
+  function stopInteraction() {
     dragPosition.current = null;
+
     setIsPanning(false);
+
+    brush.stop();
   }
 
   function handleMouseLeave() {
-    stopPanning();
+    stopInteraction();
+
     setHoveredCell(null);
   }
 
@@ -289,15 +403,32 @@ export function BattlefieldViewport({
       ? "grab"
       : "crosshair";
 
+  const modeLabel =
+    tool === "pan"
+      ? "pan"
+      : measurement.enabled
+        ? tool
+        : brush.enabled
+          ? editorTool
+          : "inspect";
+
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-
       <BattlefieldToolbar
         camera={camera}
         tool={tool}
         showGrid={showGrid}
         showCoordinates={showCoordinates}
-        onToolChange={setViewportTool}
+        onToolChange={(next) => {
+          stopInteraction();
+
+          if (next !== tool) {
+            measurement.clear();
+            setHoveredCell(null);
+          }
+
+          setViewportTool(next);
+        }}
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
         onFit={handleFit}
@@ -318,25 +449,36 @@ export function BattlefieldViewport({
             onWheel={handleWheel}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
-            onMouseUp={stopPanning}
+            onMouseUp={stopInteraction}
             onMouseLeave={handleMouseLeave}
           >
-            <Layer listening={false}>
-              <Group
-                x={camera.x}
-                y={camera.y}
-                scaleX={camera.zoom}
-                scaleY={camera.zoom}
-              >
-                <BattlefieldGrid
-                  dimensions={dimensions}
-                  hoveredCell={hoveredCell}
-                  zoom={camera.zoom}
-                  showGrid={showGrid}
-                  showCoordinates={showCoordinates}
-                />
-              </Group>
+            <Layer>
+              <BattlefieldScene
+                encounter={encounter}
+                catalog={catalog}
+                factions={factions}
+                hoveredCell={hoveredCell}
+              />
             </Layer>
+
+            {measurement.enabled && (
+              <Layer listening={false}>
+                <Group
+                  x={camera.x}
+                  y={camera.y}
+                  scaleX={camera.zoom}
+                  scaleY={camera.zoom}
+                  listening={false}
+                >
+                  <MeasurementOverlay
+                    origin={measurement.origin}
+                    destination={measurement.destination}
+                    result={measurement.result}
+                    locked={measurement.locked}
+                  />
+                </Group>
+              </Layer>
+            )}
           </Stage>
         )}
 
@@ -345,9 +487,28 @@ export function BattlefieldViewport({
         </div>
       </div>
 
+      {isMeasurementTool(tool) && (
+        <MeasurementPanel
+          tool={tool}
+          origin={measurement.origin}
+          destination={measurement.destination}
+          result={measurement.result}
+          locked={measurement.locked}
+          error={measurement.error}
+          onClear={measurement.clear}
+        />
+      )}
+
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-fnf-border bg-fnf-inset px-2 py-1 font-data text-[10px] text-fnf-muted">
-        <span className="uppercase">
-          {tool} mode
+        <span
+          className={
+            measurement.enabled ||
+            (brush.enabled && tool === "inspect")
+              ? "uppercase text-fnf-friendly"
+              : "uppercase"
+          }
+        >
+          {modeLabel} mode
         </span>
 
         <span>

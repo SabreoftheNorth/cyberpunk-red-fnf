@@ -70,7 +70,7 @@ export function BattlefieldGrid({
         y={0}
         width={width}
         height={height}
-        fill={GRID_COLORS.background}
+        fill="transparent"
       />
 
       {showGrid &&
