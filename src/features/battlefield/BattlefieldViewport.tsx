@@ -1,53 +1,35 @@
 
-import {
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
+import { Group, Layer, Stage } from "react-konva";
 
-import {
-  Group,
-  Layer,
-  Stage,
-} from "react-konva";
-
-import type {
-  KonvaEventObject,
-} from "konva/lib/Node";
+import type { KonvaEventObject } from "konva/lib/Node";
 
 import type {
   GridConfiguration,
   GridPosition,
 } from "../../domain/models";
 
+import { uiStore, useUIStore } from "../../stores/ui-store";
+
 import {
   BASE_CELL_PIXELS,
   DEFAULT_CAMERA,
   ZOOM_FACTOR,
   fitCameraToBattlefield,
-  getBattlefieldPixelSize,
   getViewportCenter,
-  panCamera,
   screenToGrid,
-  zoomCameraAt,
-  type CameraState,
-  type Point,
 } from "./camera";
 
-import {
-  BattlefieldToolbar,
-  type ViewportTool,
-} from "./BattlefieldToolbar";
+import type {
+  Point,
+  ViewportSize,
+} from "./camera";
 
-import {
-  BattlefieldGrid,
-} from "./BattlefieldGrid";
+import { useViewportSize } from "./useViewportSize";
+import { BattlefieldGrid } from "./BattlefieldGrid";
+import { BattlefieldToolbar } from "./BattlefieldToolbar";
 
-import {
-  useViewportSize,
-} from "./useViewportSize";
-
-export interface BattlefieldViewportProps {
+interface BattlefieldViewportProps {
   grid: GridConfiguration;
 }
 
@@ -56,24 +38,51 @@ export function BattlefieldViewport({
 }: BattlefieldViewportProps) {
   const { dimensions } = grid;
 
-  const { containerRef, size } =
-    useViewportSize();
+  const { containerRef, size } = useViewportSize();
 
-  const [camera, setCamera] =
-    useState<CameraState>({
-      ...DEFAULT_CAMERA,
-    });
+  // Shared UI state
 
-  const [tool, setTool] =
-    useState<ViewportTool>("inspect");
+  const camera = useUIStore(
+    (state) => state.battlefield.camera,
+  );
 
-  const [showGrid, setShowGrid] =
-    useState(true);
+  const tool = useUIStore(
+    (state) => state.battlefield.viewportTool,
+  );
 
-  const [
-    showCoordinates,
-    setShowCoordinates,
-  ] = useState(true);
+  const showGrid = useUIStore(
+    (state) => state.battlefield.showGrid,
+  );
+
+  const showCoordinates = useUIStore(
+    (state) => state.battlefield.showCoordinates,
+  );
+
+  const setCamera = useUIStore(
+    (state) => state.setCamera,
+  );
+
+  const panCamera = useUIStore(
+    (state) => state.panCamera,
+  );
+
+  const zoomCamera = useUIStore(
+    (state) => state.zoomCamera,
+  );
+
+  const setViewportTool = useUIStore(
+    (state) => state.setViewportTool,
+  );
+
+  const toggleGrid = useUIStore(
+    (state) => state.toggleGrid,
+  );
+
+  const toggleCoordinates = useUIStore(
+    (state) => state.toggleCoordinates,
+  );
+
+  // Temporary local interaction state
 
   const [hoveredCell, setHoveredCell] =
     useState<GridPosition | null>(null);
@@ -81,102 +90,94 @@ export function BattlefieldViewport({
   const [isPanning, setIsPanning] =
     useState(false);
 
-  const dragPosition =
-    useRef<Point | null>(null);
+  const dragPosition = useRef<Point | null>(null);
 
-  const initialized =
-    useRef(false);
+  const initialized = useRef(false);
 
-  const previousSize =
-    useRef(size);
+  const previousSize = useRef<ViewportSize>({
+    width: 0,
+    height: 0,
+  });
 
-  // Initialize camera and preserve the
-  // visible world center during resizing.
+  // Initial fitting and viewport resizing
 
   useEffect(() => {
-    if (
-      size.width <= 0 ||
-      size.height <= 0
-    ) {
+    if (size.width <= 0 || size.height <= 0) {
       return;
     }
 
     if (!initialized.current) {
-      initialized.current = true;
-
-      previousSize.current = size;
-
       setCamera(
-        fitCameraToBattlefield(
-          size,
-          dimensions,
-        ),
+        fitCameraToBattlefield(size, dimensions),
       );
+
+      initialized.current = true;
+      previousSize.current = size;
 
       return;
     }
 
-    const oldSize = previousSize.current;
-
-    previousSize.current = size;
+    const previous = previousSize.current;
 
     const delta = {
-      x: (size.width - oldSize.width) / 2,
-
-      y: (size.height - oldSize.height) / 2,
+      x: (size.width - previous.width) / 2,
+      y: (size.height - previous.height) / 2,
     };
 
     if (delta.x !== 0 || delta.y !== 0) {
-      setCamera((current) =>
-        panCamera(current, delta),
-      );
+      panCamera(delta);
     }
-  }, [size, dimensions]);
 
-  function fitBattlefield() {
+    previousSize.current = size;
+  }, [size, dimensions, setCamera, panCamera]);
+
+  // Camera controls
+
+  function handleFit() {
     setCamera(
-      fitCameraToBattlefield(
-        size,
-        dimensions,
-      ),
+      fitCameraToBattlefield(size, dimensions),
     );
 
     setHoveredCell(null);
   }
 
-  function resetCamera() {
-    const battlefield =
-      getBattlefieldPixelSize(dimensions);
+  function handleReset() {
+    const center = getViewportCenter(size);
 
     setCamera({
-      zoom: 1,
+      ...DEFAULT_CAMERA,
 
       x:
-        (size.width -
-          battlefield.width) /
-        2,
+        center.x -
+        (dimensions.columns * BASE_CELL_PIXELS) / 2,
 
       y:
-        (size.height -
-          battlefield.height) /
-        2,
+        center.y -
+        (dimensions.rows * BASE_CELL_PIXELS) / 2,
     });
 
     setHoveredCell(null);
   }
 
-  function zoomFromCenter(
-    multiplier: number,
-  ) {
-    const anchor =
-      getViewportCenter(size);
+  function handleZoomIn() {
+    const currentCamera =
+      uiStore.getState().battlefield.camera;
 
-    setCamera((current) =>
-      zoomCameraAt(
-        current,
-        anchor,
-        current.zoom * multiplier,
-      ),
+    zoomCamera(
+      getViewportCenter(size),
+      currentCamera.zoom * ZOOM_FACTOR,
+    );
+
+    setHoveredCell(null);
+  }
+
+  function handleZoomOut() {
+    const currentCamera =
+      uiStore.getState().battlefield.camera;
+
+    zoomCamera(
+      getViewportCenter(size),
+      currentCamera.zoom / ZOOM_FACTOR,
     );
 
     setHoveredCell(null);
@@ -187,57 +188,50 @@ export function BattlefieldViewport({
   ) {
     event.evt.preventDefault();
 
-    const stage = event.target.getStage();
-
     const pointer =
-      stage?.getPointerPosition();
+      event.target.getStage()?.getPointerPosition();
 
-    if (
-      !pointer ||
-      event.evt.deltaY === 0
-    ) {
+    if (!pointer || event.evt.deltaY === 0) {
       return;
     }
 
-    const multiplier =
-      event.evt.deltaY < 0
-        ? ZOOM_FACTOR
-        : 1 / ZOOM_FACTOR;
+    const currentCamera =
+      uiStore.getState().battlefield.camera;
 
-    setCamera((current) =>
-      zoomCameraAt(
-        current,
+    const requestedZoom =
+      event.evt.deltaY < 0
+        ? currentCamera.zoom * ZOOM_FACTOR
+        : currentCamera.zoom / ZOOM_FACTOR;
+
+    zoomCamera(pointer, requestedZoom);
+
+    setHoveredCell(
+      screenToGrid(
         pointer,
-        current.zoom * multiplier,
+        uiStore.getState().battlefield.camera,
+        dimensions,
       ),
     );
-
-    setHoveredCell(null);
   }
+
+  // Pointer interactions
 
   function handleMouseDown(
     event: KonvaEventObject<MouseEvent>,
   ) {
-    const middleMouse =
-      event.evt.button === 1;
+    const middleButton = event.evt.button === 1;
 
-    const leftMouse =
-      event.evt.button === 0;
+    const panTool =
+      tool === "pan" && event.evt.button === 0;
 
-    const shouldPan =
-      middleMouse ||
-      (leftMouse && tool === "pan");
-
-    if (!shouldPan) {
+    if (!middleButton && !panTool) {
       return;
     }
 
     event.evt.preventDefault();
 
     const pointer =
-      event.target
-        .getStage()
-        ?.getPointerPosition();
+      event.target.getStage()?.getPointerPosition();
 
     if (!pointer) {
       return;
@@ -246,7 +240,6 @@ export function BattlefieldViewport({
     dragPosition.current = pointer;
 
     setIsPanning(true);
-
     setHoveredCell(null);
   }
 
@@ -254,125 +247,71 @@ export function BattlefieldViewport({
     event: KonvaEventObject<MouseEvent>,
   ) {
     const pointer =
-      event.target
-        .getStage()
-        ?.getPointerPosition();
+      event.target.getStage()?.getPointerPosition();
 
     if (!pointer) {
       return;
     }
 
-    if (dragPosition.current !== null) {
-      const previous =
-        dragPosition.current;
-
-      const delta = {
-        x: pointer.x - previous.x,
-        y: pointer.y - previous.y,
-      };
+    if (dragPosition.current) {
+      panCamera({
+        x: pointer.x - dragPosition.current.x,
+        y: pointer.y - dragPosition.current.y,
+      });
 
       dragPosition.current = pointer;
-
-      setCamera((current) =>
-        panCamera(current, delta),
-      );
 
       return;
     }
 
-    if (tool === "inspect") {
-      const cell = screenToGrid(
+    setHoveredCell(
+      screenToGrid(
         pointer,
-        camera,
+        uiStore.getState().battlefield.camera,
         dimensions,
-      );
-
-      setHoveredCell((previous) => {
-        if (
-          previous?.x === cell?.x &&
-          previous?.y === cell?.y
-        ) {
-          return previous;
-        }
-
-        return cell;
-      });
-    }
+      ),
+    );
   }
 
   function stopPanning() {
     dragPosition.current = null;
-
     setIsPanning(false);
   }
 
   function handleMouseLeave() {
     stopPanning();
-
     setHoveredCell(null);
   }
 
-  function handleToolChange(
-    nextTool: ViewportTool,
-  ) {
-    stopPanning();
-
-    setHoveredCell(null);
-
-    setTool(nextTool);
-  }
-
-  const cursor =
-    isPanning
-      ? "grabbing"
-      : tool === "pan"
-        ? "grab"
-        : "crosshair";
-
-  const canRender =
-    size.width > 0 &&
-    size.height > 0;
+  const cursor = isPanning
+    ? "grabbing"
+    : tool === "pan"
+      ? "grab"
+      : "crosshair";
 
   return (
-    <div
-      className={[
-        "flex h-full min-h-0 min-w-0",
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
 
-        "flex-col overflow-hidden",
-
-        "bg-fnf-inset",
-      ].join(" ")}
-    >
       <BattlefieldToolbar
         camera={camera}
         tool={tool}
         showGrid={showGrid}
         showCoordinates={showCoordinates}
-        onToolChange={handleToolChange}
-        onZoomIn={() =>
-          zoomFromCenter(ZOOM_FACTOR)
-        }
-        onZoomOut={() =>
-          zoomFromCenter(1 / ZOOM_FACTOR)
-        }
-        onFit={fitBattlefield}
-        onReset={resetCamera}
-        onToggleGrid={() =>
-          setShowGrid((current) => !current)
-        }
-        onToggleCoordinates={() =>
-          setShowCoordinates(
-            (current) => !current,
-          )
-        }
+        onToolChange={setViewportTool}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        onFit={handleFit}
+        onReset={handleReset}
+        onToggleGrid={toggleGrid}
+        onToggleCoordinates={toggleCoordinates}
       />
 
       <div
         ref={containerRef}
-        className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#090d12]"
+        className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-fnf-background"
         style={{ cursor }}
       >
-        {canRender && (
+        {size.width > 0 && size.height > 0 && (
           <Stage
             width={size.width}
             height={size.height}
@@ -394,63 +333,33 @@ export function BattlefieldViewport({
                   hoveredCell={hoveredCell}
                   zoom={camera.zoom}
                   showGrid={showGrid}
-                  showCoordinates={
-                    showCoordinates
-                  }
+                  showCoordinates={showCoordinates}
                 />
               </Group>
             </Layer>
           </Stage>
         )}
 
-        {!canRender && (
-          <div className="absolute inset-0 flex items-center justify-center text-xs text-fnf-muted">
-            Initializing viewport...
-          </div>
-        )}
-
-        <div className="pointer-events-none absolute left-3 top-3 border border-fnf-border bg-[#090d12]/90 px-2 py-1">
-          <span className="font-data text-[10px] uppercase text-fnf-muted">
-            {dimensions.columns} × {dimensions.rows} grid
-          </span>
+        <div className="pointer-events-none absolute right-2 top-2 border border-fnf-border bg-fnf-inset/90 px-2 py-1 font-data text-[10px] text-fnf-muted">
+          {dimensions.columns} × {dimensions.rows}
         </div>
       </div>
 
-      <div
-        className={[
-          "flex shrink-0 items-center",
-
-          "gap-3 overflow-hidden",
-
-          "border-t border-fnf-border",
-
-          "bg-fnf-surface px-2 py-1.5",
-
-          "font-data text-[10px]",
-        ].join(" ")}
-      >
-        <span className="shrink-0 text-fnf-primary">
-          {tool.toUpperCase()}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-fnf-border bg-fnf-inset px-2 py-1 font-data text-[10px] text-fnf-muted">
+        <span className="uppercase">
+          {tool} mode
         </span>
 
-        <span className="shrink-0 text-fnf-muted">
-          CELL:{" "}
-          <span className="text-fnf-text">
-            {hoveredCell
-              ? `${hoveredCell.x}, ${hoveredCell.y}`
-              : "—"}
-          </span>
+        <span>
+          Cell:{" "}
+          {hoveredCell
+            ? `${hoveredCell.x}, ${hoveredCell.y}`
+            : "—"}
         </span>
 
-        <span className="shrink-0 text-fnf-muted">
-          SCALE: {grid.cellSize} M/YD
-        </span>
-
-        <span className="ml-auto shrink-0 text-fnf-muted">
-          {Math.round(
-            BASE_CELL_PIXELS * camera.zoom,
-          )}{" "}
-          PX/CELL
+        <span>
+          {grid.cellSize} m/yd ·{" "}
+          {Math.round(BASE_CELL_PIXELS * camera.zoom)} px
         </span>
       </div>
     </div>

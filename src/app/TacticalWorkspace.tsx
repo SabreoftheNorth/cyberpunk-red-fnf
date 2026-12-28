@@ -83,20 +83,9 @@ export function TacticalWorkspace({
     (state) => state.toggleLogCollapsed,
   );
 
-  const resetEncounterUI = useUIStore(
-    (state) => state.resetEncounterUI,
-  );
-
-  // --------------------------------------
-  // ENCOUNTER INITIALIZATION
-  // --------------------------------------
-
   useEffect(() => {
-    resetEncounterUI(
-      encounter.combat.initiative
-        .activeCombatantId,
-    );
-  }, [encounter, resetEncounterUI]);
+    selectCombatant(initiative.activeCombatantId);
+  }, [initiative.activeCombatantId, selectCombatant]);
 
   // --------------------------------------
   // SELECTED COMBATANT

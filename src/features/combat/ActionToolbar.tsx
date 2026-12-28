@@ -1,14 +1,12 @@
 
-import { useState } from "react";
-
 import {
-  Move,
   Crosshair,
-  Target,
-  RotateCcw,
   Footprints,
   Hand,
-  ChevronRight,
+  PersonStanding,
+  RotateCw,
+  SkipForward,
+  Target,
 } from "lucide-react";
 
 import type {
@@ -16,13 +14,9 @@ import type {
   WeaponDefinition,
 } from "../../domain/models";
 
-import {
-  RED_ATTACK_ACTION_CAPACITY,
-} from "../../domain/models";
+import { Button } from "../../components/ui";
 
-import {
-  Button,
-} from "../../components/ui";
+import { useUIStore } from "../../stores/ui-store";
 
 import {
   getActiveCombatant,
@@ -33,25 +27,23 @@ import {
   getExecutionBlockReason,
 } from "./action-presentation";
 
-export interface ActionToolbarProps {
+interface ActionToolbarProps {
   encounter: Encounter;
   weapons: readonly WeaponDefinition[];
 }
-
-const ACTION_CONTROLS = [
-  { label: "Move", icon: Move },
-  { label: "Attack", icon: Crosshair },
-  { label: "Aimed", icon: Target },
-  { label: "Reload", icon: RotateCcw },
-  { label: "Run", icon: Footprints },
-  { label: "Hold", icon: Hand },
-  { label: "End Turn", icon: ChevronRight },
-] as const;
 
 export function ActionToolbar({
   encounter,
   weapons,
 }: ActionToolbarProps) {
+  const profileId = useUIStore(
+    (state) => state.combat.selectedAttackProfileId,
+  );
+
+  const selectAttackProfile = useUIStore(
+    (state) => state.selectAttackProfile,
+  );
+
   const actor = getActiveCombatant(encounter);
 
   const turn = getCurrentActiveTurn(encounter);
@@ -60,161 +52,187 @@ export function ActionToolbar({
     turn?.movement.standard ?? null,
   );
 
-  const run = getMovementPresentation(
+  const runMovement = getMovementPresentation(
     turn?.movement.run ?? null,
   );
 
   const action = getActionPresentation(turn);
 
-  const weapon = getActiveWeaponProfiles(
+  const weaponState = getActiveWeaponProfiles(
     encounter,
     weapons,
   );
 
-  const [profileId, setProfileId] =
-    useState("");
-
   const selectedProfile =
-    weapon.profiles.find(
+    weaponState.profiles.find(
       (profile) => profile.id === profileId,
     ) ??
-    weapon.profiles[0] ??
+    weaponState.profiles[0] ??
     null;
 
-  const reason =
+  const blockReason =
     getExecutionBlockReason(encounter);
 
+  const actions = [
+    {
+      label: "Move",
+      icon: <Footprints size={14} />,
+    },
+    {
+      label: "Attack",
+      icon: <Crosshair size={14} />,
+    },
+    {
+      label: "Aimed",
+      icon: <Target size={14} />,
+    },
+    {
+      label: "Reload",
+      icon: <RotateCw size={14} />,
+    },
+    {
+      label: "Run",
+      icon: <PersonStanding size={14} />,
+    },
+    {
+      label: "Hold",
+      icon: <Hand size={14} />,
+    },
+    {
+      label: "End Turn",
+      icon: <SkipForward size={14} />,
+    },
+  ];
+
   return (
-    <section
-      className="flex min-h-0 min-w-0 flex-col gap-1 overflow-auto rounded-panel border border-fnf-border bg-fnf-surface px-2 py-1"
-    >
-      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 font-data text-[10px]">
-        <span className="text-fnf-primary">
-          ACTIVE:{" "}
-          <span className="text-fnf-text">
-            {actor?.identity.name ?? "None"}
-          </span>
+    <section className="flex min-h-0 min-w-0 flex-col gap-1 overflow-auto rounded-panel border border-fnf-border bg-fnf-surface px-2 py-1">
+
+      {/* Active turn information */}
+
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+
+        <span className="font-tactical font-bold uppercase text-fnf-primary">
+          {actor?.identity.name ?? "No active combatant"}
         </span>
 
-        <span className="text-fnf-muted">
+        <span className="font-data text-fnf-muted">
           MOVE:{" "}
-          <span className="text-fnf-friendly">
+          <span className="text-fnf-text">
             {movement
               ? `${movement.remaining}/${movement.granted}`
               : "—"}
           </span>
         </span>
 
-        {run && (
-          <span className="text-fnf-muted">
+        {runMovement && (
+          <span className="font-data text-fnf-muted">
             RUN:{" "}
-            <span className="text-fnf-friendly">
-              {run.remaining}/{run.granted}
+            <span className="text-fnf-text">
+              {runMovement.remaining}/{runMovement.granted}
             </span>
           </span>
         )}
 
-        <span className="text-fnf-muted">
+        <span className="font-data text-fnf-muted">
           ACTION:{" "}
           <span className="text-fnf-text">
             {action.label}
           </span>
         </span>
 
-        <span className="text-fnf-muted">
+        <span className="font-data text-fnf-muted">
           ATTACK CAPACITY:{" "}
           <span className="text-fnf-text">
-            {turn
-              ? `${action.remainingAttackCapacity}/${RED_ATTACK_ACTION_CAPACITY}`
-              : "—"}
+            {action.remainingAttackCapacity}/2
           </span>
         </span>
 
-        <span className="ml-auto text-fnf-warning">
+        <span className="ml-auto font-data text-[10px] text-fnf-warning">
           READ-ONLY
         </span>
       </div>
 
+      {/* Action controls */}
+
       <div className="flex shrink-0 items-center gap-1 overflow-x-auto">
-        <label className="flex shrink-0 items-center gap-1">
-          <span className="sr-only">
-            Attack profile
-          </span>
 
-          <select
-            aria-label="Attack profile"
-            value={selectedProfile?.id ?? ""}
-            disabled={
-              !turn ||
-              weapon.profiles.length === 0
-            }
-            onChange={(event) =>
-              setProfileId(event.target.value)
-            }
-            className="max-w-40 rounded-tactical border border-fnf-border bg-fnf-inset px-2 py-1 font-data text-xs text-fnf-text disabled:opacity-40"
-          >
-            {weapon.profiles.length === 0 && (
-              <option value="">
-                No weapon profile
-              </option>
-            )}
+        <select
+          aria-label="Attack profile"
+          value={selectedProfile?.id ?? ""}
+          disabled={
+            !turn || weaponState.profiles.length === 0
+          }
+          onChange={(event) =>
+            selectAttackProfile(
+              event.target.value || null,
+            )
+          }
+          className="h-7 max-w-48 shrink-0 rounded-tactical border border-fnf-border bg-fnf-inset px-2 text-xs text-fnf-text disabled:opacity-40"
+        >
+          {weaponState.profiles.length === 0 && (
+            <option value="">
+              No attack profile
+            </option>
+          )}
 
-            {weapon.profiles.map((profile) => (
-              <option
-                key={profile.id}
-                value={profile.id}
-              >
-                {profile.name}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="mx-1 h-5 w-px shrink-0 bg-fnf-border" />
-
-        {ACTION_CONTROLS.map(
-          ({ label, icon: Icon }) => (
-            <span
-              key={label}
-              title={reason}
-              className="shrink-0"
+          {weaponState.profiles.map((profile) => (
+            <option
+              key={profile.id}
+              value={profile.id}
             >
-              <Button
-                size="sm"
-                variant={
-                  label === "End Turn"
-                    ? "primary"
-                    : label === "Move"
-                      ? "friendly"
-                      : label === "Attack" ||
-                          label === "Aimed"
-                        ? "danger"
-                        : "secondary"
-                }
-                icon={<Icon size={14} />}
-                disabled
-              >
-                {label}
-              </Button>
-            </span>
-          ),
-        )}
+              {profile.name}
+            </option>
+          ))}
+        </select>
+
+        {actions.map((item) => (
+          <span
+            key={item.label}
+            title={blockReason}
+            className="shrink-0"
+          >
+            <Button
+              size="sm"
+              variant="secondary"
+              icon={item.icon}
+              disabled
+            >
+              {item.label}
+            </Button>
+          </span>
+        ))}
       </div>
 
-      <div className="flex shrink-0 flex-wrap gap-x-3 font-data text-[9px] text-fnf-muted">
+      {/* Selected attack profile information */}
+
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 font-data text-[10px] text-fnf-muted">
+
         {selectedProfile && (
-          <span>
-            {weapon.definition?.name} ·{" "}
-            ROF {selectedProfile.rateOfFire} ·{" "}
-            Ammo cost {selectedProfile.ammunitionCost} ·{" "}
-            Aimed:{" "}
-            {selectedProfile.allowsAimedShot
-              ? "Supported"
-              : "Not supported"}
-          </span>
+          <>
+            <span>
+              {weaponState.definition?.name}
+            </span>
+
+            <span>
+              ROF: {selectedProfile.rateOfFire}
+            </span>
+
+            <span>
+              AMMO: {selectedProfile.ammunitionCost}
+            </span>
+
+            <span>
+              AIMED:{" "}
+              {selectedProfile.allowsAimedShot
+                ? "YES"
+                : "NO"}
+            </span>
+          </>
         )}
 
-        <span>{reason}</span>
+        <span className="ml-auto text-fnf-warning">
+          {blockReason}
+        </span>
       </div>
     </section>
   );
