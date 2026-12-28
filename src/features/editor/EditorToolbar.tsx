@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Layers,
   Box,
+  Users,
 } from "lucide-react";
 
 import { Button } from "../../components/ui";
@@ -28,11 +29,13 @@ import {
 import { TerrainPalette } from "./TerrainPalette";
 import { ObjectPalette } from "./ObjectPalette";
 
-import { Users } from "lucide-react";
-
 import {
   DeploymentPalette,
 } from "./DeploymentPalette";
+
+import {
+  EditorHistoryControls,
+} from "./EditorHistoryControls";
 
 type PaletteTab =
   | "terrain"
@@ -44,9 +47,10 @@ export function EditorToolbar() {
     (state) => state.encounter,
   );
 
-  const resetDevelopmentEncounter = useEncounterStore(
-    (state) => state.resetDevelopmentEncounter,
-  );
+  const resetDevelopmentEncounter =
+    useEncounterStore(
+      (state) => state.resetDevelopmentEncounter,
+    );
 
   const tool = useEditorStore(
     (state) => state.tool,
@@ -79,7 +83,7 @@ export function EditorToolbar() {
 
   function handleResetWarehouse() {
     const confirmed = window.confirm(
-      "Replace the current encounter with the development Warehouse? Unsaved encounter data will be lost.",
+      "Replace the current encounter with the development Warehouse? Unsaved encounter data and editor history will be lost.",
     );
 
     if (!confirmed) {
@@ -95,18 +99,28 @@ export function EditorToolbar() {
 
   const instructions = {
     inspect: "Inspect combatants and navigate.",
-    paint: "Left-click or drag to paint terrain.",
-    erase: "Left-click or drag to restore default terrain.",
+
+    paint:
+      "Left-click or drag to paint terrain.",
+
+    erase:
+      "Left-click or drag to restore default terrain.",
+
     "place-object":
       "Left-click or drag to place objects.",
+
     "remove-object":
       "Left-click or drag to remove objects.",
+
     "deploy-combatant":
       "Click a valid square to deploy the selected combatant.",
   }[tool];
 
   return (
     <section className="flex min-h-0 flex-col justify-start gap-1 overflow-y-auto rounded-panel border border-fnf-friendly/40 bg-fnf-surface px-3 py-1.5">
+
+      {/* Editor header */}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-tactical text-sm font-bold uppercase tracking-wider text-fnf-friendly">
           Battlefield Editor
@@ -118,6 +132,8 @@ export function EditorToolbar() {
           {encounter.battlefield.objectLayer.objects.length} objects
         </span>
       </div>
+
+      {/* Battlefield management and history */}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -139,6 +155,12 @@ export function EditorToolbar() {
         </Button>
 
         <div className="h-6 w-px bg-fnf-border" />
+
+        <EditorHistoryControls />
+
+        <div className="h-6 w-px bg-fnf-border" />
+
+        {/* Palette tabs */}
 
         {([
           {
@@ -183,6 +205,8 @@ export function EditorToolbar() {
         })}
       </div>
 
+      {/* Active editor palette */}
+
       <div className="flex flex-wrap items-center gap-2">
         {tab === "deployment" ? (
           <DeploymentPalette />
@@ -218,6 +242,8 @@ export function EditorToolbar() {
           {instructions}
         </span>
       </div>
+
+      {/* Battlefield creation dialog */}
 
       {showNewDialog && (
         <NewBattlefieldDialog
