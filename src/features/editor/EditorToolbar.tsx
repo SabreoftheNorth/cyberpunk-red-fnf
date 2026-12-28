@@ -9,7 +9,9 @@ import {
   Users,
 } from "lucide-react";
 
-import { Button } from "../../components/ui";
+import {
+  Button,
+} from "../../components/ui";
 
 import {
   useEncounterStore,
@@ -20,14 +22,21 @@ import {
   useEditorStore,
 } from "../../stores/editor-store";
 
-import { uiStore } from "../../stores/ui-store";
+import {
+  uiStore,
+} from "../../stores/ui-store";
 
 import {
   NewBattlefieldDialog,
 } from "./NewBattlefieldDialog";
 
-import { TerrainPalette } from "./TerrainPalette";
-import { ObjectPalette } from "./ObjectPalette";
+import {
+  TerrainPalette,
+} from "./TerrainPalette";
+
+import {
+  ObjectPalette,
+} from "./ObjectPalette";
 
 import {
   DeploymentPalette,
@@ -36,6 +45,10 @@ import {
 import {
   EditorHistoryControls,
 } from "./EditorHistoryControls";
+
+import {
+  BattlefieldFileControls,
+} from "./BattlefieldFileControls";
 
 type PaletteTab =
   | "terrain"
@@ -49,7 +62,8 @@ export function EditorToolbar() {
 
   const resetDevelopmentEncounter =
     useEncounterStore(
-      (state) => state.resetDevelopmentEncounter,
+      (state) =>
+        state.resetDevelopmentEncounter,
     );
 
   const tool = useEditorStore(
@@ -92,13 +106,16 @@ export function EditorToolbar() {
 
     resetDevelopmentEncounter();
 
-    editorStore.getState().resetEditor();
+    editorStore.getState()
+      .resetEditor();
 
-    uiStore.getState().resetEncounterUI(null);
+    uiStore.getState()
+      .resetEncounterUI(null);
   }
 
   const instructions = {
-    inspect: "Inspect combatants and navigate.",
+    inspect:
+      "Inspect combatants and navigate.",
 
     paint:
       "Left-click or drag to paint terrain.",
@@ -133,14 +150,16 @@ export function EditorToolbar() {
         </span>
       </div>
 
-      {/* Battlefield management and history */}
+      {/* Battlefield management */}
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="friendly"
           size="sm"
           icon={<Plus size={14} />}
-          onClick={() => setShowNewDialog(true)}
+          onClick={() =>
+            setShowNewDialog(true)
+          }
         >
           New Battlefield
         </Button>
@@ -157,11 +176,15 @@ export function EditorToolbar() {
         <div className="h-6 w-px bg-fnf-border" />
 
         <EditorHistoryControls />
+      </div>
 
-        <div className="h-6 w-px bg-fnf-border" />
+      {/* Import and export */}
 
-        {/* Palette tabs */}
+      <BattlefieldFileControls />
 
+      {/* Palette tabs */}
+
+      <div className="flex flex-wrap items-center gap-2">
         {([
           {
             id: "terrain",
@@ -205,7 +228,7 @@ export function EditorToolbar() {
         })}
       </div>
 
-      {/* Active editor palette */}
+      {/* Active palette */}
 
       <div className="flex flex-wrap items-center gap-2">
         {tab === "deployment" ? (
@@ -243,11 +266,13 @@ export function EditorToolbar() {
         </span>
       </div>
 
-      {/* Battlefield creation dialog */}
+      {/* New battlefield dialog */}
 
       {showNewDialog && (
         <NewBattlefieldDialog
-          onClose={() => setShowNewDialog(false)}
+          onClose={() =>
+            setShowNewDialog(false)
+          }
         />
       )}
     </section>
