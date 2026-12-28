@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Grid3X3 } from "lucide-react";
 
 import {
@@ -9,66 +9,74 @@ import {
 
 import { Panel } from "../components/ui";
 
+import { WAREHOUSE_CONTENT } from "../domain/fixtures";
+
 import {
-  createCombatStateFixture,
-  WAREHOUSE_CONTENT,
-} from "../domain/fixtures";
+  CombatantRoster,
+} from "../features/combatants/CombatantRoster";
 
-import { CombatantRoster } from "../features/combatants/CombatantRoster";
-
-import { InitiativeTimeline } from "../features/initiative/InitiativeTimeline";
+import {
+  InitiativeTimeline,
+} from "../features/initiative/InitiativeTimeline";
 
 import type {
   FactionPresentationMap,
 } from "../features/combatants/presentation";
 
-import { BattlefieldViewport } from "../features/battlefield/BattlefieldViewport";
+import {
+  BattlefieldViewport,
+} from "../features/battlefield/BattlefieldViewport";
 
-import { CombatantInspector } from "../features/combatants/inspector/CombatantInspector";
+import {
+  CombatantInspector,
+} from "../features/combatants/inspector/CombatantInspector";
 
-import { ActionToolbar } from "../features/combat/ActionToolbar";
+import {
+  ActionToolbar,
+} from "../features/combat/ActionToolbar";
 
-import { CombatLogPanel } from "../features/combat-log/CombatLogPanel";
+import {
+  CombatLogPanel,
+} from "../features/combat-log/CombatLogPanel";
 
-import { createPreviewLog } from "../features/combat-log/preview-log";
+import {
+  createPreviewLog,
+} from "../features/combat-log/preview-log";
 
-import { useUIStore } from "../stores/ui-store";
+import {
+  uiStore,
+  useUIStore,
+} from "../stores/ui-store";
 
-// ========================================
-// COMPONENT PROPS
-// ========================================
+import {
+  useEncounterStore,
+} from "../stores/encounter-store";
+
+import { EditorToolbar } from "../features/editor/EditorToolbar";
 
 interface TacticalWorkspaceProps {
   onOpenDesignPreview: () => void;
 }
 
-// ========================================
-// TACTICAL WORKSPACE
-// ========================================
-
 export function TacticalWorkspace({
   onOpenDesignPreview,
 }: TacticalWorkspaceProps) {
-  // --------------------------------------
-  // DEVELOPMENT ENCOUNTER
-  // --------------------------------------
+  // Authoritative encounter state
 
-  const [fixture] = useState(() =>
-    createCombatStateFixture(),
+  const encounter = useEncounterStore(
+    (state) => state.encounter,
   );
 
-  const { encounter } = fixture;
+  const mode = useEncounterStore(
+    (state) => state.mode,
+  );
 
-  const { initiative, clock } =
-    encounter.combat;
+  const { initiative, clock } = encounter.combat;
 
-  // --------------------------------------
-  // CENTRALIZED UI STATE
-  // --------------------------------------
+  // Presentation state
 
   const selectedCombatantId = useUIStore(
-    (state) =>
-      state.selection.selectedCombatantId,
+    (state) => state.selection.selectedCombatantId,
   );
 
   const selectCombatant = useUIStore(
@@ -83,13 +91,32 @@ export function TacticalWorkspace({
     (state) => state.toggleLogCollapsed,
   );
 
-  useEffect(() => {
-    selectCombatant(initiative.activeCombatantId);
-  }, [initiative.activeCombatantId, selectCombatant]);
+  // Keep selection valid without automatically
+  // selecting every new active combatant.
 
-  // --------------------------------------
-  // SELECTED COMBATANT
-  // --------------------------------------
+  useEffect(() => {
+    const currentSelection =
+      uiStore.getState().selection.selectedCombatantId;
+
+    const selectionExists =
+      currentSelection !== null &&
+      encounter.combatants.some(
+        (combatant) =>
+          combatant.id === currentSelection,
+      );
+
+    if (!selectionExists) {
+      selectCombatant(
+        initiative.activeCombatantId ??
+          encounter.combatants[0]?.id ??
+          null,
+      );
+    }
+  }, [
+    encounter.combatants,
+    initiative.activeCombatantId,
+    selectCombatant,
+  ]);
 
   const selectedCombatant =
     encounter.combatants.find(
@@ -97,47 +124,42 @@ export function TacticalWorkspace({
         combatant.id === selectedCombatantId,
     ) ?? null;
 
-  // --------------------------------------
-  // FACTION PRESENTATION
-  // --------------------------------------
-
-  const referenceFactionId =
-    fixture.actor.factionId;
-
-  const opposingFactionId =
-    fixture.target.factionId;
+  // Temporary faction presentation perspective
 
   const factions: FactionPresentationMap =
-    Object.fromEntries(
-      encounter.factions.factions.map(
-        (faction) => [
-          faction.id,
-          {
-            name: faction.name,
+    useMemo(() => {
+      const referenceFactionId =
+        encounter.combatants.find(
+          (combatant) =>
+            combatant.identity.name === "Vilde Østenstad",
+        )?.factionId ??
+        encounter.combatants[0]?.factionId;
 
-            tone:
-              faction.id === referenceFactionId
-                ? "friendly"
-                : faction.id === opposingFactionId
-                  ? "hostile"
-                  : "neutral",
-          },
-        ],
-      ),
-    );
-
-  // --------------------------------------
-  // DEVELOPMENT COMBAT LOG
-  // --------------------------------------
+      return Object.fromEntries(
+        encounter.factions.factions.map(
+          (faction) => [
+            faction.id,
+            {
+              name: faction.name,
+              tone:
+                referenceFactionId === undefined
+                  ? "neutral"
+                  : faction.id === referenceFactionId
+                    ? "friendly"
+                    : "hostile",
+            },
+          ],
+        ),
+      );
+    }, [
+      encounter.factions.factions,
+      encounter.combatants,
+    ]);
 
   const previewLog = useMemo(
     () => createPreviewLog(encounter),
     [encounter],
   );
-
-  // --------------------------------------
-  // WORKSPACE LAYOUT
-  // --------------------------------------
 
   return (
     <AppShell
@@ -145,9 +167,8 @@ export function TacticalWorkspace({
 
       header={
         <AppHeader
-          onOpenDesignPreview={
-            onOpenDesignPreview
-          }
+          onOpenDesignPreview={onOpenDesignPreview}
+          showWorkspaceControls
         />
       }
 
@@ -157,12 +178,8 @@ export function TacticalWorkspace({
           combatants={encounter.combatants}
           factions={factions}
           roundNumber={clock.roundNumber}
-          elapsedSeconds={
-            clock.completedRounds * 3
-          }
-          selectedCombatantId={
-            selectedCombatantId
-          }
+          elapsedSeconds={clock.completedRounds * 3}
+          selectedCombatantId={selectedCombatantId}
           onSelect={selectCombatant}
         />
       }
@@ -171,12 +188,8 @@ export function TacticalWorkspace({
         <CombatantRoster
           combatants={encounter.combatants}
           factions={factions}
-          selectedCombatantId={
-            selectedCombatantId
-          }
-          activeCombatantId={
-            initiative.activeCombatantId
-          }
+          selectedCombatantId={selectedCombatantId}
+          activeCombatantId={initiative.activeCombatantId}
           onSelect={selectCombatant}
         />
       }
@@ -187,13 +200,31 @@ export function TacticalWorkspace({
           icon={<Grid3X3 size={15} />}
           contentClassName="!p-0 overflow-hidden"
           headerActions={
-            <span className="font-data text-[10px] uppercase text-fnf-muted">
-              {encounter.battlefield.name}
-            </span>
+            <div className="flex items-center gap-3">
+              <span
+                className={[
+                  "font-data text-[10px] uppercase",
+                  mode === "edit"
+                    ? "text-fnf-friendly"
+                    : "text-fnf-primary",
+                ].join(" ")}
+              >
+                {mode === "edit"
+                  ? "Editor"
+                  : "Combat"}
+              </span>
+
+              <span className="font-data text-[10px] uppercase text-fnf-muted">
+                {encounter.battlefield.name}
+              </span>
+            </div>
           }
         >
           <BattlefieldViewport
-            grid={encounter.battlefield.grid}
+            key={encounter.id}
+            encounter={encounter}
+            catalog={WAREHOUSE_CONTENT}
+            factions={factions}
           />
         </Panel>
       }
@@ -212,19 +243,21 @@ export function TacticalWorkspace({
       }
 
       actions={
-        <ActionToolbar
-          encounter={encounter}
-          weapons={WAREHOUSE_CONTENT.weapons}
-        />
+        mode === "edit" ? (
+          <EditorToolbar />
+        ) : (
+          <ActionToolbar
+            encounter={encounter}
+            weapons={WAREHOUSE_CONTENT.weapons}
+          />
+        )
       }
 
       log={
         <CombatLogPanel
           log={previewLog}
           collapsed={logCollapsed}
-          onToggleCollapsed={
-            toggleLogCollapsed
-          }
+          onToggleCollapsed={toggleLogCollapsed}
         />
       }
     />
