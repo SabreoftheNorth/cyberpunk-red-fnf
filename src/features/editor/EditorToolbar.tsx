@@ -6,9 +6,12 @@ import {
   RotateCcw,
   Layers,
   Box,
+  Users,
 } from "lucide-react";
 
-import { Button } from "../../components/ui";
+import {
+  Button,
+} from "../../components/ui";
 
 import {
   useEncounterStore,
@@ -19,20 +22,33 @@ import {
   useEditorStore,
 } from "../../stores/editor-store";
 
-import { uiStore } from "../../stores/ui-store";
+import {
+  uiStore,
+} from "../../stores/ui-store";
 
 import {
   NewBattlefieldDialog,
 } from "./NewBattlefieldDialog";
 
-import { TerrainPalette } from "./TerrainPalette";
-import { ObjectPalette } from "./ObjectPalette";
+import {
+  TerrainPalette,
+} from "./TerrainPalette";
 
-import { Users } from "lucide-react";
+import {
+  ObjectPalette,
+} from "./ObjectPalette";
 
 import {
   DeploymentPalette,
 } from "./DeploymentPalette";
+
+import {
+  EditorHistoryControls,
+} from "./EditorHistoryControls";
+
+import {
+  BattlefieldFileControls,
+} from "./BattlefieldFileControls";
 
 type PaletteTab =
   | "terrain"
@@ -44,9 +60,11 @@ export function EditorToolbar() {
     (state) => state.encounter,
   );
 
-  const resetDevelopmentEncounter = useEncounterStore(
-    (state) => state.resetDevelopmentEncounter,
-  );
+  const resetDevelopmentEncounter =
+    useEncounterStore(
+      (state) =>
+        state.resetDevelopmentEncounter,
+    );
 
   const tool = useEditorStore(
     (state) => state.tool,
@@ -79,7 +97,7 @@ export function EditorToolbar() {
 
   function handleResetWarehouse() {
     const confirmed = window.confirm(
-      "Replace the current encounter with the development Warehouse? Unsaved encounter data will be lost.",
+      "Replace the current encounter with the development Warehouse? Unsaved encounter data and editor history will be lost.",
     );
 
     if (!confirmed) {
@@ -88,25 +106,38 @@ export function EditorToolbar() {
 
     resetDevelopmentEncounter();
 
-    editorStore.getState().resetEditor();
+    editorStore.getState()
+      .resetEditor();
 
-    uiStore.getState().resetEncounterUI(null);
+    uiStore.getState()
+      .resetEncounterUI(null);
   }
 
   const instructions = {
-    inspect: "Inspect combatants and navigate.",
-    paint: "Left-click or drag to paint terrain.",
-    erase: "Left-click or drag to restore default terrain.",
+    inspect:
+      "Inspect combatants and navigate.",
+
+    paint:
+      "Left-click or drag to paint terrain.",
+
+    erase:
+      "Left-click or drag to restore default terrain.",
+
     "place-object":
       "Left-click or drag to place objects.",
+
     "remove-object":
       "Left-click or drag to remove objects.",
+
     "deploy-combatant":
       "Click a valid square to deploy the selected combatant.",
   }[tool];
 
   return (
     <section className="flex min-h-0 flex-col justify-start gap-1 overflow-y-auto rounded-panel border border-fnf-friendly/40 bg-fnf-surface px-3 py-1.5">
+
+      {/* Editor header */}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-tactical text-sm font-bold uppercase tracking-wider text-fnf-friendly">
           Battlefield Editor
@@ -119,12 +150,16 @@ export function EditorToolbar() {
         </span>
       </div>
 
+      {/* Battlefield management */}
+
       <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="friendly"
           size="sm"
           icon={<Plus size={14} />}
-          onClick={() => setShowNewDialog(true)}
+          onClick={() =>
+            setShowNewDialog(true)
+          }
         >
           New Battlefield
         </Button>
@@ -140,6 +175,16 @@ export function EditorToolbar() {
 
         <div className="h-6 w-px bg-fnf-border" />
 
+        <EditorHistoryControls />
+      </div>
+
+      {/* Import and export */}
+
+      <BattlefieldFileControls />
+
+      {/* Palette tabs */}
+
+      <div className="flex flex-wrap items-center gap-2">
         {([
           {
             id: "terrain",
@@ -183,6 +228,8 @@ export function EditorToolbar() {
         })}
       </div>
 
+      {/* Active palette */}
+
       <div className="flex flex-wrap items-center gap-2">
         {tab === "deployment" ? (
           <DeploymentPalette />
@@ -219,9 +266,13 @@ export function EditorToolbar() {
         </span>
       </div>
 
+      {/* New battlefield dialog */}
+
       {showNewDialog && (
         <NewBattlefieldDialog
-          onClose={() => setShowNewDialog(false)}
+          onClose={() =>
+            setShowNewDialog(false)
+          }
         />
       )}
     </section>
