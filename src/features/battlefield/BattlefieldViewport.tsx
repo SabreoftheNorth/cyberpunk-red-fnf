@@ -1,13 +1,21 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Group, Layer, Stage } from "react-konva";
+import { Layer, Stage } from "react-konva";
 
 import type { KonvaEventObject } from "konva/lib/Node";
 
 import type {
-  GridConfiguration,
+  Encounter,
   GridPosition,
 } from "../../domain/models";
+
+import type {
+  FactionPresentationMap,
+} from "../combatants/presentation";
+
+import type {
+  BattlefieldCatalog,
+} from "./battlefield-presentation";
 
 import { uiStore, useUIStore } from "../../stores/ui-store";
 
@@ -26,21 +34,24 @@ import type {
 } from "./camera";
 
 import { useViewportSize } from "./useViewportSize";
-import { BattlefieldGrid } from "./BattlefieldGrid";
 import { BattlefieldToolbar } from "./BattlefieldToolbar";
+import { BattlefieldScene } from "./BattlefieldScene";
 
 interface BattlefieldViewportProps {
-  grid: GridConfiguration;
+  encounter: Encounter;
+  catalog: BattlefieldCatalog;
+  factions: FactionPresentationMap;
 }
 
 export function BattlefieldViewport({
-  grid,
+  encounter,
+  catalog,
+  factions,
 }: BattlefieldViewportProps) {
+  const grid = encounter.battlefield.grid;
   const { dimensions } = grid;
 
   const { containerRef, size } = useViewportSize();
-
-  // Shared UI state
 
   const camera = useUIStore(
     (state) => state.battlefield.camera,
@@ -82,8 +93,6 @@ export function BattlefieldViewport({
     (state) => state.toggleCoordinates,
   );
 
-  // Temporary local interaction state
-
   const [hoveredCell, setHoveredCell] =
     useState<GridPosition | null>(null);
 
@@ -98,8 +107,6 @@ export function BattlefieldViewport({
     width: 0,
     height: 0,
   });
-
-  // Initial fitting and viewport resizing
 
   useEffect(() => {
     if (size.width <= 0 || size.height <= 0) {
@@ -131,8 +138,6 @@ export function BattlefieldViewport({
     previousSize.current = size;
   }, [size, dimensions, setCamera, panCamera]);
 
-  // Camera controls
-
   function handleFit() {
     setCamera(
       fitCameraToBattlefield(size, dimensions),
@@ -160,24 +165,24 @@ export function BattlefieldViewport({
   }
 
   function handleZoomIn() {
-    const currentCamera =
+    const current =
       uiStore.getState().battlefield.camera;
 
     zoomCamera(
       getViewportCenter(size),
-      currentCamera.zoom * ZOOM_FACTOR,
+      current.zoom * ZOOM_FACTOR,
     );
 
     setHoveredCell(null);
   }
 
   function handleZoomOut() {
-    const currentCamera =
+    const current =
       uiStore.getState().battlefield.camera;
 
     zoomCamera(
       getViewportCenter(size),
-      currentCamera.zoom / ZOOM_FACTOR,
+      current.zoom / ZOOM_FACTOR,
     );
 
     setHoveredCell(null);
@@ -195,15 +200,15 @@ export function BattlefieldViewport({
       return;
     }
 
-    const currentCamera =
+    const current =
       uiStore.getState().battlefield.camera;
 
-    const requestedZoom =
+    zoomCamera(
+      pointer,
       event.evt.deltaY < 0
-        ? currentCamera.zoom * ZOOM_FACTOR
-        : currentCamera.zoom / ZOOM_FACTOR;
-
-    zoomCamera(pointer, requestedZoom);
+        ? current.zoom * ZOOM_FACTOR
+        : current.zoom / ZOOM_FACTOR,
+    );
 
     setHoveredCell(
       screenToGrid(
@@ -213,8 +218,6 @@ export function BattlefieldViewport({
       ),
     );
   }
-
-  // Pointer interactions
 
   function handleMouseDown(
     event: KonvaEventObject<MouseEvent>,
@@ -291,7 +294,6 @@ export function BattlefieldViewport({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
-
       <BattlefieldToolbar
         camera={camera}
         tool={tool}
@@ -321,21 +323,13 @@ export function BattlefieldViewport({
             onMouseUp={stopPanning}
             onMouseLeave={handleMouseLeave}
           >
-            <Layer listening={false}>
-              <Group
-                x={camera.x}
-                y={camera.y}
-                scaleX={camera.zoom}
-                scaleY={camera.zoom}
-              >
-                <BattlefieldGrid
-                  dimensions={dimensions}
-                  hoveredCell={hoveredCell}
-                  zoom={camera.zoom}
-                  showGrid={showGrid}
-                  showCoordinates={showCoordinates}
-                />
-              </Group>
+            <Layer>
+              <BattlefieldScene
+                encounter={encounter}
+                catalog={catalog}
+                factions={factions}
+                hoveredCell={hoveredCell}
+              />
             </Layer>
           </Stage>
         )}

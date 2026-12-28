@@ -1,30 +1,27 @@
 
-import {
-  Crosshair,
-  Monitor,
-} from "lucide-react";
+import { Crosshair, Monitor } from "lucide-react";
+
+import { Button, StatusLabel } from "../ui";
 
 import {
-  Button,
-  StatusLabel,
-} from "../ui";
+  WorkspaceModeSelector,
+} from "../../features/editor/WorkspaceModeSelector";
 
 export interface AppHeaderProps {
   onOpenDesignPreview: () => void;
+  showWorkspaceControls?: boolean;
 }
 
 export function AppHeader({
   onOpenDesignPreview,
+  showWorkspaceControls = false,
 }: AppHeaderProps) {
   return (
     <header
       className={[
         "flex flex-wrap items-center",
-
         "justify-between gap-2 px-3 py-1",
-
         "rounded-panel border border-fnf-border",
-
         "bg-fnf-surface",
       ].join(" ")}
     >
@@ -39,11 +36,8 @@ export function AppHeader({
           <h1
             className={[
               "truncate font-tactical",
-
               "text-base font-bold uppercase",
-
               "leading-tight tracking-widest",
-
               "text-fnf-primary",
             ].join(" ")}
           >
@@ -57,10 +51,11 @@ export function AppHeader({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <StatusLabel
-          tone="neutral"
-          indicator
-        >
+        {showWorkspaceControls && (
+          <WorkspaceModeSelector />
+        )}
+
+        <StatusLabel tone="neutral" indicator>
           Read-only
         </StatusLabel>
 
