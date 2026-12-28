@@ -225,3 +225,11 @@
       36px;
   }
 }
+
+/* Additional workspace space for map construction. */
+
+@media (min-width: 1001px) {
+  .fnf-editor-active {
+    --fnf-action-height: 112px;
+  }
+}
