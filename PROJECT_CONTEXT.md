@@ -1,0 +1,44 @@
+# Project context — Cyberpunk RED: Friday Night Firefight Companion
+
+Handoff date: 2026-12-28. Owner works on Linux, repository `~/Documents/Projects/cyberpunk-red-fnf`. This is an unofficial personal companion for solo Cyberpunk RED tabletop campaigns. It is not a video-game adaptation or a replacement for the rulebook. The owner wants book-accurate tactical combat with less bookkeeping, not automated storytelling or an XCOM clone.
+
+## Product vision
+Prepare reusable maps, create combatants, deploy them, roll initiative, execute legal turns and attacks, track HP/SP/ammunition/injuries/statuses, and preserve encounters locally. Support manual dice and automatic dice, manual control of every actor, transparent calculations, reversible/checkpointed state where appropriate, and modular content. Intended desktop workspace: initiative/round/time at top, roster left, battlefield center, inspector right, actions below, collapsible combat log. Dark cyberpunk visual language with cyan friendly, red hostile and amber primary accents. Owner uses 1920x1080 desktop display. UI inspiration from classic Fallout and XCOM is purely visual/interaction-oriented.
+
+Campaign motivation: Cyberpunk: Edgerunners — The Kiji Connection, set in 2045, starring Vilde Østenstad, a former Arasaka Kiji netrunner, and Luna Zamora. Corporate espionage is the narrative focus. Campaign characters in development fixtures are synthetic test data, not authoritative sheets. Vilde's custom cyberdeck/quickhack/Sandevistan combination is a campaign house rule, not a general RED rule; defer implementation until approved expansion work. Do not hardcode campaign characters or story into the engine.
+
+## Technical architecture
+React + TypeScript + Vite; Tailwind CSS; React Konva/Konva canvas; Zustand stores; Zod schemas; Vitest; Dexie/IndexedDB planned for persistence (dependency installed historically); PWA later. Fonts Inter, Rajdhani, JetBrains Mono. Modular monolith: domain models, factories, validation, serialization, rules and geometry; application commands/history; UI features and stores; content and persistence boundaries. Verify exact paths and versions locally. No backend/account requirement for core functionality.
+
+- `src/domain/models`: typed encounter, battlefield, combatant, equipment, factions, combat state, history and content identities.
+- `src/domain/factories`: creation of encounters, battlefields, objects, cover, templates and instances; shared identity/context/metadata helpers. Use fresh instance IDs and avoid sharing mutable inventory between actors.
+- `src/domain/validation`: structural Zod schemas and semantic validators; catalog index for reference checking. ContentSource uses `origin`, NOT `type`. Custom battlefield source is `{ origin: "custom", packId: "user-battlefields" }`.
+- `src/domain/serialization`: versioned encounter and battlefield JSON. Separate reusable template from live encounter save. Never treat a template as a complete combat checkpoint.
+- `src/domain/geometry`: grid distance, spatial index, line tracing, pathfinding. Geometry is advisory until explicitly connected to rules.
+- `src/domain/fixtures`: WAREHOUSE_CONTENT and warehouse/combat state fixtures. Limited development catalog, not a comprehensive official equipment library.
+- `src/features/editor`: battlefield creation, terrain/object/deployment editors and palettes, grouped brush transactions, history, template extraction and instantiation, file controls.
+- `src/features/battlefield`: viewport, camera, scene, toolbar, measurement session/overlay/panel.
+- `src/stores`: encounter, editor and UI state. Keep UI selection/camera separate from domain state. Editor history separate from combat history.
+- `tests/unit`: domain, feature/editor and store tests. Existing tests are regression contracts, not proof of complete rule coverage.
+
+## Current implementation
+Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
+
+Encounter lifecycle supports preparation/initiative/active/paused/completed/abandoned in models; execution is not yet wired. Existing development fixture has active initiative/turn for display. Do not mistake fixture data or disabled action buttons for completed execution. Edit/Combat workspace mode is distinct from encounter lifecycle status. New blank encounters start in preparation. Deployment is preparation-only. Combat controls are read-only/disabled where unimplemented.
+
+Battlefield editor supports dimensions 1–100 each, 2 m/yd squares, default terrain and sparse overrides, object placement/removal, cell/edge section data, cover HP, combatant reserve/deploy/reposition, camera zoom/pan/fit/reset, grid and coordinates. Current object placement UI is limited to 1x1 objects. Geometry uses separate movement/vision/attack obstruction channels; occupancy separate; zero-HP cover/open door considered nonblocking by spatial index. Dijkstra path preview and conservative supercover tracing; these are not automatic official rulings.
+
+Editor history stores immutable before/after encounter references, default limit 50, groups continuous strokes, clears redo on new edits, resets on encounter replacement/mode transition. Undo/redo does not restore UI selection as historical state; invalid selection is cleared. Keyboard shortcuts Ctrl/Meta+Z, Shift+Z, Ctrl/Meta+Y, excluding editable fields/dialogs. Brush cancellation rolls back failed strokes; interrupted gestures normally commit.
+
+Battlefield templates clone layout, regenerate object/section/cover/background identities, reset surviving cover HP, clear object runtime state and deployment layer, exclude combatants/factions/combat state. Removed objects cannot be reconstructed. Authored door state is currently lost. Background asset IDs retained but binaries not bundled. Import creates fresh preparation encounter, validates JSON and domain/catalog references, asks before replacing current encounter, resets editor/UI/history and enters Edit Mode. Format `cyberpunk-red-fnf-battlefield`, v1, `.battlefield.json`, 10 MiB cap. UI currently uses warehouse catalog. Full encounter serialization exists but persistent autosave/library not yet integrated.
+
+## Important technical debt / review targets
+- Faction presentation currently uses a temporary friendly/hostile heuristic; replace with actual faction relationships when appropriate, not campaign name matching.
+- Deployment validation and spatial index may disagree on open doors, destroyed cover or edge sections. Unify authoritative validation during movement work after rule review.
+- Measurement session may retain stale state on external tool changes; panel height changes may shift viewport. Verify before fixing.
+- File import uses loadEncounter then setMode(edit), not one atomic store action; evaluate if lifecycle observers make this unsafe.
+- Template normalization discards authored door configuration and deployment zones; document until explicit support is approved.
+- No full combat execution, persistent library, checkpoints, comprehensive content, cyberware or netrunning yet.
+
+## Acceptance philosophy
+Owner values accuracy over speed, but wants less copy/paste overhead. Codex may inspect/edit files and run tests directly within approved scope. Keep prior behavior unless a rule or bug justifies change. Report uncertainty, don't silently make product decisions. Manual acceptance belongs to owner. See ROADMAP.md and RULES_REFERENCE.md.
