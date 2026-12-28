@@ -37,6 +37,21 @@ import {
   returnCombatantToReserve,
 } from "../features/editor/deployment-editor";
 
+import {
+  createEditorHistory,
+  clearEditorHistory,
+  recordEditorChange,
+  beginEditorTransaction,
+  commitEditorTransaction,
+  cancelEditorTransaction,
+  undoEditorHistory,
+  redoEditorHistory,
+} from "../features/editor/editor-history";
+
+import type {
+  EditorHistory,
+} from "../features/editor/editor-history";
+
 // ==================================================
 // Workspace modes
 // ==================================================
@@ -75,8 +90,8 @@ export type ObjectStroke =
 
 export interface EncounterState {
   encounter: Encounter;
-
   mode: WorkspaceMode;
+  editorHistory: EditorHistory;
 }
 
 // ==================================================
@@ -125,6 +140,22 @@ export interface EncounterActions {
   reserveCombatant: (
     combatantId: string,
   ) => void;
+
+  // Editor history
+
+  beginEditTransaction: (
+    label: string,
+  ) => void;
+
+  commitEditTransaction: () => void;
+
+  cancelEditTransaction: () => void;
+
+  undoEdit: () => void;
+
+  redoEdit: () => void;
+
+  clearEditHistory: () => void;
 }
 
 export type EncounterStore =
@@ -138,198 +169,423 @@ export function createEncounterStore(
   initialEncounter: Encounter =
     createCombatStateFixture().encounter,
 ) {
-  return createStore<EncounterStore>()((set, get) => ({
+  return createStore<EncounterStore>()((set, get) => {
     // ----------------------------------------------
-    // Initial state
-    // ----------------------------------------------
-
-    encounter: structuredClone(initialEncounter),
-
-    mode: "combat",
-
-    // ----------------------------------------------
-    // Workspace management
+    // Internal editor helpers
     // ----------------------------------------------
 
-    setMode: (mode) => set({ mode }),
+    function requireEditMode(message: string) {
+      const state = get();
 
-    loadEncounter: (encounter) =>
-      set({
-        encounter: structuredClone(encounter),
-        mode: "combat",
-      }),
+      if (state.mode !== "edit") {
+        throw new Error(message);
+      }
 
-    resetDevelopmentEncounter: () =>
-      set({
-        encounter: createCombatStateFixture().encounter,
-        mode: "combat",
-      }),
+      return state;
+    }
 
-    // ----------------------------------------------
-    // Battlefield creation
-    // ----------------------------------------------
+    function publishEditorChange(
+      before: Encounter,
+      after: Encounter,
+      label: string,
+    ) {
+      if (before === after) {
+        return;
+      }
 
-    createBattlefield: (input) => {
-      if (get().mode !== "edit") {
+      const state = get();
+
+      if (
+        state.mode !== "edit" ||
+        state.encounter !== before
+      ) {
         throw new Error(
+          "Cannot publish a stale editor change.",
+        );
+      }
+
+      const editorHistory = recordEditorChange(
+        state.editorHistory,
+        before,
+        after,
+        label,
+      );
+
+      set({
+        encounter: after,
+        editorHistory,
+      });
+    }
+
+    function finishPendingTransaction() {
+      const state = get();
+
+      if (state.editorHistory.transaction === null) {
+        return;
+      }
+
+      set({
+        editorHistory: commitEditorTransaction(
+          state.editorHistory,
+          state.encounter,
+        ),
+      });
+    }
+
+    return {
+      // --------------------------------------------
+      // Initial state
+      // --------------------------------------------
+
+      encounter: structuredClone(initialEncounter),
+
+      mode: "combat",
+
+      editorHistory: createEditorHistory(),
+
+      // --------------------------------------------
+      // Workspace management
+      // --------------------------------------------
+
+      setMode: (mode) => {
+        const state = get();
+
+        if (state.mode === mode) {
+          return;
+        }
+
+        if (mode === "combat") {
+          set({
+            mode,
+            editorHistory: clearEditorHistory(
+              state.editorHistory,
+            ),
+          });
+
+          return;
+        }
+
+        set({
+          mode,
+          editorHistory: clearEditorHistory(
+            state.editorHistory,
+          ),
+        });
+      },
+
+      loadEncounter: (encounter) =>
+        set({
+          encounter: structuredClone(encounter),
+          mode: "combat",
+          editorHistory: clearEditorHistory(
+            get().editorHistory,
+          ),
+        }),
+
+      resetDevelopmentEncounter: () =>
+        set({
+          encounter: createCombatStateFixture().encounter,
+          mode: "combat",
+          editorHistory: clearEditorHistory(
+            get().editorHistory,
+          ),
+        }),
+
+      // --------------------------------------------
+      // Battlefield creation
+      // --------------------------------------------
+
+      createBattlefield: (input) => {
+        const state = requireEditMode(
           "Battlefield creation requires Edit mode.",
         );
-      }
 
-      const encounter = createBlankEncounter(input);
+        const encounter = createBlankEncounter(input);
 
-      set({
-        encounter,
-        mode: "edit",
-      });
-    },
+        set({
+          encounter,
+          mode: "edit",
+          editorHistory: clearEditorHistory(
+            state.editorHistory,
+          ),
+        });
+      },
 
-    // ----------------------------------------------
-    // Terrain editing
-    // ----------------------------------------------
+      // --------------------------------------------
+      // Terrain editing
+      // --------------------------------------------
 
-    applyTerrainStroke: (stroke) => {
-      const state = get();
-
-      if (state.mode !== "edit") {
-        throw new Error(
+      applyTerrainStroke: (stroke) => {
+        const state = requireEditMode(
           "Terrain editing requires Edit mode.",
         );
-      }
 
-      let encounter = state.encounter;
+        let encounter = state.encounter;
 
-      for (const position of stroke.positions) {
-        encounter =
+        for (const position of stroke.positions) {
+          encounter =
+            stroke.tool === "paint"
+              ? paintTerrainCell(
+                  encounter,
+                  position,
+                  stroke.terrainDefinitionId,
+                  WAREHOUSE_CONTENT.terrain,
+                )
+              : eraseTerrainCell(
+                  encounter,
+                  position,
+                );
+        }
+
+        publishEditorChange(
+          state.encounter,
+          encounter,
           stroke.tool === "paint"
-            ? paintTerrainCell(
-                encounter,
-                position,
-                stroke.terrainDefinitionId,
-                WAREHOUSE_CONTENT.terrain,
-              )
-            : eraseTerrainCell(
-                encounter,
-                position,
-              );
-      }
+            ? "Paint terrain"
+            : "Erase terrain",
+        );
+      },
 
-      if (encounter !== state.encounter) {
-        set({ encounter });
-      }
-    },
+      // --------------------------------------------
+      // Object editing
+      // --------------------------------------------
 
-    // ----------------------------------------------
-    // Object editing
-    // ----------------------------------------------
-
-    applyObjectStroke: (stroke) => {
-      const state = get();
-
-      if (state.mode !== "edit") {
-        throw new Error(
+      applyObjectStroke: (stroke) => {
+        const state = requireEditMode(
           "Object editing requires Edit mode.",
         );
-      }
 
-      let encounter = state.encounter;
+        let encounter = state.encounter;
 
-      for (const position of stroke.positions) {
-        encounter =
+        for (const position of stroke.positions) {
+          encounter =
+            stroke.tool === "place-object"
+              ? placeObjectAtCell(
+                  encounter,
+                  position,
+                  stroke.objectDefinitionId,
+                  WAREHOUSE_CONTENT,
+                )
+              : removeObjectAtCell(
+                  encounter,
+                  position,
+                );
+        }
+
+        publishEditorChange(
+          state.encounter,
+          encounter,
           stroke.tool === "place-object"
-            ? placeObjectAtCell(
-                encounter,
-                position,
-                stroke.objectDefinitionId,
-                WAREHOUSE_CONTENT,
-              )
-            : removeObjectAtCell(
-                encounter,
-                position,
-              );
-      }
+            ? "Place objects"
+            : "Remove objects",
+        );
+      },
 
-      if (encounter !== state.encounter) {
-        set({ encounter });
-      }
-    },
+      // --------------------------------------------
+      // Combatant creation
+      // --------------------------------------------
 
-    // ----------------------------------------------
-    // Combatant creation
-    // ----------------------------------------------
-
-    addCombatant: (
-      template,
-      factionId = null,
-    ) => {
-      const state = get();
-
-      if (state.mode !== "edit") {
-        throw new Error(
+      addCombatant: (
+        template,
+        factionId = null,
+      ) => {
+        requireEditMode(
           "Adding combatants requires Edit mode.",
         );
-      }
 
-      const encounter = addReserveCombatant(
-        state.encounter,
-        template,
-        factionId,
-      );
+        finishPendingTransaction();
 
-      set({ encounter });
-    },
+        const state = get();
 
-    // ----------------------------------------------
-    // Combatant deployment and repositioning
-    // ----------------------------------------------
-
-    deployCombatant: (
-      combatantId,
-      position,
-    ) => {
-      const state = get();
-
-      if (state.mode !== "edit") {
-        throw new Error(
-          "Deployment requires Edit mode.",
+        const encounter = addReserveCombatant(
+          state.encounter,
+          template,
+          factionId,
         );
-      }
 
-      const encounter = deployCombatantAtCell(
-        state.encounter,
+        publishEditorChange(
+          state.encounter,
+          encounter,
+          "Add combatant",
+        );
+      },
+
+      // --------------------------------------------
+      // Combatant deployment and repositioning
+      // --------------------------------------------
+
+      deployCombatant: (
         combatantId,
         position,
-        WAREHOUSE_CONTENT,
-      );
+      ) => {
+        requireEditMode(
+          "Deployment requires Edit mode.",
+        );
 
-      if (encounter !== state.encounter) {
-        set({ encounter });
-      }
-    },
+        finishPendingTransaction();
 
-    // ----------------------------------------------
-    // Return combatant to reserve
-    // ----------------------------------------------
+        const state = get();
 
-    reserveCombatant: (combatantId) => {
-      const state = get();
+        const encounter = deployCombatantAtCell(
+          state.encounter,
+          combatantId,
+          position,
+          WAREHOUSE_CONTENT,
+        );
 
-      if (state.mode !== "edit") {
-        throw new Error(
+        publishEditorChange(
+          state.encounter,
+          encounter,
+          "Deploy or reposition combatant",
+        );
+      },
+
+      // --------------------------------------------
+      // Return combatant to reserve
+      // --------------------------------------------
+
+      reserveCombatant: (combatantId) => {
+        requireEditMode(
           "Returning combatants to reserve requires Edit mode.",
         );
-      }
 
-      const encounter = returnCombatantToReserve(
-        state.encounter,
-        combatantId,
-      );
+        finishPendingTransaction();
 
-      if (encounter !== state.encounter) {
-        set({ encounter });
-      }
-    },
-  }));
+        const state = get();
+
+        const encounter = returnCombatantToReserve(
+          state.encounter,
+          combatantId,
+        );
+
+        publishEditorChange(
+          state.encounter,
+          encounter,
+          "Return combatant to reserve",
+        );
+      },
+
+      // --------------------------------------------
+      // Editor transactions
+      // --------------------------------------------
+
+      beginEditTransaction: (label) => {
+        const state = requireEditMode(
+          "Editor transactions require Edit mode.",
+        );
+
+        set({
+          editorHistory: beginEditorTransaction(
+            state.editorHistory,
+            state.encounter,
+            label,
+          ),
+        });
+      },
+
+      commitEditTransaction: () => {
+        const state = get();
+
+        if (
+          state.mode !== "edit" ||
+          state.editorHistory.transaction === null
+        ) {
+          return;
+        }
+
+        finishPendingTransaction();
+      },
+
+      cancelEditTransaction: () => {
+        const state = get();
+
+        if (
+          state.mode !== "edit" ||
+          state.editorHistory.transaction === null
+        ) {
+          return;
+        }
+
+        const result = cancelEditorTransaction(
+          state.editorHistory,
+          state.encounter,
+        );
+
+        set({
+          encounter: result.encounter,
+          editorHistory: result.history,
+        });
+      },
+
+      // --------------------------------------------
+      // Undo and redo
+      // --------------------------------------------
+
+      undoEdit: () => {
+        const state = get();
+
+        if (state.mode !== "edit") {
+          return;
+        }
+
+        const result = undoEditorHistory(
+          state.editorHistory,
+          state.encounter,
+        );
+
+        if (
+          result.encounter === state.encounter &&
+          result.history === state.editorHistory
+        ) {
+          return;
+        }
+
+        set({
+          encounter: result.encounter,
+          editorHistory: result.history,
+        });
+      },
+
+      redoEdit: () => {
+        const state = get();
+
+        if (state.mode !== "edit") {
+          return;
+        }
+
+        const result = redoEditorHistory(
+          state.editorHistory,
+          state.encounter,
+        );
+
+        if (
+          result.encounter === state.encounter &&
+          result.history === state.editorHistory
+        ) {
+          return;
+        }
+
+        set({
+          encounter: result.encounter,
+          editorHistory: result.history,
+        });
+      },
+
+      clearEditHistory: () => {
+        const state = get();
+
+        if (state.mode !== "edit") {
+          return;
+        }
+
+        set({
+          editorHistory: clearEditorHistory(
+            state.editorHistory,
+          ),
+        });
+      },
+    };
+  });
 }
 
 // ==================================================
