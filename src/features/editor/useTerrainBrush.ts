@@ -23,10 +23,15 @@ import { uiStore } from "../../stores/ui-store";
 
 import { getStrokeCells } from "./terrain-editor";
 
+type BrushTool = Exclude<
+  EditorTool,
+  "inspect" | "deploy-combatant"
+>;
+
 interface StrokeContext {
   encounterId: string;
 
-  tool: Exclude<EditorTool, "inspect">;
+  tool: BrushTool;
 
   terrainDefinitionId: string;
 
@@ -62,7 +67,9 @@ export function useTerrainBrush() {
 
   function apply(positions: GridPosition[]) {
     const state = encounterStore.getState();
+
     const editor = editorStore.getState();
+
     const context = strokeContext.current;
 
     if (
@@ -126,6 +133,7 @@ export function useTerrainBrush() {
 
   function start(cell: GridPosition | null) {
     const state = encounterStore.getState();
+
     const editor = editorStore.getState();
 
     if (
@@ -134,6 +142,36 @@ export function useTerrainBrush() {
       !cell
     ) {
       return false;
+    }
+
+    if (
+      uiStore.getState().battlefield.viewportTool !==
+      "inspect"
+    ) {
+      return false;
+    }
+
+    if (editor.tool === "deploy-combatant") {
+      stop();
+
+      if (!editor.deploymentCombatantId) {
+        return true;
+      }
+
+      try {
+        state.deployCombatant(
+          editor.deploymentCombatantId,
+          cell,
+        );
+      } catch (error) {
+        window.alert(
+          error instanceof Error
+            ? error.message
+            : "Invalid deployment position.",
+        );
+      }
+
+      return true;
     }
 
     strokeContext.current = {
@@ -149,6 +187,7 @@ export function useTerrainBrush() {
     };
 
     painting.current = true;
+
     lastCell.current = cell;
 
     apply([cell]);

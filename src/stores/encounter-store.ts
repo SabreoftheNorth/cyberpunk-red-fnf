@@ -5,6 +5,7 @@ import { createStore } from "zustand/vanilla";
 import type {
   Encounter,
   GridPosition,
+  CombatantTemplate,
 } from "../domain/models";
 
 import {
@@ -30,7 +31,21 @@ import {
   removeObjectAtCell,
 } from "../features/editor/object-editor";
 
+import {
+  addReserveCombatant,
+  deployCombatantAtCell,
+  returnCombatantToReserve,
+} from "../features/editor/deployment-editor";
+
+// ==================================================
+// Workspace modes
+// ==================================================
+
 export type WorkspaceMode = "edit" | "combat";
+
+// ==================================================
+// Editor stroke types
+// ==================================================
 
 export type TerrainStroke =
   | {
@@ -54,42 +69,87 @@ export type ObjectStroke =
       positions: readonly GridPosition[];
     };
 
+// ==================================================
+// Encounter state
+// ==================================================
+
 export interface EncounterState {
   encounter: Encounter;
+
   mode: WorkspaceMode;
 }
 
+// ==================================================
+// Encounter actions
+// ==================================================
+
 export interface EncounterActions {
+  // Workspace management
+
   setMode: (mode: WorkspaceMode) => void;
 
   loadEncounter: (encounter: Encounter) => void;
 
   resetDevelopmentEncounter: () => void;
 
+  // Battlefield creation
+
   createBattlefield: (
     input: NewBattlefieldInput,
   ) => void;
+
+  // Terrain editing
 
   applyTerrainStroke: (
     stroke: TerrainStroke,
   ) => void;
 
+  // Object editing
+
   applyObjectStroke: (
     stroke: ObjectStroke,
+  ) => void;
+
+  // Combatant deployment
+
+  addCombatant: (
+    template: CombatantTemplate,
+    factionId?: string | null,
+  ) => void;
+
+  deployCombatant: (
+    combatantId: string,
+    position: GridPosition,
+  ) => void;
+
+  reserveCombatant: (
+    combatantId: string,
   ) => void;
 }
 
 export type EncounterStore =
   EncounterState & EncounterActions;
 
+// ==================================================
+// Store factory
+// ==================================================
+
 export function createEncounterStore(
   initialEncounter: Encounter =
     createCombatStateFixture().encounter,
 ) {
   return createStore<EncounterStore>()((set, get) => ({
+    // ----------------------------------------------
+    // Initial state
+    // ----------------------------------------------
+
     encounter: structuredClone(initialEncounter),
 
     mode: "combat",
+
+    // ----------------------------------------------
+    // Workspace management
+    // ----------------------------------------------
 
     setMode: (mode) => set({ mode }),
 
@@ -105,6 +165,10 @@ export function createEncounterStore(
         mode: "combat",
       }),
 
+    // ----------------------------------------------
+    // Battlefield creation
+    // ----------------------------------------------
+
     createBattlefield: (input) => {
       if (get().mode !== "edit") {
         throw new Error(
@@ -119,6 +183,10 @@ export function createEncounterStore(
         mode: "edit",
       });
     },
+
+    // ----------------------------------------------
+    // Terrain editing
+    // ----------------------------------------------
 
     applyTerrainStroke: (stroke) => {
       const state = get();
@@ -151,6 +219,10 @@ export function createEncounterStore(
       }
     },
 
+    // ----------------------------------------------
+    // Object editing
+    // ----------------------------------------------
+
     applyObjectStroke: (stroke) => {
       const state = get();
 
@@ -181,10 +253,95 @@ export function createEncounterStore(
         set({ encounter });
       }
     },
+
+    // ----------------------------------------------
+    // Combatant creation
+    // ----------------------------------------------
+
+    addCombatant: (
+      template,
+      factionId = null,
+    ) => {
+      const state = get();
+
+      if (state.mode !== "edit") {
+        throw new Error(
+          "Adding combatants requires Edit mode.",
+        );
+      }
+
+      const encounter = addReserveCombatant(
+        state.encounter,
+        template,
+        factionId,
+      );
+
+      set({ encounter });
+    },
+
+    // ----------------------------------------------
+    // Combatant deployment and repositioning
+    // ----------------------------------------------
+
+    deployCombatant: (
+      combatantId,
+      position,
+    ) => {
+      const state = get();
+
+      if (state.mode !== "edit") {
+        throw new Error(
+          "Deployment requires Edit mode.",
+        );
+      }
+
+      const encounter = deployCombatantAtCell(
+        state.encounter,
+        combatantId,
+        position,
+        WAREHOUSE_CONTENT,
+      );
+
+      if (encounter !== state.encounter) {
+        set({ encounter });
+      }
+    },
+
+    // ----------------------------------------------
+    // Return combatant to reserve
+    // ----------------------------------------------
+
+    reserveCombatant: (combatantId) => {
+      const state = get();
+
+      if (state.mode !== "edit") {
+        throw new Error(
+          "Returning combatants to reserve requires Edit mode.",
+        );
+      }
+
+      const encounter = returnCombatantToReserve(
+        state.encounter,
+        combatantId,
+      );
+
+      if (encounter !== state.encounter) {
+        set({ encounter });
+      }
+    },
   }));
 }
 
-export const encounterStore = createEncounterStore();
+// ==================================================
+// Global encounter store
+// ==================================================
+
+export const encounterStore =
+  createEncounterStore();
+
+// ==================================================
+// React subscription hook
+// ==================================================
 
 export function useEncounterStore<T>(
   selector: (state: EncounterStore) => T,

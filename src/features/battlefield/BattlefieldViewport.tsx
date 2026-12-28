@@ -5,7 +5,7 @@ import {
   useState,
 } from "react";
 
-import { Layer, Stage } from "react-konva";
+import { Group, Layer, Stage } from "react-konva";
 
 import type {
   KonvaEventObject,
@@ -54,6 +54,11 @@ import type {
 import { useViewportSize } from "./useViewportSize";
 import { BattlefieldToolbar } from "./BattlefieldToolbar";
 import { BattlefieldScene } from "./BattlefieldScene";
+
+import { useMeasurement } from "./useMeasurement";
+import { isMeasurementTool } from "./measurement";
+import { MeasurementOverlay } from "./MeasurementOverlay";
+import { MeasurementPanel } from "./MeasurementPanel";
 
 interface BattlefieldViewportProps {
   encounter: Encounter;
@@ -123,8 +128,14 @@ export function BattlefieldViewport({
   const [isPanning, setIsPanning] =
     useState(false);
 
-  const dragPosition = useRef<Point | null>(null);
+  const measurement = useMeasurement(
+    encounter,
+    catalog,
+    tool,
+    hoveredCell,
+  );
 
+  const dragPosition = useRef<Point | null>(null);
   const initialized = useRef(false);
 
   const previousSize = useRef<ViewportSize>({
@@ -170,8 +181,27 @@ export function BattlefieldViewport({
     );
   }
 
+  function updateHoveredCell(cell: GridPosition | null) {
+    setHoveredCell((previous) => {
+      if (previous === null && cell === null) {
+        return previous;
+      }
+
+      if (
+        previous !== null &&
+        cell !== null &&
+        previous.x === cell.x &&
+        previous.y === cell.y
+      ) {
+        return previous;
+      }
+
+      return cell;
+    });
+  }
+
   function handleFit() {
-    brush.stop();
+    stopInteraction();
 
     setCamera(
       fitCameraToBattlefield(size, dimensions),
@@ -181,7 +211,7 @@ export function BattlefieldViewport({
   }
 
   function handleReset() {
-    brush.stop();
+    stopInteraction();
 
     const center = getViewportCenter(size);
 
@@ -201,7 +231,7 @@ export function BattlefieldViewport({
   }
 
   function handleZoomIn() {
-    brush.stop();
+    stopInteraction();
 
     const current =
       uiStore.getState().battlefield.camera;
@@ -215,7 +245,7 @@ export function BattlefieldViewport({
   }
 
   function handleZoomOut() {
-    brush.stop();
+    stopInteraction();
 
     const current =
       uiStore.getState().battlefield.camera;
@@ -233,7 +263,7 @@ export function BattlefieldViewport({
   ) {
     event.evt.preventDefault();
 
-    brush.stop();
+    stopInteraction();
 
     const pointer =
       event.target.getStage()?.getPointerPosition();
@@ -252,7 +282,7 @@ export function BattlefieldViewport({
         : current.zoom / ZOOM_FACTOR,
     );
 
-    setHoveredCell(getCell(pointer));
+    updateHoveredCell(getCell(pointer));
   }
 
   function handleMouseDown(
@@ -283,17 +313,31 @@ export function BattlefieldViewport({
       return;
     }
 
-    if (
-      event.evt.button === 0 &&
-      brush.enabled
-    ) {
+    if (event.evt.button !== 0) {
+      return;
+    }
+
+    const cell = getCell(pointer);
+
+    // Measurement takes priority over editing.
+    if (measurement.enabled) {
       event.evt.preventDefault();
 
-      const cell = getCell(pointer);
+      brush.stop();
+
+      measurement.selectCell(cell);
+
+      updateHoveredCell(cell);
+
+      return;
+    }
+
+    if (brush.enabled) {
+      event.evt.preventDefault();
 
       brush.start(cell);
 
-      setHoveredCell(cell);
+      updateHoveredCell(cell);
     }
   }
 
@@ -325,7 +369,12 @@ export function BattlefieldViewport({
 
     const cell = getCell(pointer);
 
-    setHoveredCell(cell);
+    updateHoveredCell(cell);
+
+    if (measurement.enabled) {
+      brush.stop();
+      return;
+    }
 
     if ((event.evt.buttons & 1) !== 0) {
       brush.move(cell);
@@ -357,9 +406,11 @@ export function BattlefieldViewport({
   const modeLabel =
     tool === "pan"
       ? "pan"
-      : brush.enabled
-        ? editorTool
-        : "inspect";
+      : measurement.enabled
+        ? tool
+        : brush.enabled
+          ? editorTool
+          : "inspect";
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
@@ -370,6 +421,12 @@ export function BattlefieldViewport({
         showCoordinates={showCoordinates}
         onToolChange={(next) => {
           stopInteraction();
+
+          if (next !== tool) {
+            measurement.clear();
+            setHoveredCell(null);
+          }
+
           setViewportTool(next);
         }}
         onZoomIn={handleZoomIn}
@@ -403,6 +460,25 @@ export function BattlefieldViewport({
                 hoveredCell={hoveredCell}
               />
             </Layer>
+
+            {measurement.enabled && (
+              <Layer listening={false}>
+                <Group
+                  x={camera.x}
+                  y={camera.y}
+                  scaleX={camera.zoom}
+                  scaleY={camera.zoom}
+                  listening={false}
+                >
+                  <MeasurementOverlay
+                    origin={measurement.origin}
+                    destination={measurement.destination}
+                    result={measurement.result}
+                    locked={measurement.locked}
+                  />
+                </Group>
+              </Layer>
+            )}
           </Stage>
         )}
 
@@ -411,10 +487,23 @@ export function BattlefieldViewport({
         </div>
       </div>
 
+      {isMeasurementTool(tool) && (
+        <MeasurementPanel
+          tool={tool}
+          origin={measurement.origin}
+          destination={measurement.destination}
+          result={measurement.result}
+          locked={measurement.locked}
+          error={measurement.error}
+          onClear={measurement.clear}
+        />
+      )}
+
       <div className="flex shrink-0 items-center justify-between gap-2 border-t border-fnf-border bg-fnf-inset px-2 py-1 font-data text-[10px] text-fnf-muted">
         <span
           className={
-            brush.enabled && tool !== "pan"
+            measurement.enabled ||
+            (brush.enabled && tool === "inspect")
               ? "uppercase text-fnf-friendly"
               : "uppercase"
           }

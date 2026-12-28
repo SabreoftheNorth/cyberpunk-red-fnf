@@ -14,7 +14,8 @@ import type {
 export type EditorTool =
   | TerrainEditorTool
   | "place-object"
-  | "remove-object";
+  | "remove-object"
+  | "deploy-combatant";
 
 export interface EditorState {
   tool: EditorTool;
@@ -22,6 +23,8 @@ export interface EditorState {
   terrainDefinitionId: string;
 
   objectDefinitionId: string;
+
+  deploymentCombatantId: string | null;
 }
 
 export interface EditorActions {
@@ -33,6 +36,10 @@ export interface EditorActions {
 
   selectObject: (
     objectDefinitionId: string,
+  ) => void;
+
+  selectDeploymentCombatant: (
+    combatantId: string,
   ) => void;
 
   resetEditor: () => void;
@@ -48,6 +55,8 @@ function createInitialEditorState(): EditorState {
     terrainDefinitionId: WAREHOUSE_FLOOR_ID,
 
     objectDefinitionId: WAREHOUSE_WALL.id,
+
+    deploymentCombatantId: null,
   };
 }
 
@@ -67,6 +76,12 @@ export function createEditorStore() {
       set({
         objectDefinitionId,
         tool: "place-object",
+      }),
+
+    selectDeploymentCombatant: (combatantId) =>
+      set({
+        deploymentCombatantId: combatantId,
+        tool: "deploy-combatant",
       }),
 
     resetEditor: () =>

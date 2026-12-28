@@ -28,7 +28,16 @@ import {
 import { TerrainPalette } from "./TerrainPalette";
 import { ObjectPalette } from "./ObjectPalette";
 
-type PaletteTab = "terrain" | "objects";
+import { Users } from "lucide-react";
+
+import {
+  DeploymentPalette,
+} from "./DeploymentPalette";
+
+type PaletteTab =
+  | "terrain"
+  | "objects"
+  | "deployment";
 
 export function EditorToolbar() {
   const encounter = useEncounterStore(
@@ -52,10 +61,12 @@ export function EditorToolbar() {
 
   const [tab, setTab] =
     useState<PaletteTab>(
-      tool === "place-object" ||
-      tool === "remove-object"
-        ? "objects"
-        : "terrain",
+      tool === "deploy-combatant"
+        ? "deployment"
+        : tool === "place-object" ||
+            tool === "remove-object"
+          ? "objects"
+          : "terrain",
     );
 
   const { columns, rows } =
@@ -90,6 +101,8 @@ export function EditorToolbar() {
       "Left-click or drag to place objects.",
     "remove-object":
       "Left-click or drag to remove objects.",
+    "deploy-combatant":
+      "Click a valid square to deploy the selected combatant.",
   }[tool];
 
   return (
@@ -138,6 +151,11 @@ export function EditorToolbar() {
             label: "Objects",
             icon: Box,
           },
+          {
+            id: "deployment",
+            label: "Deployment",
+            icon: Users,
+          },
         ] as const).map((item) => {
           const Icon = item.icon;
 
@@ -166,7 +184,9 @@ export function EditorToolbar() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        {tab === "terrain" ? (
+        {tab === "deployment" ? (
+          <DeploymentPalette />
+        ) : tab === "terrain" ? (
           <TerrainPalette />
         ) : (
           <>
