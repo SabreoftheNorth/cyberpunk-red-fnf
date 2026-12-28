@@ -38,13 +38,14 @@ export function InitiativeCard({
   onSelect,
 }: InitiativeCardProps) {
   const name = combatant.identity.name;
+  const score = !entry.initialRoll && !entry.initiativeValue ? "—" : entry.initiativeValue;
 
   return (
     <button
       type="button"
       aria-pressed={selected}
       aria-current={active ? "step" : undefined}
-      aria-label={`Select ${name}, initiative ${entry.initiativeValue}`}
+      aria-label={`Select ${name}, initiative ${score}`}
       onClick={() => onSelect(combatant.id)}
       className={[
         "relative flex h-full w-36 shrink-0",
@@ -111,7 +112,7 @@ export function InitiativeCard({
                 : "text-fnf-text",
             ].join(" ")}
           >
-            {entry.initiativeValue}
+            {score}
           </span>
 
           <span className="font-data text-[9px] text-fnf-muted">

@@ -1,3 +1,9 @@
+import { WORKSPACE_CONTENT, WORKSPACE_INDEX } from "../content/catalog";
+import { executeCombat, type CombatState, type CommandReceipt, type CombatServices } from "../domain/combat/commands";
+import { isLive } from "../domain/combat/initiative";
+import type { CombatCommand } from "../domain/combat/contracts";
+import { DiceEngine } from "../domain/dice";
+import { DEFAULT_FACTORY_CONTEXT } from "../domain/factories";
 
 import { useStore } from "zustand";
 import { createStore } from "zustand/vanilla";
@@ -89,8 +95,7 @@ export type ObjectStroke =
 // Encounter state
 // ==================================================
 
-export interface EncounterState {
-  encounter: Encounter;
+export interface EncounterState extends CombatState {
   mode: WorkspaceMode;
   editorHistory: EditorHistory;
 }
@@ -100,6 +105,8 @@ export interface EncounterState {
 // ==================================================
 
 export interface EncounterActions {
+  dispatchCombat: (expectedRevision: number, command: CombatCommand) => CommandReceipt;
+
   // Workspace management
 
   setMode: (mode: WorkspaceMode) => void;
@@ -171,11 +178,23 @@ export type EncounterStore =
 export function createEncounterStore(
   initialEncounter: Encounter =
     createCombatStateFixture().encounter,
+  dependencies: Partial<Pick<CombatServices, "context" | "engine">> = {},
 ) {
+  const services = {
+    catalog: WORKSPACE_CONTENT, index: WORKSPACE_INDEX,
+    context: dependencies.context ?? DEFAULT_FACTORY_CONTEXT,
+    engine: dependencies.engine ?? new DiceEngine(),
+  };
   return createStore<EncounterStore>()((set, get) => {
     // ----------------------------------------------
     // Internal editor helpers
     // ----------------------------------------------
+
+    function replacement() {
+      const { session, encounter, revision } = get();
+      if (session && isLive(encounter)) throw new Error("Finish or abandon combat before replacing it.");
+      return { session: null, revision: revision + 1 };
+    }
 
     function requireEditMode(message: string) {
       const state = get();
@@ -216,6 +235,7 @@ export function createEncounterStore(
 
       set({
         encounter: after,
+        revision: state.revision + 1,
         editorHistory,
       });
     }
@@ -241,6 +261,22 @@ export function createEncounterStore(
       // --------------------------------------------
 
       encounter: structuredClone(initialEncounter),
+      session: null,
+      revision: 0,
+
+      dispatchCombat(expectedRevision, command) {
+        const state = get();
+        if (state.mode !== "combat") return { accepted: false, message: "Switch to Combat mode." };
+        let next;
+        try {
+          next = executeCombat(state, expectedRevision, command, services);
+        } catch (error) {
+          return { accepted: false, message: error instanceof Error ? error.message : "Command rejected." };
+        }
+        if (get() !== state) return { accepted: false, message: "The encounter changed." };
+        set(next);
+        return { accepted: true, revision: next.revision, transactionId: next.session.history.transactions.at(-1)!.id };
+      },
 
       mode: "combat",
 
@@ -253,23 +289,10 @@ export function createEncounterStore(
       setMode: (mode) => {
         const state = get();
 
-        if (state.mode === mode) {
-          return;
-        }
-
-        if (mode === "combat") {
-          set({
-            mode,
-            editorHistory: clearEditorHistory(
-              state.editorHistory,
-            ),
-          });
-
-          return;
-        }
-
+        if (state.mode === mode || state.session) return;
         set({
           mode,
+          revision: state.revision + 1,
           editorHistory: clearEditorHistory(
             state.editorHistory,
           ),
@@ -278,6 +301,7 @@ export function createEncounterStore(
 
       loadEncounter: (encounter) =>
         set({
+          ...replacement(),
           encounter: structuredClone(encounter),
           mode: "combat",
           editorHistory: clearEditorHistory(
@@ -287,6 +311,7 @@ export function createEncounterStore(
 
       resetDevelopmentEncounter: () =>
         set({
+          ...replacement(),
           encounter: createCombatStateFixture().encounter,
           mode: "combat",
           editorHistory: clearEditorHistory(
@@ -299,13 +324,13 @@ export function createEncounterStore(
       // --------------------------------------------
 
       createBattlefield: (input) => {
-        const state = requireEditMode(
-          "Battlefield creation requires Edit mode.",
-        );
+        const state = get();
+        if (!state.session) requireEditMode("Battlefield creation requires Edit mode.");
 
         const encounter = createBlankEncounter(input);
 
         set({
+          ...replacement(),
           encounter,
           mode: "edit",
           editorHistory: clearEditorHistory(
@@ -524,6 +549,7 @@ export function createEncounterStore(
 
         set({
           encounter: result.encounter,
+          revision: state.revision + 1,
           editorHistory: result.history,
         });
       },
@@ -553,6 +579,7 @@ export function createEncounterStore(
 
         set({
           encounter: result.encounter,
+          revision: state.revision + 1,
           editorHistory: result.history,
         });
       },
@@ -578,6 +605,7 @@ export function createEncounterStore(
 
         set({
           encounter: result.encounter,
+          revision: state.revision + 1,
           editorHistory: result.history,
         });
       },

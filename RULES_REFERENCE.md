@@ -49,3 +49,25 @@ Checked the local Core Rulebook. Printed p. 79 is PDF page 80 in this copy. All 
 - Bodyweight Suit tracks pair by inventory order within each location. The editor adds, toggles and removes both tracks together. Repairs and cyberdeck interactions are outside Batch A.
 
 Automated coverage is in `core-content.test.ts` and `roster-editing.test.ts` alongside the existing domain and editor suites.
+
+## Phase 2 Batch B — verified 2026-12-28
+
+Printed Core pages in the local rulebook. The initiative and lifecycle commands use the existing Batch A sheet calculations, including worn armor (pp. 96, 184–185) and recorded NPC Bases (p. 412).
+
+| Pages | Core mechanics used in Batch B |
+|---|---|
+| 126–127, 168–169 | Roll REF + 1d10 and order descending. Roll again to break ties. Repeat the queue each round. A turn provides a Move Action up to MOVE squares and one other Action. A full round is approximately three seconds. |
+| 146 | A Solo can allocate Combat Awareness before initiative. Existing assignments persist unless changed. Each Initiative Reaction point adds one to initiative rolls. |
+| 128–130 | A Skill Check combines the relevant STAT, Skill Level, modifiers and d10. Use the linked STAT when untrained. Beat the DV or opponent strictly. A tie favors the defender. The seven named DVs run from 9 to 29. |
+| 130 | A natural 10 adds one d10. A natural 1 subtracts one d10 from the total including the 1. The additional die never chains. The resulting total still determines success. Declare LUCK before rolling, one point per +1. A new round does not refill LUCK. |
+| 130 | Apply relevant situational modifiers. An approved related success can supply +1 once, including another character's check. Complementary bonuses cannot stack. Spending four times the ordinary duration grants a single +1. Failed attempts require improved chances before retrying. |
+| 79, 186 | Seriously Wounded begins strictly below half maximum HP rounded up. Apply −2 to Actions. At less than 1 HP a living character needs separate Mortally Wounded handling. |
+
+### Owner decisions and application conventions
+
+- The owner chose a single initiative d10, including natural 1 and 10, without Skill Check criticals or LUCK. Each tied subgroup repeats effective REF + d10 with applicable initiative modifiers. Original totals remain visible. Higher unresolved groups go first. Queue positions settle only after each relevant pass is complete.
+- Preflight checks all deployed actors using the editor's deployment rules. Reserve and removed actors stay out. Unsupported automated control, dead, unconscious, Mortally Wounded or injury-bearing deployed actors block setup. These are application limits in every enforcement mode. Nobody is silently skipped. Reaction is the only editable Solo allocation here. Other allocations reserve points. Other Role effects require owner adjudication.
+- The clock displays exactly three seconds per completed round. Pause preserves the turn. Completing or abandoning clears the current turn without adding partial time. Ending a turn explicitly forfeits unused budgets. The owner chooses every participant's rolls and all turn transitions.
+- A standalone check can use any deployed participant. The owner marks Action context independently on each side for modifier scope. Serious wounds do not affect initiative. Checks spend declared LUCK on resolution, including failures. They never advance time or spend the turn Action. Extra time is attested by the owner. The workflow accepts at least 4× for one bonus and records both durations.
+- Task identity uses initiating actor plus task label with case and whitespace normalized. The owner identifies equivalent attempts, approves related successes and describes improved odds. Prior successful results in this session supply complementary bonuses. Named adjustments are owner input. Strict blocks retries without improvement. Assisted records a reason. Sandbox records the policy exception. Invalid data, stale commands and unavailable resources remain blocked.
+- Verification lives in `combat-lifecycle.test.ts`, `combat-checks.test.ts` and `session-log.test.ts`. See the [manual cases](docs/phase-2-batch-b-acceptance.md). The Phase 1 preview and older rule notes above are historical where superseded.

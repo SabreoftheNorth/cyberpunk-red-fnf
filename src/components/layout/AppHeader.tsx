@@ -10,13 +10,13 @@ import {
 export interface AppHeaderProps {
   onOpenDesignPreview: () => void;
   showWorkspaceControls?: boolean;
-  preparing?: boolean;
+  status?: string;
 }
 
 export function AppHeader({
   onOpenDesignPreview,
   showWorkspaceControls = false,
-  preparing = false,
+  status,
 }: AppHeaderProps) {
   return (
     <header
@@ -58,7 +58,7 @@ export function AppHeader({
         )}
 
         <StatusLabel tone="neutral" indicator>
-          {preparing ? "Preparation" : "Read-only"}
+          {status ?? "Read-only"}
         </StatusLabel>
 
         <StatusLabel tone="primary">

@@ -9,6 +9,12 @@ Sheet, Skills, Equipment and Status are tabs on a local draft. Saving validates 
 
 Battlefield exports contain layout only. Sheet drafts and live encounter changes have no automatic persistence in this batch.
 
+## Live initiative and turns
+
+Once deployed, switch to Combat Mode and choose Prepare initiative. Confirm participants, enforcement, dice and Solo Initiative Reaction before locking setup. An unsupported deployed participant must be reviewed or returned to reserve. The development Warehouse remains a preview.
+
+Initial and tied rolls are separate owner commands. Queue shows effective REF, modifiers, d10, source and all tiebreak results. Only the highest unresolved tied group rolls at each pass. Original scores remain on the timeline. Choose Start round 1 once the order is ready. End turn asks for confirmation. The next combatant receives a fresh Move allowance and Action. Selection remains independent.
+
 ## Components
 
 CombatantCard displays identity, faction,
@@ -59,19 +65,17 @@ not official wound-state classifications.
 
 ## Combat Clock
 
-The preview displays completed rounds
+The timeline displays completed rounds
 multiplied by three seconds.
 
-Reference:
-Cyberpunk RED Core Rulebook, page 168.
+See the Cyberpunk RED Core Rulebook, p. 168.
 
 The clock does not advance in real time.
 
 ## Current Limitations
 
-- Initiative rolling is not implemented here.
-- Turn advancement is not implemented here.
-- All combat action buttons remain disabled.
+- Standalone checks leave the turn budget intact. Movement and Action execution remain deferred.
+- Sessions are in memory. Reloading discards the roster, queue and rolls.
 - The inspector displays selection only.
 - Owner accepted the preparation workflow on 2026-12-28 (16/16).
 

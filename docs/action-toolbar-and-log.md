@@ -6,7 +6,15 @@
 Phase 0.5.6 introduces the structured action
 toolbar and combat log interface.
 
-## Action Toolbar
+## Phase 2 Batch B
+
+A fresh preparation encounter uses CombatControls in Combat Mode. The active toolbar shows the actor, remaining squares, Action state, dice and enforcement mode. Queue and Results expose roll details. The owner confirms End turn or Finish. Pause blocks rolls and advancement. A locked check must resolve or be cancelled first. Closing the dialog keeps the declaration pending.
+
+`dispatchCombat` validates the expected workspace revision and routes a strict command through `src/domain/combat/commands.ts`. Successful commands publish an encounter, a new revision, a transaction with ordered events and an independent snapshot together. A rejection leaves the prior store and history in place. Combat history is separate from editor undo. Declarations and resolved reports live alongside that history in the in-memory session. A serialized encounter alone cannot restore them.
+
+The existing log panel displays `sessionLog` entries projected from committed events. Each event carries its own actor, round, turn, elapsed time and transaction context. Preparation starts empty. Only the development fixture uses the preview messages. Persistence, recovery and expanded log work remain deferred.
+
+## Development fixture toolbar
 
 The toolbar follows the active initiative
 combatant, independently of UI selection.
@@ -59,7 +67,7 @@ These are not resolved combat events.
 No initiative rolls, attacks, movement,
 damage or resource expenditure are executed.
 
-## Current Limitations
+## Preview limitations
 
 - All execution controls remain disabled.
 - Full action eligibility is not evaluated.

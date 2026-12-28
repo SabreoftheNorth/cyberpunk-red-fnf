@@ -129,10 +129,9 @@ the encounter revision or prevent replay of approvals.
 Action IDs and revisions must be managed by the
 application command layer.
 
-Approvals are not persisted yet.
+Phase 2 Batch B binds retry exceptions to the locked check ID and revision. The session keeps the full override in the check report and records the reason, mode, authorization, revision and violation in the resolution transaction. Sandbox uses the policy record. The UI explicitly surfaces retry exceptions. Application integrity and unsupported-state guards remain mandatory in every mode.
 
-Manual dice entry, state corrections, and numerical
-overrides require dedicated command handlers.
+Manual dice entry is staged. Durable storage, state corrections and numerical overrides remain deferred.
 
 Official gameplay validators will be implemented
 alongside their corresponding gameplay mechanics.

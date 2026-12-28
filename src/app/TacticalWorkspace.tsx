@@ -1,3 +1,6 @@
+import { CombatControls } from "../features/combat/CombatControls";
+import { sessionLog } from "../features/combat-log/session-log";
+import { RED_ROUND_DURATION_SECONDS } from "../domain/models";
 
 import { useEffect, useMemo } from "react";
 import { Grid3X3 } from "lucide-react";
@@ -130,9 +133,11 @@ export function TacticalWorkspace({
     [encounter.factions],
   );
 
-  const previewLog = useMemo(
-    () => createPreviewLog(encounter),
-    [encounter],
+  const session = useEncounterStore(state => state.session);
+  const preview = !session && encounter.status !== "preparation";
+  const log = useMemo(
+    () => preview ? createPreviewLog(encounter) : sessionLog(encounter, session),
+    [encounter, preview, session],
   );
 
   return (
@@ -142,7 +147,7 @@ export function TacticalWorkspace({
       header={
         <AppHeader
           onOpenDesignPreview={onOpenDesignPreview}
-          preparing={mode === "edit" && encounter.status === "preparation"}
+          status={preview ? undefined : encounter.status}
           showWorkspaceControls
         />
       }
@@ -153,7 +158,7 @@ export function TacticalWorkspace({
           combatants={encounter.combatants}
           factions={factions}
           roundNumber={clock.roundNumber}
-          elapsedSeconds={clock.completedRounds * 3}
+          elapsedSeconds={clock.completedRounds * RED_ROUND_DURATION_SECONDS}
           selectedCombatantId={selectedCombatantId}
           onSelect={selectCombatant}
         />
@@ -222,6 +227,8 @@ export function TacticalWorkspace({
       actions={
         mode === "edit" ? (
           <EditorToolbar />
+        ) : !preview ? (
+          <CombatControls key={encounter.id} />
         ) : (
           <ActionToolbar
             encounter={encounter}
@@ -232,7 +239,7 @@ export function TacticalWorkspace({
 
       log={
         <CombatLogPanel
-          log={previewLog}
+          log={log}
           collapsed={logCollapsed}
           onToggleCollapsed={toggleLogCollapsed}
         />

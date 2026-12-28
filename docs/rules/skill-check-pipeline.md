@@ -108,9 +108,7 @@ or other combat resources.
 
 It does not persist dice or override records.
 
-Manual dice providers are synchronous. Interactive
-manual dice entry will require a staged application
-workflow that locks declarations before revealing dice.
+Manual dice providers are synchronous. Phase 2 Batch B stages the interaction in `src/domain/combat/declarations.ts` and `checks.ts`. The declaration locks both participants, modifiers, bonuses, LUCK and source before dice entry. Resolving validates every manual face before automatic draws. The command commits both resulting pools, consumes approved bonuses and records the report and events atomically. Cancelling before rolling spends nothing. The check is standalone and leaves all turn budgets intact.
 
 Malformed input and inconsistent dice records throw
 errors rather than returning gameplay failures.

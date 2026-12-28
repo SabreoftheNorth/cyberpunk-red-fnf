@@ -47,3 +47,33 @@ Owner manual acceptance is pending. In-memory preparation only. Battlefield temp
 ## 2026-12-28 — Phase 2 Batch A accepted
 
 Owner confirmed all 16 manual checks passed, specifically including armor penalties and SP stacking. No outstanding defects were reported. Updated the Batch A checklist, roster notes, project context and roadmap. Baseline rerun passed 1,791 tests across 57 files. Owner authorized a local Batch A commit and implementation of Batch B only. No Batch B commit or Batch C work authorized.
+
+## 2026-12-28 — Phase 2 Batch B implemented, owner acceptance pending
+
+Verified local Batch A checkpoint `9ba83a5` on `phase-2-combat-execution`. Git was clean immediately after the commit. The baseline rerun passed 1,791 tests in 57 files. Batch B remains uncommitted. No push, tag, dependency, PostScript or build-warning configuration changes.
+
+### Changed files and decisions
+
+- `src/domain/combat/contracts.ts` and `commands.ts` define strict typed inputs, injected services, a private draft, event sequencing, transaction and snapshot creation, and validation. `src/stores/encounter-store.ts` owns the session, command receipts and revision. Stale, invalid and out-of-phase requests leave the store unchanged. Changing editor history or replacing an encounter cannot silently replace a live session.
+- `src/domain/combat/initiative.ts` and `lifecycle.ts` validate deployment, eligibility and Solo Initiative Reaction, retain each original score and reroll tied subgroups. Start, End turn, Pause, Resume, Complete and Abandon require owner input. The queue and selected actor remain independent. Extracted the existing deployment validator into `src/domain/validation/deployment.ts` and preserved the editor exports in `src/features/editor/deployment-editor.ts` so terrain and occupancy are rechecked before setup locks.
+- `src/domain/combat/declarations.ts` and `checks.ts` stage fixed-DV and opposed checks through the existing sheet, modifier, LUCK, dice, enforcement and resolution helpers. The locked declaration binds both sides to one revision. Manual faces are validated before automatic draws. Success and failure both commit LUCK and consume approved one-use bonuses. Reports retain declarations and full overrides. `src/domain/models/combat-events.ts` adds optional override audit fields.
+- UI changes in `src/app/TacticalWorkspace.tsx`, `src/components/layout/AppHeader.tsx`, `src/features/editor/WorkspaceModeSelector.tsx` and `src/features/initiative/InitiativeCard.tsx` distinguish preparation, fixture preview and live sessions. Added `CombatControls.tsx`, `CommandDialog.tsx`, `InitiativeDialog.tsx` and `CheckDialog.tsx` under `src/features/combat/`. Added `src/features/combat-log/session-log.ts` to project committed events through the existing filterable panel.
+- New tests in `tests/integration/domain/combat-lifecycle.test.ts`, `combat-checks.test.ts` and `tests/integration/ui/session-log.test.ts` share `tests/integration/domain/combat-driver.ts`. Updated PROJECT_CONTEXT, ROADMAP, RULES_REFERENCE, the roster and toolbar notes, and the pipeline and enforcement docs. Added the [20-item owner checklist](docs/phase-2-batch-b-acceptance.md).
+
+### Core and owner rulings
+
+Rechecked printed Core pp. 126–130, 146, 168–169 and 186 locally. Reused Batch A calculations from pp. 79–80, 96, 184–185 and 412. The owner selected a single initiative d10 without LUCK or Skill Check criticals, repeated within tied groups with original scores preserved. The display counts three seconds per completed round. Checks are standalone adjudication. The owner identifies Action context, related successes, time spent and improved odds. Retry matching uses initiating actor and normalized task name. Strict blocks a retry without improvement, Assisted requires an explicit reason and Sandbox logs the policy exception. See RULES_REFERENCE for app guards and unsupported cases.
+
+### Observed verification
+
+- Focused Vitest runs passed 7 encounter-store tests, 8 initial lifecycle tests, 55 combined lifecycle and check tests, and 23 store and command tests after extracting deployment validation. The expanded focused run passed **102 tests across 6 files** for combat, log, deployment, pipeline and store behavior. These counts overlap.
+- `npm run check` passed application and test TypeScript checks, Oxlint, **1,813/1,813 tests in 60 files** (22 new tests) and the production build. Vite still reports the existing chunk-size warning. The main minified JS chunk measured 909.46 kB. `git diff --check` passed.
+- Local headless Brave smoke at 1920×1080 passed. The UI created and deployed Advanced and Quick NPC sheets, resolved a Solo tie and manual critical, awarded an opposed tie to the defender, logged an Assisted retry reason, reopened and cancelled pending checks, paused and resumed, completed three rounds at 00:09 and concluded with a negotiated outcome. A fresh battlefield cleared session state. A second setup used a synthetic preparation fixture to exercise automatic initiative and abandonment. During an intermediate rerun the temporary script read a separate Vite module instance and failed to find the LUCK field. Binding the script to the module URL already loaded by the page fixed the harness. The complete smoke sequence then passed. No browser tooling was installed.
+
+### Remaining boundaries
+
+Session history, locks and reports are in memory. Reloading loses them. Combat undo, durable restore and expanded log work remain deferred. No automatic turn selection, timed-effect expiration, general Role resolution, Death Saves, movement execution, turn Actions, weapon attacks or damage resolution. Unsupported deployed actors block preparation and require owner review. Manual acceptance remains pending. Stop here until the owner reviews Batch B and explicitly authorizes any commit or Batch C work.
+
+## 2026-12-28 — Phase 2 Batch B accepted
+
+The owner confirmed all 20 manual checks passed and authorized the local Batch B commit and Batch C implementation only. Updated the acceptance checklist, project context and roadmap. The pre-commit baseline rerun passed 1,813 tests across 60 files. No Batch C commit or Batch D work is authorized.

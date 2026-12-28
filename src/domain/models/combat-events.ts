@@ -4,6 +4,7 @@ import type {
   EncounterId,
   CombatantId,
   RuleReference,
+  RuleMode,
 } from "./common";
 
 import type {
@@ -84,6 +85,10 @@ export interface CombatRuleOverrideRecord {
   reason: string;
 
   actionId?: EntityId;
+  stateRevision?: number;
+  mode?: RuleMode;
+  authorization?: "explicit-override" | "sandbox-policy";
+  violationId?: string;
 
   ruleReferences: RuleReference[];
 }
