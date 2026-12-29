@@ -65,7 +65,7 @@ const violations = z.array(object({
   id, code: id, category: z.literal("gameplay"), message: id, overrideable: z.boolean(), ruleReference: RuleReferenceSchema,
 }));
 const authorization = z.enum(["explicit-override", "sandbox-policy"]);
-const report = object({
+export const report = object({
   check: object({
     id, declaration, actor: side, defender: side.optional(),
     authorization: object({

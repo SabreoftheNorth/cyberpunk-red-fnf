@@ -76,8 +76,15 @@ export function declareCheck(ctx: CommandContext, declaration: CheckDeclaration,
   // Bind the authorization to the locked revision. Any intervening command
   // must cancel this declaration and invalidate its authorization first.
   const context = { actionId: id, stateRevision: ctx.revision + 1, mode: ctx.encounter.settings.ruleMode };
+  const { authorization } = checkPolicy(context, declaration, reports);
+  ctx.emit("system.note", { message: "Check locked · " + declaration.task }, [130], actor.input.actorId, "player");
+  return { id, declaration, actor, defender, authorization };
+}
+
+// Recovery verifies the same authorization against the prior resolved checks.
+export function checkPolicy(context: SkillCheckAuthorization["context"], declaration: CheckDeclaration, reports: CheckReport[]) {
   const violations: RuleViolation[] = [];
-  if (isRetry(reports, actor.input.actorId, declaration.task) && !declaration.improvedOdds) {
+  if (isRetry(reports, declaration.actor.actorId, declaration.task) && !declaration.improvedOdds) {
     violations.push({
       id: "retry", code: "RETRY_WITHOUT_IMPROVEMENT", category: "gameplay", overrideable: true,
       message: "Explain how the chance of success improved before retrying.", ruleReference: core([130])[0],
@@ -89,7 +96,7 @@ export function declareCheck(ctx: CommandContext, declaration: CheckDeclaration,
     authorization.override = { ...context, reason: declaration.overrideReason, violationIds: violations.map(v => v.id) };
     const approval = authorizeRuleOverride(context, violations, authorization.override);
     if (!approval.success) throw new Error(approval.message);
+    return { authorization, override: approval.decision.overrideRecord };
   } else if (!decision.allowed) throw new Error(violations[0].message);
-  ctx.emit("system.note", { message: "Check locked · " + declaration.task }, [130], actor.input.actorId, "player");
-  return { id, declaration, actor, defender, authorization };
+  return { authorization, override: decision.overrideRecord };
 }

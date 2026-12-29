@@ -65,9 +65,13 @@ Batch E is committed locally at `aa5fc59`. Batch F allows existing consequence g
 
 The complete check passed 2,027 tests across 70 files. A 1920 × 1080 Brave smoke run compared encounter state across six actual reloads. Owner passed 13/13 checks and authorized the local commit and Batch G only. Deployment of pre-existing injuries, melee against a defender unable to dodge, advanced treatment and head injuries remain outside this implementation.
 
-### Phase 3 · Batch G implemented locally, awaiting owner acceptance
+### Phase 3 · Batch G accepted
 
-Batch F is committed locally at `f09568a`. Hold an Attack against one combatant or exact cover section with selected ready weapons and a specified event or later queue slot. The holder spends a separate attack budget while the interrupted turn remains active. The owner resolves or forfeits remaining attacks and resumes the turn. See [rules and decisions](RULES_REFERENCE.md#phase-3-batch-g--held-attacks), [recovery](docs/encounter-recovery.md) and [12 owner checks](docs/phase-3-batch-g-acceptance.md). The complete check passed 2,042 tests in 71 files. A 1920 × 1080 Brave run passed seven real reloads. Stop before committing Batch G or beginning Batch H.
+Batch F is committed locally at `f09568a`. Hold an Attack against one combatant or exact cover section with selected ready weapons and a specified event or later queue slot. The holder spends a separate attack budget while the interrupted turn remains active. The owner resolves or forfeits remaining attacks and resumes the turn. See [rules and decisions](RULES_REFERENCE.md#phase-3-batch-g--held-attacks), [recovery](docs/encounter-recovery.md) and [12 owner checks](docs/phase-3-batch-g-acceptance.md). The complete check passed 2,042 tests in 71 files. A 1920 × 1080 Brave run passed seven real reloads. Owner accepted 12/12 checks and committed Batch G as `b99bba5`.
+
+### Phase 3 · Batch H accepted · v0.1 Basic Playable Release
+
+The accepted Batch G checkpoint is `b99bba5`. Batch H changes in `d968b5e` align deployment with live cover, revalidate historical movement and verify enforcement exceptions. The complete check passed 2,052 tests in 72 files. The integrated Brave run restored the encounter across 17 page reloads. See the [milestone report](docs/phase-3-milestone.md) and [14 owner checks](docs/phase-3-final-acceptance.md). The owner confirmed 14/14 final checks on 30 December 2026. Phase 3 is complete. Local tags `phase-3-complete` and `v0.1.0` mark the accepted release. Phase 4 has not begun.
 
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
@@ -82,7 +86,7 @@ Battlefield templates clone layout, regenerate object/section/cover/background i
 
 ## Important technical debt / review targets
 - Batch A replaced the temporary faction heuristic with directed relationships viewed from the first faction. The owner can change perspective in Manage factions.
-- Deployment validation and spatial index may disagree on open doors, destroyed cover or edge sections. Committed movement and its preview both use the spatial index. The preparation gate still uses the Phase 1 deployment validator.
+- Batch H shares cell blocking for deployment and movement. Historical route validation adds pathfinding work during save and restore. Monitor large maps and long journals.
 - Measurement session may retain stale state on external tool changes; panel height changes may shift viewport. Verify before fixing.
 - File import uses loadEncounter then setMode(edit), not one atomic store action; evaluate if lifecycle observers make this unsafe.
 - Template normalization discards authored door configuration and deployment zones; document until explicit support is approved.

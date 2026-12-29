@@ -1,3 +1,5 @@
+import { movementRoute } from "../../domain/combat/movement";
+import { checkPolicy } from "../../domain/combat/declarations";
 import { cappedGrant, matchReservation, validateReservation } from "../../domain/combat/held-attack";
 import { medicalPages, medicalTransition, openingAction, repeatedDamage, validateCare, wakeDue } from "../../domain/combat/medical";
 import { mortal, conscious } from "../../domain/rules/trauma";
@@ -20,7 +22,7 @@ import {
 import { resolveSheet, resolveCriticalRoll } from "../../domain/rules";
 import { WeaponInstanceSchema, validateEncounter, validateEquipment } from "../../domain/validation";
 import { validateDeploymentPosition } from "../../domain/validation/deployment";
-import { recoverySchema } from "./recovery-schema";
+import { recoverySchema, report as reportSchema } from "./recovery-schema";
 
 export function captureRecovery({ encounter, session, revision }: CombatState) {
   if (session?.pending || session?.pendingAttack || (!session && encounter.status !== "preparation")) return null;
@@ -158,7 +160,8 @@ function targetingRoster(encounter: Encounter, transactions: EncounterTransactio
   return roster;
 }
 
-function validateJournal(encounter: Encounter, transactions: EncounterTransaction[], reports: CheckReport[]) {
+function validateJournal(encounter: Encounter, transactions: EncounterTransaction[], reports: CheckReport[], revision: number) {
+  const priorReports: CheckReport[] = [];
   const { clock, currentTurn, initiative, heldActions, ongoingTasks } = encounter.combat;
   const participants = new Set(initiative.entries.map(e => e.combatantId));
   const ids = new Set<string>();
@@ -199,6 +202,29 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
   for (const [txIndex, tx] of transactions.entries()) {
     check(tx.encounterId === encounter.id && tx.beforeSnapshotId === snapshot &&
       tx.actorId === tx.events.find(e => e.actorId)?.actorId);
+    const overrides = tx.events.filter(e => e.type === "rule.overridden");
+    if (tx.description === "resolve") {
+      const report = reports[priorReports.length];
+      check(report && transactions[txIndex-1]?.description === "declare");
+      const { id, declaration } = report.check;
+      const policy = checkPolicy({ actionId:id, mode:encounter.settings.ruleMode,
+        stateRevision:revision - transactions.length + txIndex }, declaration, priorReports);
+      const expected = reportSchema.parse({ ...report, override:policy.override,
+        check:{ ...report.check, authorization:policy.authorization } });
+      same(expected.check.authorization,report.check.authorization);
+      same(expected.override,report.override);
+      const audit = expected.override;
+      check(overrides.length === (audit?.violations.length ?? 0));
+      if (audit) audit.violations.forEach((v,i) => {
+        const event = overrides[i];
+        check(event.actorId === declaration.actor.actorId && event.origin === "manual-override");
+        same(event.ruleReferences,core([130]));
+        same(event.payload.override, { actionId:id, stateRevision:audit.stateRevision, mode:audit.mode,
+          violationId:v.id, ruleCode:v.code, description:v.message, reason:audit.reason,
+          authorization:audit.authorization, ruleReferences:core([130]) });
+      });
+      priorReports.push(report);
+    } else check(!overrides.length);
     if (interrupt) check(["pause","resume","declare-attack","cancel-attack","fire","strike","fire-cover","damage",
       "consequence","execute-held","forgo","abandon"].includes(tx.description));
     if (pending?.type === "damage") check(tx.description === "damage");
@@ -440,11 +466,16 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           check(actorId === active && r.combatantId === actorId && r.movementSpent === r.path.movementCost);
           if (positions.has(actorId)) same(positions.get(actorId), r.origin);
           check(conscious(roster.get(actorId!)!));
-          footSquares += r.path.positions.length - 1;
+          const route = movementRoute(view.encounter, WORKSPACE_CONTENT, actorId, r.destination);
+          same(route.origin, r.origin);
+          same(route.result.path.positions, r.path.positions);
+          check(route.cost === r.movementSpent);
+          footSquares += route.result.steps;
           if (r.movementBudget === "standard") standard += r.movementSpent;
           else run += r.movementSpent;
           check(!interrupt && (r.movementBudget === "standard" ? standard <= openingMove :
             granted !== undefined && run <= granted));
+          check(r.movementRemaining === (r.movementBudget === "standard" ? openingMove - standard : granted! - run));
           positions.set(actorId, r.destination);
           roster.get(actorId)!.position = r.destination;
           break;
@@ -455,6 +486,9 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           if (payment === "turn") {
             check(actorId === active && action.status === "available");
             action = { status: "spent", kind: result.intent.kind };
+            if (result.intent.kind === "run") {
+              check(standard > 0 && runGranted === resolveSheet(roster.get(actorId)!, WORKSPACE_INDEX.armor).stats.MOVE.effectiveValue);
+            } else check(runGranted === undefined);
             granted = runGranted;
           }
           break;
@@ -577,6 +611,7 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
   same(interrupt ? { action: interrupt.action } : undefined, encounter.combat.pendingHeldAction?.attack);
   same([...holds.values()], heldActions);
   same([...tasks.values()], ongoingTasks);
+  check(priorReports.length === reports.length);
   validateReports(events, reports);
 }
 
@@ -599,7 +634,7 @@ export function restoreRecovery(input: unknown): CombatState {
   check(last && transactions[0].description === "prepare" && last.description !== "declare" &&
     revision >= transactions.length && last.createdAt === encounter.metadata.updatedAt);
   validateQueue(encounter);
-  validateJournal(encounter, transactions, reports);
+  validateJournal(encounter, transactions, reports, revision);
   const anchor = createEncounterSnapshot(encounter, revision, {
     generateId: () => last.afterSnapshotId, now: () => last.createdAt,
   });
