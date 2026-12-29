@@ -1,3 +1,4 @@
+import { resolveSectionBlocking } from "../geometry/spatial-index";
 import type {
   Encounter, GridPosition, TerrainDefinition, BattlefieldObjectDefinition,
 } from "../models";
@@ -113,11 +114,8 @@ export function validateDeploymentPosition(
         };
       }
 
-      const blocksMovement =
-        section.blockingOverride?.blocksMovement ??
-        definition.blocking.blocksMovement;
-
-      if (blocksMovement) {
+      // Use the same live section state as pathfinding (Core p. 182).
+      if (resolveSectionBlocking(object, section, definition).blocksMovement) {
         return {
           valid: false,
           reason: `${definition.name} blocks deployment.`,

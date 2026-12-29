@@ -245,3 +245,7 @@ Verified against printed Core pp. 186–188 and 220–223. This batch completes 
 - Continue all Batch F rulings, including reactive Evasion, limb selection, disability, forced weapon release, stabilization and explicit incapacitated slots. A lost weapon, destroyed section or illegal defense never authorizes substitution of another target.
 
 **Application conventions.** Queue numbers are one-based positions. The owner marks events at committed boundaries and orders simultaneous holds. One interruption resolves at a time. Explicit Resume turn closes a fully spent reservation without advancing initiative. A pending unrolled declaration can be cancelled without forfeiting. See [owner checks](docs/phase-3-batch-g-acceptance.md).
+
+## Phase 3 Batch H · Integrated verification
+
+The printed p. 182 destruction rule is reflected in saved-position validation through the same live blocking calculation used for movement. The p. 130 retry rule uses the original check policy on recovery. Strict, Assisted and Sandbox are companion enforcement modes. Exceptions remain auditable and cannot override stale commands or resource constraints. The approved rulings from A–G are unchanged. See [verification evidence](docs/phase-3-milestone.md) and [final owner procedure](docs/phase-3-final-acceptance.md).

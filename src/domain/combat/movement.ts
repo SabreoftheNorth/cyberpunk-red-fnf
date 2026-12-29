@@ -16,6 +16,14 @@ export function movementPreview(encounter: Encounter, catalog: SpatialCatalog,
   requireValid(actor.posture === "standing", "Get Up before moving.");
   const allowance = remaining(turn.movement[budget]);
   requireValid(allowance > 0, "No movement remains in this allowance.");
+  const route = movementRoute(encounter, catalog, actor.id, destination);
+  return { ...route, allowance, fits: route.cost <= allowance };
+}
+
+// Also used by recovery on the battlefield as it stood before each segment.
+export function movementRoute(encounter: Encounter, catalog: SpatialCatalog,
+  actorId: string, destination: GridPosition) {
+  const actor = participant(encounter,actorId);
   const origin = actor.position!;
   const index = createSpatialIndex(encounter, catalog);
   const elevation = getSpatialCell(index, origin)?.elevation;
@@ -37,7 +45,7 @@ export function movementPreview(encounter: Encounter, catalog: SpatialCatalog,
   requireValid(result.steps > 0, "Choose a different square.");
   const cost = result.path.movementCost;
   requireValid(Number.isSafeInteger(cost) && cost > 0, "Unsupported movement cost.");
-  return { origin, destination, result, cost, allowance, fits: cost <= allowance };
+  return { origin, destination, result, cost };
 }
 
 export function move(ctx: CommandContext, command: Extract<TurnCommand, { type: "move" }>) {

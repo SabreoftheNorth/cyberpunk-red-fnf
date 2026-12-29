@@ -260,7 +260,7 @@ Owner accepted all 13 checks. Reverified 2,027 tests across 70 files on the scop
 
 ## 2026-12-29 — Phase 3 Batch G · Held Attacks and interrupted combat
 
-Batch F was committed locally as `f09568a48fbe0f5a79018fc79cb440b5b72c8477` after 2,027/2,027 tests. Batch G remains uncommitted. [12 manual checks](docs/phase-3-batch-g-acceptance.md) await the owner.
+Batch F was committed locally as `f09568a48fbe0f5a79018fc79cb440b5b72c8477` after 2,027/2,027 tests. The owner passed [12 manual checks](docs/phase-3-batch-g-acceptance.md) and committed Batch G as `b99bba508b48ca18a79a778d51d62f205b2f05bd`.
 
 - Checked printed Core pp. 127 and 168–170 on timing, triggers, expiration and ROF. Preserved the existing attack and medical rules. Recorded [three additional rulings](RULES_REFERENCE.md#phase-3-batch-g--held-attacks) on reservation legality, independent MOVE caps and next-turn mortality.
 - Added `domain/combat/held-attack.ts`. Extended Hold, command routing, declaration, attack payment, medical attribution, lifecycle, models, validation and the recovery projection. Connected action dialogs, attacks, medical steps, controls, labels and the live log. The holder uses a separate Action budget. Explicit resume closes a spent reservation. Unused capacity may be forfeited. Existing attack resolution handles each strike.
@@ -268,3 +268,12 @@ Batch F was committed locally as `f09568a48fbe0f5a79018fc79cb440b5b72c8477` afte
 - Existing focused combat, medical and ranged checks passed 92/92. Added 15 deterministic cases in `tests/integration/domain/held-attack.test.ts`, passing 15/15. Complete `npm run check` passed both TypeScript projects, Oxlint, 2,042/2,042 tests across 71 files and the production build. Existing Vite chunk warning retained.
 - Isolated headless Brave at 1920 × 1080 used a synthetic warehouse encounter and initiative via the store. Rendered controls reserved both weapons, triggered at the next slot, struck with a Medium melee weapon, applied double sixes, arm loss and mortality, fired the held pistol and resumed. Seven IndexedDB reloads matched the full encounter, including paid damage, committed injury roll, split capacity and completed reservation. The interrupted Action remained available.
 - Event triggers are owner-marked between committed steps. No nested play during a held interruption. Recovery still depends on the last successful local write. No dependency, template version, build configuration or tag changes. No Batch H work.
+
+## 2026-12-30 — Phase 3 Batch H · Integrated verification and stabilization
+
+Verified the clean manually committed Batch G checkpoint `b99bba508b48ca18a79a778d51d62f205b2f05bd` on phase-3-weapon-resolution. All 2,042 baseline tests passed in 71 files. Updated the Batch G acceptance record after the owner confirmed 12/12.
+
+- Reproduced recovery rejection after moving onto destroyed cover, acceptance of altered Assisted and Sandbox audit reasons, and acceptance of inconsistent route, movement balance and Run grant data. Updated domain deployment, movement and declarations plus recovery and its schema. Reused live blocking, route selection and check authorization. Reviewed printed Core pp. 130 and 182. No new interpretation.
+- Added ten deterministic cases in `tests/integration/domain/phase-three.test.ts`. Focused recovery, medical, interruption and new integration checks passed 66/66. Corrected a nullable balance assignment in the regression fixture. After resumption the complete npm run check passed TypeScript, Oxlint, 2,052/2,052 automated tests across 72 files and production build with the existing chunk-size warning.
+- The temporary browser harness was rebuilt after interruption. Fixed its completed-turn diagnostic and confirmed a null final turn. An isolated Brave run at 1920 × 1080 matched complete encounter state across 17 IndexedDB reloads through conclusion, including the destroyed-cover position and partial reload.
+- Updated roadmap, context, rules, recovery documentation, [milestone report](docs/phase-3-milestone.md) and [final owner checklist](docs/phase-3-final-acceptance.md). Remaining risks include history-dependent validation cost and reliance on a successful single-slot write. No dependency, format version or warning configuration change. Batch H is uncommitted, owner verification is pending and Phase 4 has not begun.

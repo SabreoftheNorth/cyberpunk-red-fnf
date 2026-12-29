@@ -78,3 +78,9 @@ Body damage records allow signed starting HP and retain prior stabilization when
 Recovery v1 carries optional reserved weapon IDs on the intent, a separate attack budget on a triggered reservation, and an optional interrupted actor ID on an injury. Old non-attack holds use their prior shape. The validator tracks the held budget alongside the active Action and checks the reservation at its historical position, trigger, attack owner, locked target and weapon, capacity, paid outcomes, movement caps and completion. The final pending budget must match the projection. Cover damage, medical steps and expenditure reuse their original event variants. Existing encounter and battlefield template versions are unchanged.
 
 A saved reservation, pending hit, rolled injury, partial ROF or spent reservation awaiting resume is durable. An unrolled strike lock is memory-only. After loading, use Resolve Held Action, Resolve damage or Resolve consequences according to the saved step. Wait for Saved before reloading. Older builds may reject new records.
+
+## Phase 3 Batch H · Integrated consistency checks
+
+The saved position uses the same section blocking rules as live movement, including destroyed cover and open doors. The recovery projection checks each segment against the route on the battlefield at that point in the journal. It verifies movement costs, remaining balances and the effective MOVE used for Run. Route tie-breaking must remain compatible with recorded paths in future format changes.
+
+Resolved checks are validated in historical order. The shared declaration policy uses the original actor, task, prior attempts, mode and locked revision. Recorded authorizations, exception reasons and log entries must agree. Validation uses no fresh dice. Recovery and battlefield templates remain version 1. These checks add work proportional to the history being processed, including pathfinding for each movement segment.
