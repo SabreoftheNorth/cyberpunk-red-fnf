@@ -49,7 +49,7 @@ export function turnCommand(ctx: CommandContext, command: TurnCommand): Encounte
       work(ctx, command);
       break;
     case "object":
-      actionResult(ctx, makeIntent(ctx, actorId, command.action), command.outcome);
+      actionResult(ctx, makeIntent(ctx, actorId, command.action), "turn", command.outcome);
       turn.action = { status: "spent", kind: "use-object" };
       break;
   }
@@ -107,7 +107,7 @@ export function completeSkill(ctx: CommandContext, report: CheckReport) {
   } else if (use.source === "quick") {
     ctx.encounter.combat.currentTurn!.action = { status: "spent", kind: "use-skill" };
   }
-  actionResult(ctx, intent, report.actor.outcome, "resolved",
+  actionResult(ctx, intent, use.source === "task" ? "installment" : use.source === "quick" ? "turn" : "held", report.actor.outcome,
     report.defender ? [report.actor, report.defender] : [report.actor]);
   if (use.source === "held") finishHold(ctx, triggered(ctx.encounter, use.heldId), "resolved");
 }

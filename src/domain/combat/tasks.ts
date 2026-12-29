@@ -46,7 +46,7 @@ export function work(ctx: CommandContext, command: Extract<TurnCommand, { type: 
   requireValid(!final || task.action.kind === "use-object", "Make the Skill Check with the final installment.");
   requireValid(final === !!command.outcome, "Record a manual object ruling only with the final installment.");
   invest(ctx, task);
-  if (final) actionResult(ctx, task.action, command.outcome);
+  if (final) actionResult(ctx, task.action, "installment", command.outcome);
 }
 
 // Interruption handling is an owner decision. Never discard progress silently.

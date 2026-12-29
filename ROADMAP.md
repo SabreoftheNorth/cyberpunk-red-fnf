@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status as of 2026-12-29. Phases 0 and 1 accepted. Phase 2 Batch A accepted. Batch B accepted. Batch C accepted. Batch D authorized. One phase per day is an aspiration, not a deadline. Scope below is the established direction; detailed ordering for future phases is provisional and requires owner agreement. Do not implement later phases automatically.
+Status as of 2026-12-29. Phases 0 and 1 accepted. Phase 2 Batch A accepted. Batch B accepted. Batch C accepted. Batch D accepted. Batch E authorized. One phase per day is an aspiration, not a deadline. Scope below is the established direction; detailed ordering for future phases is provisional and requires owner agreement. Do not implement later phases automatically.
 
 ## Phase 0 — Domain foundation (complete)
 Typed models, factories, identity, validation, content structure, serialization, fixtures, combat state/history primitives, tests. Inspect existing rule helpers before writing duplicates.
@@ -10,12 +10,12 @@ Typed models, factories, identity, validation, content structure, serialization,
 
 ## Phase 2 — Combatants and turn execution (in progress)
 
-The owner approved five consolidated batches. Batch A passed 1,791 automated and 16/16 owner checks. Batch A is committed at `9ba83a5`. Batch B passed 1,813 automated tests. [Owner acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. Batch B is committed at `11a37a4`. Batch C passed 1,834 automated tests. [Manual acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. The owner authorized a local Batch C commit and implementation of Batch D only.
+The owner approved five consolidated batches. Batch A passed 1,791 automated and 16/16 owner checks. Batch A is committed at `9ba83a5`. Batch B passed 1,813 automated tests. [Owner acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. Batch B is committed at `11a37a4`. Batch C passed 1,834 automated tests. [Manual acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. Batch C is committed locally at `a5f1788`. Batch D passed 1,856 automated tests. [Manual acceptance](docs/phase-2-batch-d-acceptance.md) passed 23/23. The owner authorized a local Batch D commit and Batch E verification only.
 
 - **A · 2.1** — Sheet entry, 66 Core skills, eight standard armor definitions, ten Roles, three standard pistols and basic ammunition, faction management and roster history. Accepted on 2026-12-28.
 - **B · 2.2–2.4 and command foundation of 2.8** — Implemented in memory with a basic projection of committed events into the log. Owner selected single-d10 initiative without Skill Check criticals or LUCK and repeated REF + d10 within tied groups, preserving original scores.
 - **C · 2.5–2.7** — Implemented ordinary movement, Get Up, Run, Hold, quick and multi-turn Skill and Object Actions in memory. Owner selected Run after at least one square with remaining standard movement preserved, explicit retain/cancel rulings for interrupted tasks, and segmented movement with manual event triggers and queue-position prompts.
-- **D · 2.8–2.9** — Extend the live event log and add local recovery.
+- **D · 2.8–2.9** — Implemented the committed event log, filters, calculation details and [versioned local recovery](docs/encounter-recovery.md) with ordered, conflict-checked IndexedDB writes.
 - **E · 2.10** — Integrated verification and owner acceptance.
 
 ### Detailed milestone index

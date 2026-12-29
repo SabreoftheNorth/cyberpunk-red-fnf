@@ -100,3 +100,17 @@ Rechecked the local Core Rulebook using printed pages. Skill resolution continue
 - Batch B standalone checks still provide separate adjudication. They do not contribute to a task or replace a turn Action. Structural and unsupported-operation guards apply in every mode. No new override category was added.
 
 See [owner verification](docs/phase-2-batch-c-acceptance.md) and `tests/integration/domain/combat-execution.test.ts`.
+
+## Phase 2 Batch D · verified 2026-12-29
+
+The live log and recovery preserve the accepted mechanics. Reviewed against the locally supplied Core Rulebook and the Batch B and C interpretations above. No new tabletop rule, override policy or change to combat outcomes was introduced.
+
+| Printed Core pages | Evidence carried forward |
+|---|---|
+| 126–127, 146, 168 | Effective REF, modifiers including Solo Initiative Reaction, initial d10, subsequent tied passes, queue, turns and completed rounds. The owner chose one d10 without Skill Check criticals or LUCK and preserved original scores across tied subgroup rerolls. |
+| 127–128, 168–169 | Movement segments, Run, Get Up, reserved and spent Actions, triggers, target and outcome, task installments and timing. The original unspent movement remains after Run. Only completed rounds advance the displayed clock. |
+| 128–130, 186, 412 | Recorded or level-based Skill Bases, modifiers, serious wounds, actual dice and critical adjustment, LUCK, opposition, retry rulings and complementary check use. |
+
+**Application conventions** include event identities, transaction sequencing, recording owner decisions, filtering, save timing, validation, conflict handling and resuming at the last successful revision. Retain or cancel a missed installment explicitly. The owner marks a movement event at a committed stopping square. Reload preserves a triggered hold without resolving it. Unrolled declarations are excluded from recovery. Restoring a report spends nothing and rolls nothing.
+
+See [recovery architecture](docs/encounter-recovery.md), [owner verification](docs/phase-2-batch-d-acceptance.md), `tests/integration/persistence/` and `tests/integration/ui/session-log.test.ts`.

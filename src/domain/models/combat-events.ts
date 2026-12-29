@@ -40,7 +40,7 @@ import type {
 } from "./actions";
 
 import type {
-  HeldActionStatus,
+  HeldActionStatus, HeldActionState,
 } from "./held-actions";
 
 import type {
@@ -141,6 +141,8 @@ export interface CombatEventPayloadMap {
   };
 
   "action.resolved": {
+    payment: "turn" | "held" | "installment";
+    runGranted?: number;
     result: ActionResolutionRecord;
   };
 
@@ -156,6 +158,7 @@ export interface CombatEventPayloadMap {
 
   "check.resolved": {
     result: CheckResolutionRecord;
+    luck: { before: number; spent: number; after: number };
   };
 
   "movement.resolved": {
@@ -234,6 +237,7 @@ export interface CombatEventPayloadMap {
 
   "held-action.changed": {
     heldActionId: EntityId;
+    hold: HeldActionState;
     previous: HeldActionStatus | null;
     current: HeldActionStatus;
   };

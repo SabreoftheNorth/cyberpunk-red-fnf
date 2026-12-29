@@ -75,7 +75,7 @@ The clock does not advance in real time.
 ## Current Limitations
 
 - Batch C binds movement and turn Actions to the active actor. Standalone checks leave the turn budget intact. A triggered hold uses the declaring actor’s reserved Action. Selection remains independent throughout.
-- Sessions are in memory. Reloading discards the roster, queue and rolls.
+- Batch D [local recovery](encounter-recovery.md) restores the last saved roster, queue, partial tie passes, clock and committed rolls. Open Resolve initiative for unfinished rolls. An unrolled declaration is discarded on reload.
 - The inspector displays selection only.
 - Owner accepted the preparation workflow on 2026-12-28 (16/16).
 

@@ -27,7 +27,7 @@ export function PrepareDialog(props: CommandProps) {
         <option value="automatic">Automatic</option>
       </select></label>
     </div>
-    <p>All deployed combatants are under your control. Locking setup closes the editor for this encounter. Combat stays in memory. Reloading loses the session.</p>
+    <p>All deployed combatants are under your control. Locking setup closes the editor for this encounter. Check the header for local save status. Reload restores the last successful save.</p>
     <h3>Participants · {deployed.length} deployed</h3>
     {!ready && <strong className="text-fnf-warning">Return to Edit mode to deploy participants or resolve app restrictions.</strong>}
     {encounter.combatants.map(actor => {

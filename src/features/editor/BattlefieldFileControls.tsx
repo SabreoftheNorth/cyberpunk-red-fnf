@@ -214,7 +214,7 @@ export function BattlefieldFileControls() {
       const confirmed = window.confirm(
         `Import "${imported.templateName}"?\n\n` +
         "This will replace the current encounter, " +
-        "including combatants and editor history." +
+        "including combatants, editor history and the local recovery save." +
         warningText,
       );
 

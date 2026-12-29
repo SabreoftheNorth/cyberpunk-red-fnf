@@ -1,4 +1,5 @@
 
+import { RecoveryStatus } from "./RecoveryStatus";
 import { Crosshair, Monitor } from "lucide-react";
 
 import { Button, StatusLabel } from "../ui";
@@ -61,9 +62,7 @@ export function AppHeader({
           {status ?? "Read-only"}
         </StatusLabel>
 
-        <StatusLabel tone="primary">
-          Development
-        </StatusLabel>
+        {showWorkspaceControls ? <RecoveryStatus /> : <StatusLabel tone="primary">Development</StatusLabel>}
 
         <Button
           size="sm"

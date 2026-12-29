@@ -174,7 +174,7 @@
       minmax(360px, 55dvh)
       280px
       auto
-      150px;
+      var(--fnf-mobile-log-height, 230px);
 
     overflow: visible;
   }
@@ -211,7 +211,7 @@
       240px
       280px
       auto
-      150px;
+      var(--fnf-mobile-log-height, 230px);
   }
 
   .fnf-shell[data-log-collapsed="true"] {
@@ -232,4 +232,9 @@
   .fnf-editor-active {
     --fnf-action-height: 112px;
   }
+}
+/* Optional reading space for full calculations in the combat log. */
+.fnf-shell:has([data-large-log="true"]) {
+  --fnf-log-height: 40dvh;
+  --fnf-mobile-log-height: max(360px, 55dvh);
 }

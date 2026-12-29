@@ -225,6 +225,6 @@ export function RollDialog(props: CommandProps & { pending?: LockedCheck; report
     {!!check.authorization.violations.length && <p>Retry exception · {check.authorization.override?.reason ?? "Sandbox policy"}</p>}
     <Breakdown reports={reports} role="actor" side={check.actor} result={report?.actor} />
     {check.defender && <Breakdown reports={reports} role="defender" side={check.defender} result={report?.defender} />}
-    <p>Core pp. 128–130, 186, 412 · {pending ? "Declarations are locked. Closing keeps the check pending." : "LUCK has been applied."}</p>
+    <p>Core pp. 128–130, 186, 412 · {pending ? "Declarations are locked. Closing keeps the check pending in memory. Reload discards it." : "LUCK has been applied."}</p>
   </CommandDialog>;
 }

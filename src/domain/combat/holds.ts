@@ -18,7 +18,7 @@ export function dueHolds(encounter: Encounter) {
 function change(ctx: CommandContext, hold: HeldActionState, status: HeldActionStatus) {
   const previous = hold.status;
   hold.status = status;
-  ctx.emit("held-action.changed", { heldActionId: hold.id, previous, current: status },
+  ctx.emit("held-action.changed", { hold, heldActionId: hold.id, previous, current: status },
     [127, 169], hold.ownerCombatantId);
 }
 
@@ -36,13 +36,14 @@ export function holdAction(ctx: CommandContext, command: Extract<TurnCommand, { 
   }
   const intendedAction = makeIntent(ctx, actorId, command.action);
   const id = ctx.generateId();
-  combat.heldActions.push({
+  const hold: HeldActionState = {
     id, trigger, intendedAction, ownerCombatantId: actorId, status: "waiting",
     declaredAtRound: combat.clock.roundNumber, declaredDuringTurnId: turnId,
-  });
+  };
+  combat.heldActions.push(hold);
   combat.currentTurn!.action = { status: "held", heldActionId: id };
   ctx.emit("action.declared", { intent: intendedAction }, [127, 169], actorId, "player");
-  ctx.emit("held-action.changed", { heldActionId: id, previous: null, current: "waiting" }, [127, 169], actorId, "player");
+  ctx.emit("held-action.changed", { hold, heldActionId: id, previous: null, current: "waiting" }, [127, 169], actorId, "player");
 }
 
 export function triggerHold(ctx: CommandContext, id: string) {
@@ -73,8 +74,8 @@ export function triggered(encounter: Encounter, id: string) {
 export function finishHold(ctx: CommandContext, hold: HeldActionState, status: "resolved" | "forgone") {
   const combat = ctx.encounter.combat;
   const turn = combat.currentTurn!;
-  change(ctx, hold, status);
   hold.resolvedDuringTurnId = turn.id;
+  change(ctx, hold, status);
   combat.pendingHeldAction = null;
   if (turn.action.status === "held" && turn.action.heldActionId === hold.id) {
     turn.action = { status: "spent", kind: "hold-action" };
@@ -91,7 +92,7 @@ export function resolveHold(ctx: CommandContext, command: Extract<TurnCommand, {
     requireValid(actor.posture === "prone" && !command.outcome, "Get Up requires a prone actor.");
     actor.posture = "standing";
   } else requireValid(intent.kind === "use-object" && command.outcome, "Supply the object ruling or use the locked Skill Check.");
-  actionResult(ctx, intent, command.outcome);
+  actionResult(ctx, intent, "held", command.outcome);
   finishHold(ctx, hold, "resolved");
 }
 

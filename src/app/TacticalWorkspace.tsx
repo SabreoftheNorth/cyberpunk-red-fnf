@@ -242,6 +242,9 @@ export function TacticalWorkspace({
 
       log={
         <CombatLogPanel
+          key={encounter.id}
+          preview={preview}
+          participants={encounter.combatants}
           log={log}
           collapsed={logCollapsed}
           onToggleCollapsed={toggleLogCollapsed}

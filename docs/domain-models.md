@@ -291,6 +291,8 @@ Cyberpunk RED Core Rulebook:
 
 ## Combat Events and Encounter History
 
+Phase 2 Batch D adds [local recovery](encounter-recovery.md). The pure command layer emits ordered events. The persistence service stores the latest encounter with its transaction journal and resolved checks. After reload, read the archived prefix and the current history together via `committedTransactions(session)`. The current history retains an independent anchor snapshot for command validation.
+
 Combat operations produce structured events and
 updated encounter snapshots.
 

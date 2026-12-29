@@ -12,7 +12,7 @@ A fresh preparation encounter uses CombatControls in Combat Mode. The active too
 
 `dispatchCombat` validates the expected workspace revision and routes a strict command through `src/domain/combat/commands.ts`. Successful commands publish an encounter, a new revision, a transaction with ordered events and an independent snapshot together. A rejection leaves the prior store and history in place. Combat history is separate from editor undo. Declarations and resolved reports live alongside that history in the in-memory session. A serialized encounter alone cannot restore them.
 
-The existing log panel displays `sessionLog` entries projected from committed events. Each event carries its own actor, round, turn, elapsed time and transaction context. Preparation starts empty. Only the development fixture uses the preview messages. Persistence, recovery and expanded log work remain deferred.
+The existing log panel displays `sessionLog` entries projected from committed events. Each event carries its own actor, round, turn, elapsed time and transaction context. Preparation starts empty. Only the development fixture uses the preview messages.
 
 ## Phase 2 Batch C
 
@@ -22,7 +22,13 @@ The live toolbar follows the current actor. **Move** opens a preview using the s
 
 **Held Actions** lists waiting holds and allows the owner to mark a specified event. A later queue position prompts at the start of that turn. Resolve or forgo each triggered hold before continuing. Closing a prompt keeps it pending. Use **Resolve Held Action** to reopen it. At the last position, End turn warns about expiring holds.
 
-The existing log displays movement paths, costs, Action outcomes, task progress, interruption rulings and hold status changes. Combat history remains in memory. See the [Batch C checklist](phase-2-batch-c-acceptance.md).
+The existing log displays movement paths, costs, Action outcomes, task progress, interruption rulings and hold status changes. See the [Batch C checklist](phase-2-batch-c-acceptance.md).
+
+## Phase 2 Batch D
+
+**Enlarge log** gives calculations more room. **Compact log** returns to the tactical layout. Filter by participant, round (including setup), severity and category, then search text, rule pages, event IDs or transaction IDs. **Reset** clears the filters. Expand **Details** for the original actor, transaction, time, turn owner, printed references and recorded decision or calculation. A Held Action records its original trigger, target and payment. Check results include signed critical dice, modifiers and LUCK before and after. Locked rosters supply display names.
+
+The header opens [local recovery details](encounter-recovery.md). Pending checks remain available after closing the dialog within the tab. Reload discards the unrolled check and retains the preceding successful save. Completed reports, owner rulings, task progress and triggered interruptions survive a successful save.
 
 ## Development fixture toolbar
 
@@ -62,8 +68,7 @@ Supported presentation features include:
 - Collapsible panel.
 - Visible entry counts.
 
-The filtering helper also supports round
-and involved-combatant filters.
+The live panel also supports round and involved-combatant filters.
 
 Filtering does not modify original entries.
 
@@ -85,8 +90,7 @@ damage or resource expenditure are executed.
 - No encounter transaction integration.
 - No actual combat event generation.
 - No persistent log storage.
-- Round and combatant filters are not yet
-  exposed through the interface.
+- Participant and round filters are available in live encounters.
 
 ## Verification
 

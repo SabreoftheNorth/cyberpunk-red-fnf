@@ -93,7 +93,12 @@ function resolve(ctx: CommandContext, check: LockedCheck, command: Resolve): Che
   }
   for (const side of b ? [a, b] : [a]) {
     ctx.emit("dice.rolled", { roll: side.roll }, pages, side.actorId, side.roll.mode === "manual" ? "player" : "rule-engine");
-    ctx.emit("check.resolved", { result: side }, pages, side.actorId);
+    const locked = side === a ? actor : defender!;
+    const luck = {
+      before: locked.luck.remaining, spent: locked.pointsToSpend,
+      after: participant(ctx.encounter, side.actorId).luck.remaining,
+    };
+    ctx.emit("check.resolved", { result: side, luck }, [...pages, 186, 412], side.actorId);
   }
   return { actor: a, defender: b, check, override };
 }

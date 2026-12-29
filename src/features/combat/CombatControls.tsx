@@ -33,7 +33,7 @@ function CloseDialog(props: CommandProps) {
       type: "complete", outcome: data.get("outcome") as EncounterConclusion["outcome"],
       summary: data.get("summary")?.toString().trim() || undefined,
     })}>
-    <p>This closes the session permanently. Partial rounds add no time. Unfinished tasks are cancelled and waiting holds expire. History stays available until you replace the battlefield or reload.</p>
+    <p>This closes the session permanently. Partial rounds add no time. Unfinished tasks are cancelled and waiting holds expire. History remains with this encounter until you replace it.</p>
     {props.encounter.status !== "initiative" && <label className="sheet-check">
       <input type="checkbox" checked={abandon} onChange={e => setAbandon(e.target.checked)} />Abandon without an outcome
     </label>}

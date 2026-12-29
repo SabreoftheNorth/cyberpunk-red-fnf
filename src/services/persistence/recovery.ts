@@ -1,0 +1,262 @@
+import { WORKSPACE_CONTENT, WORKSPACE_INDEX } from "../../content/catalog";
+import type { CombatState } from "../../domain/combat/commands";
+import { committedTransactions, requireValid, type CheckReport } from "../../domain/combat/contracts";
+import { eligibility, initiativeOrder } from "../../domain/combat/initiative";
+import { createEncounterHistory, createEncounterSnapshot } from "../../domain/factories";
+import {
+  RED_ROUND_DURATION_SECONDS, type CombatEvent, type Encounter, type EncounterTransaction,
+  type GridPosition, type HeldActionState, type InitiativeEntry, type OngoingCombatTask, type TurnActionState,
+} from "../../domain/models";
+import { resolveSheet } from "../../domain/rules";
+import { validateEncounter } from "../../domain/validation";
+import { validateDeploymentPosition } from "../../domain/validation/deployment";
+import { recoverySchema } from "./recovery-schema";
+
+export function captureRecovery({ encounter, session, revision }: CombatState) {
+  if (session?.pending || (!session && encounter.status !== "preparation")) return null;
+  return {
+    version: 1, revision, encounter,
+    transactions: session ? committedTransactions(session) : [], reports: session?.reports ?? [],
+  };
+}
+
+function check(condition: unknown): asserts condition {
+  requireValid(condition, "Inconsistent encounter or event history.");
+}
+
+// Both operands have already passed the same strict wire schemas.
+function same(left: unknown, right: unknown) {
+  check(JSON.stringify(left) === JSON.stringify(right));
+}
+
+function validateQueue(encounter: Encounter) {
+  const { clock, initiative, currentTurn: turn, heldActions, pendingHeldAction: pending } = encounter.combat;
+  const { entries, activeCombatantId } = initiative;
+  const deployed = encounter.combatants.filter(c => c.participation === "deployed");
+  check(entries.length && deployed.length === entries.length && new Set(entries.map(e => e.combatantId)).size === entries.length);
+  for (const actor of deployed) {
+    check(!eligibility(actor) && actor.position &&
+      validateDeploymentPosition(encounter, actor.position, WORKSPACE_CONTENT, actor.id).valid);
+    const entry = entries.find(e => e.combatantId === actor.id);
+    check(entry?.enabled && entry.joinedAtRound === 1 && entry.initiativeValue === (entry.initialRoll?.total ?? 0));
+    check(entry.initialRoll || !entry.tieBreakRolls.length);
+    for (const roll of [entry.initialRoll, ...entry.tieBreakRolls]) {
+      if (roll) check(roll.dieResult >= 1 && roll.dieResult <= 10 &&
+        roll.total === roll.reflex + roll.dieResult + roll.modifiers.reduce((n, m) => n + m.value, 0));
+    }
+  }
+  const order = initiativeOrder(entries);
+  same(order.ordered, entries);
+  check(initiative.status === (!order.pending.length ? "ready" : order.pending[0].initialRoll ? "resolving-ties" : "rolling"));
+  check(!clock.roundNumber || initiative.status === "ready");
+  check(!!turn === (encounter.status === "active" || encounter.status === "paused"));
+  check(activeCombatantId === (turn?.combatantId ?? null));
+  check(!!encounter.conclusion === (encounter.status === "completed"));
+  if (turn) {
+    check(turn.stage === "acting" && turn.startOfTurnResolved && !turn.endOfTurnResolved &&
+      turn.roundNumber === clock.roundNumber && turn.action.status !== "attacking");
+    const actor = deployed.find(c => c.id === turn.combatantId);
+    check(actor && entries[clock.totalTurnsCompleted % entries.length].combatantId === actor.id);
+    const move = resolveSheet(actor, WORKSPACE_INDEX.armor).stats.MOVE.effectiveValue;
+    const { standard, run } = turn.movement;
+    for (const pool of [standard, run]) {
+      if (pool) check(pool.grantedSquares === move && pool.started === (pool.spentSquares > 0) &&
+        pool.closed === (pool.started && pool.spentSquares === move));
+    }
+    check(!!run === (turn.action.status === "spent" && turn.action.kind === "run") && (!run || standard.started));
+  }
+  const triggered = heldActions.filter(h => h.status === "triggered");
+  check(triggered.length === Number(!!pending));
+  if (pending) {
+    check(turn && pending.interruptedTurnId === turn.id && pending.heldActionId === triggered[0].id);
+    same(pending.action, triggered[0].intendedAction);
+  }
+}
+
+function validateReports(events: CombatEvent[], reports: CheckReport[], encounter: Encounter) {
+  const checks = events.filter(e => e.type === "check.resolved");
+  const balances = new Map<string, number>();
+  let index = 0;
+  for (const { actor, defender, check: locked } of reports) {
+    const opposition = locked.declaration.opposition;
+    check(!!defender === (opposition.kind === "opposed") && !!locked.defender === !!defender);
+    same(locked.declaration.actor, locked.actor.input);
+    if (opposition.kind === "opposed") same(opposition.defender, locked.defender?.input);
+    for (const [result, side] of [[actor, locked.actor], [defender, locked.defender]] as const) {
+      if (!result || !side) continue;
+      const event = checks[index++];
+      check(event?.actorId === result.actorId && result.actorId === side.input.actorId &&
+        side.skillBase.skillId === result.base.skillId && result.finalTotal === result.roll.total);
+      same(event.payload.result, result);
+      const { before, spent, after } = event.payload.luck;
+      check(spent === side.input.luck && spent === side.pointsToSpend && before === side.luck.remaining &&
+        before - spent === after && (balances.get(result.actorId) ?? before) === before);
+      balances.set(result.actorId, after);
+    }
+  }
+  check(index === checks.length);
+  for (const [actorId, remaining] of balances) {
+    check(encounter.combatants.find(c => c.id === actorId)?.luck.remaining === remaining);
+  }
+}
+
+// Check recorded identities, transitions and balances. Never invoke command
+// handlers, regenerate dice, charge resources or infer the next turn on load.
+function validateJournal(encounter: Encounter, transactions: EncounterTransaction[], reports: CheckReport[]) {
+  const { clock, currentTurn, initiative, heldActions, ongoingTasks } = encounter.combat;
+  const participants = new Set(initiative.entries.map(e => e.combatantId));
+  const ids = new Set<string>();
+  const events: CombatEvent[] = [];
+  let snapshot = transactions[0].beforeSnapshotId;
+  ids.add(snapshot);
+  let round = 0, completed = 0, turns = 0;
+  let turn: string | null = null, active: string | null = null;
+  let phase: Encounter["status"] = "preparation";
+  const tasks = new Map<string, OngoingCombatTask>();
+  const holds = new Map<string, HeldActionState>();
+  const rolls = new Map<string, InitiativeEntry>();
+  const positions = new Map<string, GridPosition>();
+  let action: TurnActionState = { status: "available" };
+  let standard = 0, run = 0, granted: number | undefined;
+  for (const tx of transactions) {
+    check(tx.encounterId === encounter.id && tx.beforeSnapshotId === snapshot &&
+      tx.actorId === tx.events.find(e => e.actorId)?.actorId);
+    snapshot = tx.afterSnapshotId;
+    for (const id of [tx.id, snapshot]) {
+      check(!ids.has(id));
+      ids.add(id);
+    }
+    for (const event of tx.events) {
+      const { context, actorId } = event;
+      check(!ids.has(event.id) && event.sequence === events.length + 1 && event.transactionId === tx.id &&
+        context.encounterId === encounter.id && event.createdAt === tx.createdAt && (!actorId || participants.has(actorId)));
+      ids.add(event.id);
+      if (event.type === "round.started") check(event.payload.roundNumber === ++round);
+      if (event.type === "round.ended") check(event.payload.roundNumber === ++completed);
+      if (event.type === "turn.started") {
+        check(!turn && actorId === event.payload.combatantId && actorId === initiative.entries[turns % participants.size].combatantId);
+        active = actorId;
+        turn = event.payload.turnId;
+        standard = run = 0;
+        action = { status: "available" };
+        granted = undefined;
+      }
+      check(context.turnId === turn && context.roundNumber === round && context.activeCombatantId === active &&
+        context.elapsedSeconds === completed * RED_ROUND_DURATION_SECONDS);
+      switch (event.type) {
+        case "encounter.status-changed":
+          check(event.payload.previous === phase);
+          phase = event.payload.current;
+          if (phase === "completed" || phase === "abandoned") turn = active = null;
+          break;
+        case "turn.ended":
+          check(turn === event.payload.turnId && active === actorId && actorId === event.payload.combatantId);
+          turn = active = null;
+          turns++;
+          break;
+        case "initiative.rolled":
+          check(event.payload.entry.combatantId === actorId);
+          rolls.set(actorId, event.payload.entry);
+          break;
+        case "initiative.order-established":
+          same(event.payload.combatantIds, initiative.entries.map(e => e.combatantId));
+          break;
+        case "movement.resolved": {
+          const r = event.payload.result;
+          check(actorId === active && r.combatantId === actorId && r.movementSpent === r.path.movementCost);
+          if (r.movementBudget === "standard") standard += r.movementSpent;
+          else run += r.movementSpent;
+          positions.set(actorId, r.destination);
+          break;
+        }
+        case "action.resolved": {
+          const { result, payment, runGranted } = event.payload;
+          check(actorId === result.intent.actorId);
+          if (payment === "turn") {
+            check(actorId === active && action.status === "available");
+            action = { status: "spent", kind: result.intent.kind };
+            granted = runGranted;
+          }
+          break;
+        }
+        case "held-action.changed": {
+          const { hold, previous, current } = event.payload;
+          check((holds.get(hold.id)?.status ?? null) === previous);
+          if (current === "waiting") {
+            check(actorId === active && action.status === "available");
+            action = { status: "held", heldActionId: hold.id };
+          } else if ((current === "resolved" || current === "forgone") &&
+            action.status === "held" && action.heldActionId === hold.id) {
+            action = { status: "spent", kind: "hold-action" };
+          }
+          check(event.payload.hold.ownerCombatantId === actorId && event.payload.hold.id === event.payload.heldActionId &&
+            event.payload.hold.status === event.payload.current);
+          holds.set(event.payload.heldActionId, event.payload.hold);
+          break;
+        }
+        case "task.changed":
+          if (event.payload.decision === "progress" || event.payload.decision === "completed") {
+            check(actorId === active && action.status === "available" && event.payload.task.lastInvestedTurnId === turn);
+            action = { status: "spent", kind: event.payload.task.action.kind };
+          }
+          check(event.payload.task.actorId === actorId);
+          tasks.set(event.payload.task.id, event.payload.task);
+          break;
+        case "dice.rolled": {
+          const { roll } = event.payload;
+          check(roll.actorId === actorId && roll.diceSubtotal === roll.dice.reduce((sum, d) => sum + d.contribution, 0) &&
+            roll.total === roll.diceSubtotal + roll.modifiers.reduce((sum, m) => sum + m.value, 0));
+          break;
+        }
+        case "check.resolved": {
+          const dice = events.at(-1);
+          check(dice?.type === "dice.rolled" && dice.transactionId === tx.id);
+          same(dice.payload.roll, event.payload.result.roll);
+          break;
+        }
+      }
+      events.push(event);
+    }
+  }
+  check(phase === encounter.status && (currentTurn?.id ?? null) === turn && clock.roundNumber === round &&
+    clock.completedRounds === completed && clock.totalTurnsCompleted === turns);
+  if (currentTurn) {
+    same(action, currentTurn.action);
+    check(standard === currentTurn.movement.standard.spentSquares && run === (currentTurn.movement.run?.spentSquares ?? 0) &&
+      granted === currentTurn.movement.run?.grantedSquares);
+  }
+  for (const entry of initiative.entries) same(rolls.get(entry.combatantId), entry.initialRoll ? entry : undefined);
+  for (const [actor, position] of positions) same(position, encounter.combatants.find(c => c.id === actor)?.position);
+  same([...holds.values()], heldActions);
+  same([...tasks.values()], ongoingTasks);
+  validateReports(events, reports, encounter);
+}
+
+export function restoreRecovery(input: unknown): CombatState {
+  if (input && typeof input === "object" && "version" in input && input.version !== 1) {
+    throw new Error("Unsupported recovery version.");
+  }
+  const parsed = recoverySchema.safeParse(input);
+  requireValid(parsed.success, "Invalid recovery data at " + parsed.error?.issues[0].path.join(".") + ".");
+  const { encounter, revision, transactions, reports } = parsed.data;
+  check(validateEncounter(encounter, {}, WORKSPACE_CONTENT).valid && !encounter.combat.grappling.activeGrapples.length);
+  if (encounter.status === "preparation") {
+    const { clock, initiative, currentTurn, pendingHeldAction, heldActions, ongoingTasks } = encounter.combat;
+    check(!transactions.length && !reports.length && !encounter.conclusion && !currentTurn && !pendingHeldAction &&
+      !heldActions.length && !ongoingTasks.length && !Object.values(clock).some(Boolean) &&
+      initiative.status === "uninitialized" && !initiative.entries.length && !initiative.activeCombatantId);
+    return { encounter, revision, session: null };
+  }
+  const last = transactions.at(-1);
+  check(last && transactions[0].description === "prepare" && last.description !== "declare" &&
+    revision >= transactions.length && last.createdAt === encounter.metadata.updatedAt);
+  validateQueue(encounter);
+  validateJournal(encounter, transactions, reports);
+  const anchor = createEncounterSnapshot(encounter, revision, {
+    generateId: () => last.afterSnapshotId, now: () => last.createdAt,
+  });
+  return { encounter, revision, session: {
+    history: createEncounterHistory(anchor), snapshots: [anchor],
+    archivedTransactions: transactions, reports, pending: null,
+  } };
+}

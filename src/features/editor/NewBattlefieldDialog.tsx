@@ -288,8 +288,8 @@ export function NewBattlefieldDialog({
 
             <span className="text-xs text-fnf-warning">
               Replace the current encounter, including
-              its battlefield and combatants. Unsaved
-              encounter data will be lost.
+              its battlefield, combatants and local recovery save.
+              Unsaved encounter data will be lost.
             </span>
           </label>
         </div>

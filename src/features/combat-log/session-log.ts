@@ -1,13 +1,34 @@
 import { holdLabel, planLabel } from "../combat/turn-presentation";
 import type { CombatEvent, CombatLogEntry, CombatLogState, Encounter } from "../../domain/models";
-import type { CombatSession } from "../../domain/combat/contracts";
+import { committedTransactions, type CombatSession, type LockedSide, type CheckReport } from "../../domain/combat/contracts";
 
-function describe(event: CombatEvent, name: (id: string) => string, encounter: Encounter):
+function calculation(side: LockedSide, report: CheckReport) {
+  const { skillBase: base, modifiers, input } = side;
+  const { task, useSkill, improvedOdds } = report.check.declaration;
+  const stat = base.statResult;
+  return [
+    task + " · " + (useSkill ? "Use a Skill · " + useSkill.source : "Standalone · no Action cost"),
+    ...(improvedOdds ? ["Improved odds · " + improvedOdds] : []),
+    [base.stat + " " + stat.baseValue, ...stat.modifiers.map(m => m.source + " " + m.value),
+      "effective " + stat.effectiveValue].join(" · "),
+    (base.mode === "base" ? "Recorded Base " + base.recordedBase + " · included STAT " + base.referenceStatValue +
+      " · change " + base.statAdjustment : "Level " + (base.skillLevel ?? "0 (untrained)")) +
+      (base.specialization ? " · " + base.specialization : ""),
+    ...base.appliedModifiers.map(m => m.source + " " + m.value),
+    ...base.excludedModifierIds.map(id => "Included in Base · " + id),
+    ...modifiers.excludedModifiers.map(m => "Excluded · " + m.modifier.source + " · " + m.reason),
+    ...(input.complementaryId ? ["Complementary check · " + input.complementaryId] : []),
+    ...(input.extraTime ? ["Extra time · " + input.extraTime.normalSeconds + " → " + input.extraTime.actualSeconds + " s"] : []),
+  ];
+}
+
+function describe(event: CombatEvent, name: (id: string) => string, encounter: Encounter,
+  report: CheckReport | undefined):
   Pick<CombatLogEntry, "category" | "message" | "details"> {
   const actor = event.actorId ? name(event.actorId) + " · " : "";
   switch (event.type) {
     case "encounter.status-changed":
-      return { category: "system", message: "Encounter " + event.payload.current };
+      return { category: "system", message: "Encounter " + event.payload.current, details: [event.payload.previous + " → " + event.payload.current] };
     case "round.started":
     case "round.ended":
       return { category: "turn", message: "Round " + event.payload.roundNumber + " " + event.type.split(".")[1] };
@@ -17,9 +38,13 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
     case "initiative.order-established":
       return { category: "initiative", message: "Queue · " + event.payload.combatantIds.map(name).join(" → ") };
     case "initiative.rolled": {
-      const { initiativeValue, tieBreakRolls } = event.payload.entry;
+      const { initiativeValue, tieBreakRolls, initialRoll } = event.payload.entry;
+      const roll = tieBreakRolls.at(-1) ?? initialRoll;
       return { category: "initiative", message: actor + "Initiative " + initiativeValue +
-        tieBreakRolls.map(r => " · tie " + r.total).join("") };
+        tieBreakRolls.map(r => " · tie " + r.total).join(""),
+        details: roll ? [(tieBreakRolls.length ? "Tie pass " + tieBreakRolls.length : "Original score") +
+          " · effective REF " + roll.reflex + " + d10 " + roll.dieResult +
+          roll.modifiers.map(m => " + " + m.source + " (" + m.value + ")").join("") + " = " + roll.total] : [] };
     }
     case "movement.resolved": {
       const { result: r } = event.payload;
@@ -31,35 +56,54 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
       return { category: "action", message: actor + "Declared · " + planLabel(encounter, event.payload.intent) };
     case "action.resolved": {
       const { intent, notes } = event.payload.result;
-      return { category: "action", message: actor + [intent.kind, intent.notes, notes].filter(Boolean).join(" · "),
+      const { payment, runGranted } = event.payload;
+      const cost = { turn: "Action spent", held: "Held Action resolved", installment: "Task result" }[payment];
+      return { category: "action", message: actor + [cost, intent.kind, runGranted && runGranted + " sq granted", intent.notes, notes].filter(Boolean).join(" · "),
         details: [planLabel(encounter, intent)] };
     }
     case "task.changed": {
       const { task, decision } = event.payload;
       const label = { retain: "Retain progress", cancel: "Cancelled", progress: "Progress", completed: "Completed" };
-      return { category: "action", message: actor + label[decision] + " · " + task.action.notes + " · " +
+      return { category: "action", message: actor + (decision === "progress" || decision === "completed" ? "Action spent · " : "") + label[decision] + " · " + task.action.notes + " · " +
         task.investedSeconds + "/" + task.requiredSeconds + " s", details: [planLabel(encounter, task.action)] };
     }
     case "held-action.changed": {
-      const held = encounter.combat.heldActions.find(h => h.id === event.payload.heldActionId);
-      return { category: "action", message: "Held Action " + event.payload.current + " · " +
-        (held ? holdLabel(encounter, held) : actor) };
+      const { current, previous, hold } = event.payload;
+      return { category: "action", message: "Held Action " + current + " · " + holdLabel(encounter, hold),
+        details: [previous ? previous + " → " + current : "Action reserved · no second Action cost",
+          "Declaration turn · " + hold.declaredDuringTurnId, "Hold · " + hold.id] };
     }
     case "check.resolved": {
       const { result } = event.payload;
       const opposition = result.opposition;
       const target = opposition.type === "difficulty-value" ? "DV " + opposition.difficultyValue
         : opposition.type === "opposed-check" ? name(opposition.opponentId) + " " + opposition.opponentTotal : "";
-      return { category: "dice", message: actor + result.base.skillId + " " + result.finalTotal + " vs " + target + " · " + result.outcome };
+      const { luck } = event.payload;
+      const side = report?.actor.id === result.id ? report.check.actor : report?.check.defender;
+      const { roll } = result;
+      return { category: "dice", message: actor + result.base.skillId + " " + result.finalTotal + " vs " + target + " · " + result.outcome +
+        (luck.spent ? " · LUCK spent " + luck.spent : ""),
+        details: [
+          ...(report && side ? calculation(side, report) : []),
+          [...roll.modifiers.map(m => m.source + " (" + m.value + ")"), ...roll.dice.map(d => "d10 (" + d.contribution + ")")].join(" + ") +
+            " = " + result.finalTotal + " · margin " + result.margin,
+          "LUCK spent " + luck.spent + " · " + luck.before + " → " + luck.after,
+          "Check · " + result.id + " · " + result.criticalState,
+        ] };
     }
     case "dice.rolled": {
       const { roll } = event.payload;
       return { category: "dice", message: actor + roll.mode + " " + roll.purpose + " · d10 " +
         roll.dice.map(d => d.contribution).join(" / ") + " · total " + roll.total,
-        details: roll.modifiers.map(m => m.source + " " + m.value) };
+        details: ["Roll · " + roll.id, ...roll.dice.map(d => d.purpose + " · face " + d.value + " · contribution " + d.contribution),
+          ...roll.modifiers.map(m => m.source + " " + m.value)] };
     }
-    case "rule.overridden":
-      return { category: "warning", message: actor + event.payload.override.ruleCode + " · " + event.payload.override.reason };
+    case "rule.overridden": {
+      const ruling = event.payload.override;
+      return { category: "warning", message: actor + ruling.ruleCode + " · " + ruling.reason,
+        details: [ruling.description, ruling.mode + " · " + ruling.authorization + " · revision " + ruling.stateRevision,
+          "Action · " + ruling.actionId + " · violation " + ruling.violationId] };
+    }
     case "system.note":
       return { category: "system", message: actor + event.payload.message };
     default:
@@ -67,16 +111,55 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
   }
 }
 
+function targets(event: CombatEvent) {
+  switch (event.type) {
+    case "initiative.order-established": return event.payload.combatantIds;
+    case "check.resolved": {
+      const { opposition } = event.payload.result;
+      return opposition.type === "opposed-check" ? [opposition.opponentId] : [];
+    }
+    case "held-action.changed":
+    case "task.changed":
+    case "action.declared":
+    case "action.resolved": {
+      const { target } = event.type === "held-action.changed" ? event.payload.hold.intendedAction :
+        event.type === "task.changed" ? event.payload.task.action :
+        event.type === "action.declared" ? event.payload.intent : event.payload.result.intent;
+      return target.type === "combatant" ? [target.combatantId] : [];
+    }
+    default: return [];
+  }
+}
+
 export function sessionLog(encounter: Encounter, session: CombatSession | null): CombatLogState {
   const names = new Map(encounter.combatants.map(c => [c.id, c.identity.name]));
-  return {
-    encounterId: encounter.id,
-    entries: session?.history.transactions.flatMap(t => t.events.map((event): CombatLogEntry => ({
-      id: event.id, eventId: event.id, encounterId: encounter.id, transactionId: t.id,
-      actorId: event.actorId, eventType: event.type, sequence: event.sequence, createdAt: event.createdAt,
-      roundNumber: event.context.roundNumber, turnId: event.context.turnId, targetIds: [],
-      severity: event.type === "rule.overridden" ? "warning" : "info",
-      ...describe(event, id => names.get(id) ?? id, encounter),
-    }))) ?? [],
-  };
+  const name = (id: string) => names.get(id) ?? id;
+  const entries: CombatLogEntry[] = [];
+  const reports = new Map<string, CheckReport>();
+  for (const report of session?.reports ?? []) {
+    reports.set(report.actor.id, report);
+    if (report.defender) reports.set(report.defender.id, report);
+  }
+  for (const tx of session ? committedTransactions(session) : []) {
+    for (const event of tx.events) {
+      const { context, actorId, ruleReferences } = event;
+      const report = event.type === "check.resolved" ? reports.get(event.payload.result.id) : undefined;
+      entries.push({
+        id: event.id, eventId: event.id, encounterId: encounter.id, transactionId: tx.id,
+        actorId, eventType: event.type, sequence: event.sequence, createdAt: event.createdAt,
+        roundNumber: context.roundNumber, turnId: context.turnId, targetIds: targets(event),
+        severity: event.type === "rule.overridden" ? "warning" : "info",
+        ...describe(event, name, encounter, report),
+        audit: [
+          ...(actorId ? ["Actor · " + name(actorId) + " · " + actorId] : []),
+          "Round " + context.roundNumber + " · " + context.elapsedSeconds + " s · " +
+            (context.activeCombatantId ? name(context.activeCombatantId) + " · turn " + context.turnId : "Outside a turn"),
+          ...ruleReferences.map(r => r.book + " · pp. " + r.pages.join(", ") + (r.section ? " · " + r.section : "")),
+          "Transaction · " + tx.description + " · " + tx.id,
+          event.type + " · " + event.id + " · " + event.origin + " · " + event.createdAt,
+        ],
+      });
+    }
+  }
+  return { encounterId: encounter.id, entries };
 }

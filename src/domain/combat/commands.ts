@@ -62,7 +62,8 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
     "Session does not match this encounter.");
   const transactionId = factory.generateId();
   const events: CombatEvent[] = [];
-  let sequence = history.transactions.at(-1)?.events.at(-1)?.sequence ?? 0;
+  const previous = history.transactions.at(-1) ?? session.archivedTransactions?.at(-1);
+  let sequence = previous?.events.at(-1)?.sequence ?? 0;
   const ctx: CommandContext = {
     ...factory, encounter, index, engine, catalog: services.catalog, revision: state.revision,
     emit(type, payload, pages, actorId, origin = "rule-engine") {

@@ -1,6 +1,6 @@
 import { isWithinGrid } from "../geometry";
 import type {
-  ActionResolutionStatus, CheckResolutionRecord, CombatActionIntent, CombatTurnState, Encounter,
+  CombatEventPayloadMap, CheckResolutionRecord, CombatActionIntent, CombatTurnState, Encounter,
 } from "../models";
 import { resolveSheet } from "../rules";
 import { core, participant, requireValid, type ActionPlan, type CommandContext } from "./contracts";
@@ -37,11 +37,12 @@ export function makeIntent(ctx: CommandContext, actorId: string, plan: ActionPla
   return { id: ctx.generateId(), actorId, ...plan };
 }
 
-export function actionResult(ctx: CommandContext, intent: CombatActionIntent, notes?: string,
-  status: ActionResolutionStatus = "resolved", checks: CheckResolutionRecord[] = []) {
+export function actionResult(ctx: CommandContext, intent: CombatActionIntent,
+  payment: CombatEventPayloadMap["action.resolved"]["payment"], notes?: string, checks: CheckResolutionRecord[] = []) {
   const pages = intent.kind === "use-skill" || intent.kind === "use-object" ? [128, 169] : [127, 169];
-  ctx.emit("action.resolved", { result: {
-    id: ctx.generateId(), intent, status, notes, checks, combatantDamage: [], coverDamage: [], ruleReferences: core(pages),
+  const runGranted = intent.kind === "run" ? ctx.encounter.combat.currentTurn?.movement.run?.grantedSquares : undefined;
+  ctx.emit("action.resolved", { payment, runGranted, result: {
+    id: ctx.generateId(), intent, status: "resolved", notes, checks, combatantDamage: [], coverDamage: [], ruleReferences: core(pages),
   } }, pages, intent.actorId, "player");
 }
 
@@ -63,5 +64,5 @@ export function basicAction(ctx: CommandContext, turn: CombatTurnState, kind: "r
     actor.posture = "standing";
   }
   turn.action = { status: "spent", kind };
-  actionResult(ctx, intent);
+  actionResult(ctx, intent, "turn");
 }

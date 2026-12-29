@@ -4,6 +4,7 @@ import {
   useId,
   useMemo,
   useRef,
+  useState,
 } from "react";
 
 import {
@@ -30,12 +31,14 @@ import {
 
 interface CombatLogPanelProps {
   log: CombatLogState;
+  participants: { id: string; identity: { name: string } }[];
+  preview: boolean;
   collapsed: boolean;
   onToggleCollapsed: () => void;
 }
 
 export function CombatLogPanel({
-  log,
+  log, participants, preview,
   collapsed,
   onToggleCollapsed,
 }: CombatLogPanelProps) {
@@ -81,6 +84,11 @@ export function CombatLogPanel({
     (state) => state.resetLogFilters,
   );
 
+  const [large, setLarge] = useState(false);
+  const [round, setRound] = useState("");
+  const [actor, setActor] = useState("");
+  const rounds = useMemo(() => [...new Set(log.entries.map(entry => entry.roundNumber))], [log.entries]);
+
   // Derived log entries
 
   const visibleEntries = useMemo(
@@ -94,9 +102,11 @@ export function CombatLogPanel({
         severities:
           severity === "all" ? [] : [severity],
 
+        combatantIds: actor ? [actor] : [],
+        roundNumber: round === "" ? undefined : Number(round),
         searchQuery: query,
       }),
-    [log.entries, category, severity, query],
+    [log.entries, category, severity, query, actor, round],
   );
 
   // Auto-scroll behavior
@@ -116,7 +126,7 @@ export function CombatLogPanel({
     "h-7 rounded-tactical border border-fnf-border bg-fnf-inset px-2 text-xs text-fnf-text";
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel border border-fnf-border bg-fnf-surface">
+    <section data-large-log={large} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-panel border border-fnf-border bg-fnf-surface">
 
       {/* Log header */}
 
@@ -133,7 +143,7 @@ export function CombatLogPanel({
         />
 
         <span className="font-tactical text-sm font-bold uppercase tracking-wider text-fnf-text">
-          Combat Log
+          {preview ? "Development preview log" : "Combat Log"}
         </span>
 
         <span className="font-data text-[10px] text-fnf-muted">
@@ -209,10 +219,21 @@ export function CombatLogPanel({
             ))}
           </select>
 
+          {!preview && <>
+            <select aria-label="Log combatant" value={actor} onChange={e => setActor(e.target.value)}
+              className={filterClass + " max-w-40"}>
+              <option value="">All participants</option>
+              {participants.map(c => <option key={c.id} value={c.id}>{c.identity.name}</option>)}
+            </select>
+            <select aria-label="Log round" value={round} onChange={e => setRound(e.target.value)} className={filterClass}>
+              <option value="">All rounds</option>
+              {rounds.map(n => <option key={n} value={n}>{n ? "Round " + n : "Setup"}</option>)}
+            </select>
+          </>}
           <input
             type="search"
             aria-label="Search combat log"
-            placeholder="Search log..."
+            placeholder="Search log, rule or transaction ID…"
             value={query}
             onChange={(event) =>
               setQuery(event.target.value)
@@ -233,9 +254,13 @@ export function CombatLogPanel({
             Auto-scroll
           </label>
 
+          {!preview && <button type="button" aria-pressed={large} onClick={() => setLarge(!large)}
+            className="px-1 text-xs text-fnf-primary hover:text-fnf-text">
+            {large ? "Compact log" : "Enlarge log"}
+          </button>}
           <button
             type="button"
-            onClick={resetLogFilters}
+            onClick={() => { setActor(""); setRound(""); resetLogFilters(); }}
             className="px-2 text-xs text-fnf-primary hover:text-fnf-text"
           >
             Reset
@@ -266,6 +291,7 @@ export function CombatLogPanel({
                 </span>
 
                 <span className="shrink-0 uppercase text-fnf-muted">
+                  {!preview && (entry.roundNumber ? "R" + entry.roundNumber + " " : "Setup ")}
                   [{entry.category}]
                 </span>
 
@@ -278,15 +304,16 @@ export function CombatLogPanel({
                 </span>
               </div>
 
-              {entry.details &&
-                entry.details.length > 0 && (
-                  <details className="ml-8 mt-1 text-fnf-muted">
+              {(entry.audit || !!entry.details?.length) && (
+                  <details className="ml-8 mt-1 text-fnf-muted" onToggle={e => {
+                    if (e.currentTarget.open) e.currentTarget.parentElement?.scrollIntoView({ block: "start" });
+                  }}>
                     <summary className="cursor-pointer">
                       Details
                     </summary>
 
-                    <div className="space-y-0.5 py-1 pl-3">
-                      {entry.details.map((detail, index) => (
+                    <div className="space-y-0.5 wrap-anywhere py-1 pl-3">
+                      {[...(entry.details ?? []), ...(entry.audit ?? [])].map((detail, index) => (
                         <div key={index}>
                           {detail}
                         </div>

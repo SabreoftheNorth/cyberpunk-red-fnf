@@ -3,7 +3,7 @@ import type { DiceEngine } from "../dice";
 import type { FactoryContext } from "../factories";
 import type {
   CheckResolutionRecord, CombatEventOrigin, CombatEventPayloadMap, CombatEventType,
-  Encounter, EncounterHistoryState, EncounterSnapshot, RuleReference,
+  Encounter, EncounterHistoryState, EncounterSnapshot, EncounterTransaction, RuleReference,
 } from "../models";
 import type { PreparedSkillCheck, RuleOverrideRecord, SkillCheckAuthorization } from "../rules";
 import { GridPositionSchema, SingleActionTargetSchema, HeldActionTriggerSchema, EncounterConclusionSchema, EncounterSettingsSchema, EntityIdSchema, type CatalogIndex } from "../validation";
@@ -34,7 +34,7 @@ const side = z.strictObject({
   complementaryId: id.optional(),
   extraTime: z.strictObject({ normalSeconds: z.number().positive(), actualSeconds: z.number().positive() }).optional(),
 });
-const declaration = z.strictObject({
+export const declaration = z.strictObject({
   task: text, actor: side, useSkill: useSkill.optional(),
   opposition: z.discriminatedUnion("kind", [
     z.strictObject({ kind: z.literal("difficulty"), dv: z.int() }),
@@ -95,7 +95,13 @@ export interface CheckReport {
   defender?: CheckResolutionRecord;
 }
 
+export function committedTransactions(session: CombatSession) {
+  return [...(session.archivedTransactions ?? []), ...session.history.transactions];
+}
+
 export interface CombatSession {
+  // Immutable prefix from recovery. Only the latest snapshot is needed to resume.
+  archivedTransactions?: EncounterTransaction[];
   history: EncounterHistoryState;
   snapshots: EncounterSnapshot[];
   pending: LockedCheck | null;

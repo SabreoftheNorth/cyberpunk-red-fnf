@@ -103,3 +103,28 @@ Ordinary movement only. Special traversal, elevation changes, hazards, automatic
 ## 2026-12-29 — Phase 2 Batch C accepted
 
 The owner confirmed all 20 manual checks passed with no outstanding defects. Updated the checklist, project context and roadmap. Verified the expected 32-file working tree against Batch B at `11a37a4`. The pre-commit Vitest rerun passed 1,834/1,834 tests in 61 files and `git diff --check` passed. Owner authorized a local Batch C commit and Batch D implementation only.
+
+## 2026-12-29 — Phase 2 Batch D implemented, owner acceptance pending
+
+Committed the accepted Batch C changes locally as `a5f1788` after the 1,834-test rerun and staged-file review. Verified a clean working tree immediately afterward. Batch D is uncommitted. Owner testing remains open in the [23-check acceptance guide](docs/phase-2-batch-d-acceptance.md).
+
+### Changes and decisions
+
+- `src/domain/combat/{contracts,commands,checks,execution,turn-actions,tasks,holds}.ts` and `src/domain/models/{combat-events,combat-log}.ts` preserve the committed transaction prefix across restore, continue sequence numbering and record LUCK balances, payment source, Run grant and the original held intent and trigger. No combat rule change. Rechecked printed Core pp. 126–130, 146, 168–169, 186 and 412 against the approved interpretations. No discrepancy identified.
+- `src/features/combat-log/{session-log,log-presentation}.ts`, `CombatLogPanel.tsx`, `src/app/TacticalWorkspace.tsx` and `src/styles/layout.css` extend the existing panel with participant and round filters, ID search, an optional larger view, detailed calculations, rule pages and event context. Development messages remain explicitly isolated in the fixture preview.
+- `src/services/persistence/{database,autosave,recovery-schema,recovery}.ts` and `src/stores/recovery-store.ts` implement [one rolling recovery save](docs/encounter-recovery.md). Dexie was installed and the service directory reserved. No database or tables had been defined. Added the recovery table, ordered writes, atomic comparison with the last good row, strict validation and read/write error handling. The payload stores one encounter plus its committed journal and reports. No prior map copies, editor history, uncommitted check, UI store or command replay. Battlefield template v1 and encounter JSON codecs remain unchanged.
+- `src/main.tsx`, `src/components/layout/{AppHeader,RecoveryStatus}.tsx`, the combat CheckDialog, CombatControls and InitiativeDialog, and editor BattlefieldFileControls and NewBattlefieldDialog expose save and recovery state, exclusions and replacement warnings. Updated project context, roadmap, rules, domain, toolbar and roster documentation.
+- Added `tests/integration/persistence/{autosave,recovery}.test.ts` and extended `tests/integration/ui/session-log.test.ts`. Added 19 persistence and 3 log cases. Covered incomplete strokes, pending declarations and holds, failed and delayed storage, retries, ordering, competing writers, invalid records, lifecycle, equipment, HP, status, tasks, Action balances, opposed and critical rolls, LUCK, transaction filters and repeated recovery.
+
+### Verification
+
+- Overlapping focused Vitest runs passed 50 combat/log/recovery tests, 15 persistence tests, 58 combined tests and finally 24 persistence/log tests. Corrected a readonly test input caught by TypeScript. Complete `npm run check` passed both TypeScript projects, Oxlint, **1,856/1,856 tests across 63 files** and production build. All 1,834 baseline cases retained. Vite still warns about the minified JS chunk at 1,055.58 kB (318.84 kB gzip). No dependency, tag or warning configuration changes.
+- Two isolated headless Brave runs against loopback Vite at 1920 × 1080 used disposable Warehouse preparation data, real controls, canvas moves, IndexedDB and full page reloads. Compared encounter, revision, journal and reports after preparation, partial initiative, round start, spent Run, triggered hold, paused interruption, task progress, unrolled opposed interruption, committed opposed check and conclusion. The draft test matched the preceding stable revision. Verified log filters, Results, task decisions, expiry, active play after restore and damaged-row fallback. The final run also verified the enlarged panel, two actual tabs racing to replace the same save and a forced IndexedDB transaction abort followed by reload of the last good row. No uncaught browser exceptions. No owner checks marked complete.
+
+### Limits and stop point
+
+Local storage depends on browser profile, origin, quota and retention. Wait for Saved before leaving. The journal grows with the encounter. Invalid or newer data blocks replacement. In-memory play continues, with no automatic migration or merge. Earlier combat and editor limitations remain. No Phase 5 libraries, checkpoints or combat undo, no attack or damage execution, and no Batch E work. Await explicit owner approval before committing Batch D or beginning Batch E.
+
+## 2026-12-29 — Phase 2 Batch D accepted
+
+The owner confirmed 23/23 manual checks passed with no outstanding defects. Reviewed the 39 Batch D files against `a5f1788`. The pre-commit rerun passed all 1,856 tests across 63 files. Updated the checklist, context and roadmap. The owner authorized the local Batch D commit and Batch E verification only.
