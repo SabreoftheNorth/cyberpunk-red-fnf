@@ -143,3 +143,21 @@ Checked against printed pages of the local Core Rulebook. Only equipment prepara
 9. **Quality · Core p. 342, A for data only.** Poor, Standard and Excellent prices follow the standard cost tier. Excellent gives +1 on Attack Checks. Poor malfunctions on the initial Attack Check die of 1. Further use requires one Action to clear, without a Check. Runtime effects and clearing are deferred. Page 342 does not separately specify ammunition expenditure on the triggering malfunction. Confirm that timing with the owner before implementing it. No refund or expenditure convention has been applied.
 
 See [Batch A checks](docs/phase-3-batch-a-acceptance.md) and `tests/integration/phase-three-catalog.test.ts`.
+
+## Phase 3 Batch B · Runtime handling, 2026-12-29
+
+The nine Phase 3 decisions above remain in force. Verified the following against the local Core Rulebook by printed page.
+
+| Operation | Official rule | Owner decisions and application behavior |
+|---|---|---|
+| Draw | An easily accessible weapon can be drawn into a free hand without an Action, pp. 128, 169–170. | The owner must affirm accessibility for each draw, choose a legal grip and have all required hands free. Drawing selects the instance. Inaccessible retrieval is outside this batch. |
+| Grip | Required hands follow the design, pp. 170–171, 175–176. BODY 8+ permits a two-handed melee design in one hand. | Check effective BODY. Both hands reference one instance. The exception excludes firearms. |
+| Selection | Application control. | The owner can freely select another legally held weapon. Preparation may select a stowed weapon. No automatic switch to a different weapon when stowing or dropping the selection. |
+| Stow | Stowing a held weapon on the person uses an Action, pp. 169–170. | Record Use an Object, release its hands and retain the weapon. |
+| Drop | Dropping a held weapon is free, pp. 169–170. Shields have separate rules on pp. 168, 170, 183. | Preserve the exact weapon and load at the drop square. The owner deferred pickup. Dropped weapons cannot be selected or used. Shield handling is outside scope. |
+| Reload | One Action, one ammunition type in the magazine, pp. 169–170. Compatibility and capacity follow pp. 171, 341, 344–345. | Retain unused rounds, pool compatible reserves and load to capacity or available supply. Partial loads are allowed. Reject no-change reloads. No extra hand is required. A malfunction does not block reloading or clear as a result. |
+| Clear malfunction | One Action without a Check, p. 342. | The weapon must already be malfunctioned. Preserve quality, loaded rounds and reserves. No new malfunction is generated. |
+
+Owner-approved handling prerequisites require a legally held weapon for reload and clearing. Both operations reject destroyed equipment as an application safeguard. Equipment preparation can record an existing malfunction without rolling. Consuming compatible reserve stacks in inventory order, removing exhausted stacks and previewing the transfer are bookkeeping conventions. No individual magazines, purchases, ammunition expenditure on attacks or quality roll modifiers are implemented here. Confirm the triggering shot's ammunition timing before implementing attack-induced malfunctions.
+
+See [owner checks](docs/phase-3-batch-b-acceptance.md) and `tests/integration/domain/weapon-handling.test.ts`.

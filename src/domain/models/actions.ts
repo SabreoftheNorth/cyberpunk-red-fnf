@@ -32,6 +32,7 @@ export type CombatActionKind =
   | "hold-action"
   | "human-shield"
   | "reload"
+  | "clear-malfunction"
   | "run"
   | "start-vehicle"
   | "stabilize"

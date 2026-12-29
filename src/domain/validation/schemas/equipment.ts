@@ -21,7 +21,7 @@ import type {
 } from "../../models";
 
 import {
-  EntityIdSchema,
+  EntityIdSchema, GridPositionSchema,
   FiniteNumberSchema,
   NonnegativeIntegerSchema,
 } from "./common";
@@ -76,6 +76,7 @@ export const LoadedAmmunitionSchema =
 export const WeaponInstanceSchema =
   EquipmentInstanceSchema.extend({
     quality: WeaponQualitySchema,
+    droppedAt: GridPositionSchema.optional(),
 
     loadedAmmo: z.array(
       LoadedAmmunitionSchema,

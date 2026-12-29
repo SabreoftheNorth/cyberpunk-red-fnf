@@ -38,3 +38,11 @@ See the [owner checks](phase-2-batch-d-acceptance.md) and the focused tests unde
 Recovery v1 and the encounter export envelope keep their existing fields. Only definition IDs and instance data travel with the encounter. The workspace catalog supplies design, DV, skill, capacity and price references at read time. Both recovery and catalog-aware encounter import use the extended validators for unknown IDs, hand assignments, ammunition compatibility and capacity. Melee weapons cannot carry loaded rounds or magazine overrides. Existing pistol and fixture IDs still resolve. Battlefield template JSON v1 remains roster-free.
 
 No pending attack, new transaction, event, schema migration or recovery replay was introduced. When later batches add runtime commands, extend event validation, journal consistency, log rendering and interrupted-state recovery together.
+
+## Phase 3 Batch B · Equipment consistency
+
+Recovery v1 now accepts a strict `equipment-change` transaction containing one `weapon.handled` event and the optional `droppedAt` field on weapon instances. Earlier Phase 2 and Batch A snapshots require neither. An older build may reject saves containing new variants. No migration or battlefield template change is needed.
+
+The first event per actor captures that actor's original weapons, reserves and loadout. The existing transaction scan checks the archived prefix too, so restoring never resets that baseline. Later events record the explicit operation, position, instance, cost and applicable transfer. Restore validates event order, active actor, interruptions, references, grip, movement continuity and Action availability. It computes expected changes on a separate copy, checks the recorded ammunition deltas and compares final weapons, reserve stacks and loadout with the saved encounter. Optional ground fields are normalized through the strict schema before comparison. The saved encounter remains the sole authoritative state. Recovery spends nothing and rolls no dice.
+
+The extra baseline is stored once per actor who handles a weapon. Validation work grows with journal length. Later batches that change ammunition, equipment or effective BODY through other events must account for those changes in the same history checks.

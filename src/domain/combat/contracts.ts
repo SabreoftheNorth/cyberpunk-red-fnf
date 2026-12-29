@@ -43,6 +43,13 @@ export const declaration = z.strictObject({
   improvedOdds: text.optional(), overrideReason: text.optional(),
 });
 
+export const handlingSchema = z.discriminatedUnion("operation", [
+  z.strictObject({ operation: z.literal("draw"), accessible: z.literal(true),
+    grip: z.enum(["left", "right", "both"]) }),
+  z.strictObject({ operation: z.enum(["select", "stow", "drop", "clear-malfunction"]) }),
+  z.strictObject({ operation: z.literal("reload"), ammunitionId: id }),
+]);
+
 // Strict inputs prevent smuggling a new declaration or LUCK into the dice step.
 export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -56,6 +63,7 @@ export const commandSchema = z.discriminatedUnion("type", [
     rulings: z.array(z.strictObject({ taskId: id, decision: z.enum(["retain", "cancel"]) })).optional(),
   }),
   z.strictObject({ type: z.literal("move"), ...turn, destination: GridPositionSchema, budget: z.enum(["standard", "run"]) }),
+  z.strictObject({ type: z.literal("weapon"), ...turn, weaponId: id, handling: handlingSchema }),
   z.strictObject({ type: z.literal("run"), ...turn }),
   z.strictObject({ type: z.literal("get-up"), ...turn }),
   z.strictObject({ type: z.literal("object"), ...turn, action: object, outcome: text }),
@@ -113,6 +121,7 @@ export interface CommandContext extends FactoryContext {
   catalog: import("../geometry").SpatialCatalog;
   encounter: Encounter;
   revision: number;
+  firstWeaponChange: boolean;
   emit: <K extends CombatEventType>(
     type: K, payload: CombatEventPayloadMap[K], pages: number[], actorId?: string, origin?: CombatEventOrigin,
   ) => void;

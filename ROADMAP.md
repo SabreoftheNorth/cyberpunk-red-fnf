@@ -10,7 +10,7 @@ Typed models, factories, identity, validation, content structure, serialization,
 
 ## Phase 2 — Combatants and turn execution (complete)
 
-The owner approved five consolidated batches. Batch A passed 1,791 automated and 16/16 owner checks. Batch A is committed at `9ba83a5`. Batch B passed 1,813 automated tests. [Owner acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. Batch B is committed at `11a37a4`. Batch C passed 1,834 automated tests. [Manual acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. Batch C is committed locally at `a5f1788`. Batch D passed 1,856 automated tests. [Manual acceptance](docs/phase-2-batch-d-acceptance.md) passed 23/23. Batch D is committed locally at `fdb5231`. The Phase 2 checkpoint is `phase-2-complete`. The owner approved the Phase 3 plan and accepted Batch A and authorized Batch B only.
+The owner approved five consolidated batches. Batch A passed 1,791 automated and 16/16 owner checks. Batch A is committed at `9ba83a5`. Batch B passed 1,813 automated tests. [Owner acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. Batch B is committed at `11a37a4`. Batch C passed 1,834 automated tests. [Manual acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. Batch C is committed locally at `a5f1788`. Batch D passed 1,856 automated tests. [Manual acceptance](docs/phase-2-batch-d-acceptance.md) passed 23/23. Batch D is committed locally at `fdb5231`. The Phase 2 checkpoint is `phase-2-complete`. Phase 3 Batch A is accepted. Batch B passed 12/12 owner checks. Only Batch C is authorized next.
 
 - **A · 2.1** — Sheet entry, 66 Core skills, eight standard armor definitions, ten Roles, three standard pistols and basic ammunition, faction management and roster history. Accepted on 2026-12-28.
 - **B · 2.2–2.4 and command foundation of 2.8** — Implemented in memory with a basic projection of committed events into the log. Owner selected single-d10 initiative without Skill Check criticals or LUCK and repeated REF + d10 within tied groups, preserving original scores.
@@ -33,10 +33,10 @@ The owner approved five consolidated batches. Batch A passed 1,791 automated and
 ## Phase 3 — Weapon combat (basic playable v0.1 target)
 The owner approved eight batches and [nine decisions](RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references). Each batch requires its own tests, owner acceptance and explicit authorization to continue. Preserve manual control, revision checks, immutable commands, deterministic dice, strict recovery and transaction order throughout.
 
-- **A · Catalog and preparation** — Accepted, [12/12 owner checks passed](docs/phase-3-batch-a-acceptance.md). Eight single-shot firearms, five basic round types, four melee classes with explicit designs, quality and reference prices, range tables and grip validation. Attack execution stays disabled.
-- **B · Runtime handling and ammunition** — Use existing weapon instances, owner-controlled hand changes, single-type conserved reloads and clearing malfunctions. Confirm malfunction shot accounting before use.
+- **A · Catalog and preparation** — Committed locally at `648ef0e`, [12/12 owner checks passed](docs/phase-3-batch-a-acceptance.md). Eight single-shot firearms, five basic round types, four melee classes with explicit designs, quality and reference prices, range tables and grip validation. Attack execution stays disabled.
+- **B · Runtime handling and ammunition** — Accepted, [12/12 owner checks passed](docs/phase-3-batch-b-acceptance.md). Confirmed draws, selection, stow, drop at square, full and partial reloads and clearing existing malfunctions use authoritative equipment transactions. Pickup remains deferred.
 - **C · Targeting and declarations** — Authoritative target validation and approved Chebyshev distance independent of movement settings.
-- **D · Ranged resolution** — Evasion and LUCK, quality and malfunction triggers, ROF, damage and armor. Gate incomplete consequence paths until F.
+- **D · Ranged resolution** — Evasion and LUCK, quality and malfunction triggers after confirming shot accounting, ROF, damage and armor. Gate incomplete consequence paths until F.
 - **E · Melee and destructible cover** — Melee defense and armor, ranged cover targets. Stationary melee cover attacks await a ruling.
 - **F · Essential consequences** — Body injuries, wound effects, overlapping triggers, Death Saves and basic stabilization.
 - **G · Held Attacks** — Reserve the declared Attack Action and revalidate each strike without interruption movement.

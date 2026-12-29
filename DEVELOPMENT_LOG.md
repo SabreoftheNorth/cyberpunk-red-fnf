@@ -185,3 +185,17 @@ Resumed on clean `phase-3-weapon-resolution` at `9029bbfd1b3f5f169f50a7d63706118
 ## Phase 3 Batch A accepted
 
 Owner confirmed all 12 checks passed and authorized a local Batch A commit and Batch B implementation only. Inspected the 17 scoped files against the Phase 2 checkpoint, verified clean whitespace and reran `npm run test` before committing. All 1,878 tests across 65 files passed.
+
+## 2026-12-29 — Phase 3 Batch B · Runtime weapon handling and ammunition
+
+Batch A was accepted after 12/12 owner checks. Committed locally as `648ef0ef138a9e341f4048f1ebbff00a161ed064` on `phase-3-weapon-resolution`. The tree was clean immediately afterward. Batch B is uncommitted and [owner acceptance](docs/phase-3-batch-b-acceptance.md) remains pending.
+
+- Extended combat contracts, execution and commands, added `src/domain/combat/weapons.ts`, and updated action, weapon and event models and validation. Reviewed Core pp. 128, 168–171, 176, 342, 344. The [rules record](RULES_REFERENCE.md#phase-3-batch-b--runtime-handling-2026-12-29) distinguishes official costs and owner rulings. Each draw confirms access and selects its legal grip. Drop preserves the instance at its square with pickup deferred. Reload and clearing require a held weapon and no spare hand. Reject unchanged reloads and allow loading a malfunctioned weapon without clearing it.
+- Added `WeaponDialog` to live combat controls, a preparation-only existing malfunction flag in `SheetGear`, and inspector ground status. Extended `session-log.ts`, recovery schema and journal checks for equipment transactions, reserve deltas, positions and paid Actions. Updated project context, roadmap, domain model, recovery, toolbar and rules documentation.
+- Added 29 cases in `tests/integration/domain/weapon-handling.test.ts`. The first ten command cases passed. Three subsequent recovery tests identified key ordering differences for dropped positions. Normalizing the validation copy through the strict weapon schema fixed all three. The focused weapon, recovery and catalog suites passed 56/56. Complete `npm run check` passed both TypeScript projects, Oxlint, 1,907/1,907 tests across 66 files and the production build. All 1,878 baseline tests remain. The existing Vite chunk-size warning remains.
+- Isolated headless Brave at 1920 × 1080 used store calls for map, mode and deployment and the rendered controls for preparation, initiative, draw, partial reload, malfunction clearing, stow, free draw and confirmed drop. Compared entire encounters after four actual IndexedDB reloads during preparation and after each paid Action sequence. Repeated the complete scenario successfully after final journal checks. No attack control was enabled.
+- Ground items are recorded in the original inventory and displayed by coordinate, without pickup or a map token. Quality triggers, ammunition expenditure on shots, damage and targeting are deferred. No dependency, tag or build configuration changes. Stop pending owner acceptance and authorization for a Batch B commit or Batch C.
+
+## Phase 3 Batch B accepted
+
+The owner confirmed 12/12 manual checks passed. Verified the 26 scoped changes on `phase-3-weapon-resolution` and reran `npm run test` before the local commit. All 1,907 tests in 66 files passed. Authorization extends through Batch C implementation only.

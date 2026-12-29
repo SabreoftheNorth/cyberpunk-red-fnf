@@ -4,6 +4,7 @@ import {
   type CommandContext, type TurnCommand,
 } from "./contracts";
 import { dueHolds, finishHold, holdAction, resolveHold, triggered, triggerHold } from "./holds";
+import { handleWeapon } from "./weapons";
 import { move } from "./movement";
 import { activeTasks, finalStep, invest, work } from "./tasks";
 import { actionResult, available, basicAction, current, makeIntent } from "./turn-actions";
@@ -24,6 +25,9 @@ export function turnCommand(ctx: CommandContext, command: TurnCommand): Encounte
   const { actorId, turnId } = command;
   const turn = current(ctx.encounter, turnId, actorId);
   switch (command.type) {
+    case "weapon":
+      handleWeapon(ctx, turn, command);
+      return "equipment-change";
     case "move":
       move(ctx, command);
       return "movement";

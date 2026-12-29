@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { declaration, type CheckReport } from "../../domain/combat/contracts";
+import { declaration, handlingSchema, type CheckReport } from "../../domain/combat/contracts";
 import type { EncounterTransaction } from "../../domain/models";
 import {
+  EquipmentLoadoutSchema, WeaponInstanceSchema, AmmunitionStackSchema,
   CheckModifierSchema, CombatActionIntentSchema as intent, EncounterSchema, EncounterStatusSchema,
   EntityIdSchema as id, GridPositionSchema as point, HeldActionStateSchema as hold,
   InitiativeEntrySchema, LuckStateSchema, NonnegativeIntegerSchema as count, OngoingCombatTaskSchema,
@@ -89,7 +90,7 @@ function event<K extends string, S extends z.ZodRawShape>(type: K, payload: S) {
 const transaction = object({
   id, encounterId: id, actorId: id.optional(), createdAt: time, beforeSnapshotId: id, afterSnapshotId: id,
   description: id, kind: z.enum(["setup", "initiative", "movement", "action", "turn-progression",
-    "round-progression", "manual-adjustment", "encounter-lifecycle"]),
+    "round-progression", "equipment-change", "manual-adjustment", "encounter-lifecycle"]),
   events: z.array(z.discriminatedUnion("type", [
     event("encounter.status-changed", { previous: EncounterStatusSchema, current: EncounterStatusSchema }),
     event("round.started", { roundNumber: count }), event("round.ended", { roundNumber: count }),
@@ -103,6 +104,16 @@ const transaction = object({
       id, intent, status: z.literal("resolved"), notes: z.string().optional(), checks: z.array(result),
       combatantDamage: z.array(z.never()), coverDamage: z.array(z.never()), ruleReferences: refs,
     }) }),
+    event("weapon.handled", {
+      weaponId: id, name: z.string(), handling: handlingSchema, position: point,
+      cost: z.enum(["use-object", "reload", "clear-malfunction"]).nullable(),
+      initial: object({
+        weapons: z.array(WeaponInstanceSchema), ammunition: z.array(AmmunitionStackSchema), loadout: EquipmentLoadoutSchema,
+      }).optional(),
+      transfer: object({
+        ammunitionId: id, loadedBefore: count, loadedAfter: count, reserveBefore: count, reserveAfter: count,
+      }).optional(),
+    }),
     event("movement.resolved", { result: object({
       id, combatantId: id, origin: point, destination: point,
       path: object({ positions: z.array(point).min(2), movementCost: count }),

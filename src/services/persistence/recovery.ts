@@ -1,14 +1,15 @@
 import { WORKSPACE_CONTENT, WORKSPACE_INDEX } from "../../content/catalog";
 import type { CombatState } from "../../domain/combat/commands";
-import { committedTransactions, requireValid, type CheckReport } from "../../domain/combat/contracts";
+import { applyHandling, handlingPages, weaponState } from "../../domain/combat/weapons";
+import { committedTransactions, core, requireValid, type CheckReport } from "../../domain/combat/contracts";
 import { eligibility, initiativeOrder } from "../../domain/combat/initiative";
 import { createEncounterHistory, createEncounterSnapshot } from "../../domain/factories";
 import {
-  RED_ROUND_DURATION_SECONDS, type CombatEvent, type Encounter, type EncounterTransaction,
+  RED_ROUND_DURATION_SECONDS, type CombatEvent, type CombatantInstance, type Encounter, type EncounterTransaction,
   type GridPosition, type HeldActionState, type InitiativeEntry, type OngoingCombatTask, type TurnActionState,
 } from "../../domain/models";
 import { resolveSheet } from "../../domain/rules";
-import { validateEncounter } from "../../domain/validation";
+import { WeaponInstanceSchema, validateEncounter, validateEquipment } from "../../domain/validation";
 import { validateDeploymentPosition } from "../../domain/validation/deployment";
 import { recoverySchema } from "./recovery-schema";
 
@@ -116,11 +117,18 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
   const holds = new Map<string, HeldActionState>();
   const rolls = new Map<string, InitiativeEntry>();
   const positions = new Map<string, GridPosition>();
+  // Validate each actor's equipment history on an isolated copy. Never pay
+  // for a recovered command by applying it to the authoritative snapshot.
+  const equipment = new Map<string, CombatantInstance>();
   let action: TurnActionState = { status: "available" };
   let standard = 0, run = 0, granted: number | undefined;
-  for (const tx of transactions) {
+  for (const [txIndex, tx] of transactions.entries()) {
     check(tx.encounterId === encounter.id && tx.beforeSnapshotId === snapshot &&
       tx.actorId === tx.events.find(e => e.actorId)?.actorId);
+    if (tx.kind === "equipment-change" || tx.description === "weapon") {
+      check(tx.kind === "equipment-change" && tx.description === "weapon" &&
+        tx.events.length === 1 && tx.events[0].type === "weapon.handled");
+    }
     snapshot = tx.afterSnapshotId;
     for (const id of [tx.id, snapshot]) {
       check(!ids.has(id));
@@ -161,9 +169,41 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
         case "initiative.order-established":
           same(event.payload.combatantIds, initiative.entries.map(e => e.combatantId));
           break;
+        case "weapon.handled": {
+          check(phase === "active" && turn && actorId && actorId === active &&
+            tx.kind === "equipment-change" && event.origin === "player");
+          const slot = initiative.entries.findIndex(e => e.combatantId === active) + 1;
+          check(transactions[txIndex - 1]?.description !== "declare" &&
+            ![...holds.values()].some(h => h.status === "triggered" ||
+              (h.status === "waiting" && h.declaredAtRound === round &&
+                h.trigger.type === "initiative-position" && h.trigger.initiativePosition === slot)));
+          const { initial, position, handling, weaponId, cost, transfer, name } = event.payload;
+          same(event.ruleReferences, core(handlingPages(handling.operation)));
+          if (positions.has(actorId)) same(positions.get(actorId), position);
+          positions.set(actorId, position);
+          let draft = equipment.get(actorId);
+          if (!draft) {
+            check(initial && !initial.weapons.some(w => w.droppedAt));
+            draft = structuredClone(encounter.combatants.find(c => c.id === actorId)!);
+            draft.loadout = structuredClone(initial.loadout);
+            draft.inventory.weapons = structuredClone(initial.weapons);
+            draft.inventory.ammunition = structuredClone(initial.ammunition);
+            check(validateEquipment(draft, WORKSPACE_INDEX).valid);
+            equipment.set(actorId, draft);
+          } else check(!initial);
+          const expected = applyHandling(draft, WORKSPACE_INDEX, position, weaponId, handling);
+          check(cost === expected.cost && name === expected.name);
+          same(transfer, expected.transfer);
+          if (cost) {
+            check(action.status === "available");
+            action = { status: "spent", kind: cost };
+          }
+          break;
+        }
         case "movement.resolved": {
           const r = event.payload.result;
           check(actorId === active && r.combatantId === actorId && r.movementSpent === r.path.movementCost);
+          if (positions.has(actorId)) same(positions.get(actorId), r.origin);
           if (r.movementBudget === "standard") standard += r.movementSpent;
           else run += r.movementSpent;
           positions.set(actorId, r.destination);
@@ -171,7 +211,7 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
         }
         case "action.resolved": {
           const { result, payment, runGranted } = event.payload;
-          check(actorId === result.intent.actorId);
+          check(actorId === result.intent.actorId && result.intent.kind !== "reload" && result.intent.kind !== "clear-malfunction");
           if (payment === "turn") {
             check(actorId === active && action.status === "available");
             action = { status: "spent", kind: result.intent.kind };
@@ -227,6 +267,14 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
   }
   for (const entry of initiative.entries) same(rolls.get(entry.combatantId), entry.initialRoll ? entry : undefined);
   for (const [actor, position] of positions) same(position, encounter.combatants.find(c => c.id === actor)?.position);
+  for (const actor of encounter.combatants) {
+    const draft = equipment.get(actor.id);
+    if (draft) {
+      // Normalize optional droppedAt key order to match the strict wire schema.
+      draft.inventory.weapons = draft.inventory.weapons.map(w => WeaponInstanceSchema.parse(w));
+      same(weaponState(draft), weaponState(actor));
+    } else check(!actor.inventory.weapons.some(w => w.droppedAt));
+  }
   same([...holds.values()], heldActions);
   same([...tasks.values()], ongoingTasks);
   validateReports(events, reports, encounter);

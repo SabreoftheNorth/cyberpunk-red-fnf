@@ -46,6 +46,21 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
           " · effective REF " + roll.reflex + " + d10 " + roll.dieResult +
           roll.modifiers.map(m => " + " + m.source + " (" + m.value + ")").join("") + " = " + roll.total] : [] };
     }
+    case "weapon.handled": {
+      const { name: weapon, weaponId, handling, position, cost, transfer } = event.payload;
+      const labels = { draw: "Drew", drop: "Dropped", stow: "Stowed", select: "Selected",
+        reload: "Reloaded", "clear-malfunction": "Cleared malfunction on" };
+      const change = transfer ? " · " + transfer.loadedBefore + " → " + transfer.loadedAfter + " loaded" : "";
+      return { category: "equipment", message: actor + labels[handling.operation] + " " + weapon + change +
+        (cost ? " · Action spent" : " · Free"), details: [
+          "Weapon · " + weaponId,
+          ...(handling.operation === "draw" ? ["Accessibility confirmed · " + handling.grip + " · selected"] : []),
+          ...(handling.operation === "drop" ? ["Ground · " + position.x + ", " + position.y] : []),
+          ...(handling.operation === "select" ? ["Selection only · application control"] : []),
+          ...(transfer ? [transfer.ammunitionId + " · reserve " + transfer.reserveBefore + " → " + transfer.reserveAfter,
+            "Transferred " + (transfer.loadedAfter - transfer.loadedBefore) + " rounds"] : []),
+        ] };
+    }
     case "movement.resolved": {
       const { result: r } = event.payload;
       return { category: "movement", message: actor + r.movementBudget + " · " + r.movementSpent +

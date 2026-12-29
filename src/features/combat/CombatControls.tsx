@@ -1,3 +1,4 @@
+import { WeaponDialog } from "./WeaponDialog";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import type { CombatCommand, SkillUse } from "../../domain/combat/contracts";
@@ -17,7 +18,7 @@ import { MovementControls } from "./MovementControls";
 import type { MovementPlan } from "./useMovementPlan";
 import { ActionsDialog, EndDialog, HoldsDialog } from "./ActionDialogs";
 
-type Panel = "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
+type Panel = "weapons" | "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
 
 function interrupted(encounter: Encounter) {
   return !!encounter.combat.pendingHeldAction || dueHolds(encounter).length > 0;
@@ -121,6 +122,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
             {blocked ? <Button variant="primary" onClick={() => open("holds")}>Resolve Held Action</Button> : <>
               <Button variant="friendly" disabled={actor?.posture === "prone" || !(standard || run)}
                 onClick={() => movement.begin(standard ? "standard" : "run")}>Move</Button>
+              <Button onClick={() => open("weapons")}>Weapons</Button>
               <Button variant="friendly" disabled={turn.action.status !== "available"}
                 onClick={() => open("action")}>Actions</Button>
               {!!holds.length && <Button variant="primary" onClick={() => open("holds")}>Held Actions · {holds.length}</Button>}
@@ -136,6 +138,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         </>}
     </div>
     {panel === "prepare" && <PrepareDialog {...props} />}
+    {panel === "weapons" && <WeaponDialog {...props} />}
     {panel === "queue" && <InitiativeDialog {...props} />}
     {panel === "action" && <ActionsDialog {...props} check={check} />}
     {panel === "holds" && <HoldsDialog key={revision} {...props} check={check} />}

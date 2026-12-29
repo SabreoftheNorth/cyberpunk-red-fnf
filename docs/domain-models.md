@@ -767,3 +767,11 @@ The Core catalog in `src/content/core` supplies definition IDs to the existing w
 `ranges.ts` associates five typed rows with the eight printed single-shot bands. The lookup takes an already determined whole distance. It has no geometry, targeting, dice or Action side effects. The sheet and inspector share `WeaponSummary`. They read the quality-adjusted price and profile data from content. Prices never deduct money.
 
 `canUseOneHand` is a pure rule shared by the sheet and equipment validation. A stowed weapon needs no hand slot. Both slots refer to the same instance for a two-handed grip. Effective BODY can permit a single slot only for two-handed melee. The owner may keep a stowed weapon selected. Selection conveys no permission to fire. Initial loads are sheet data and consume no Action. Combat changes remain outside this editor.
+
+## Phase 3 Batch B · Live weapon commands
+
+The strict `weapon` turn command names the actor, turn, weapon instance and one handling operation. It uses the same expected revision, private draft, validation, interruption checks and single publication boundary as movement. Free operations remain available after paying an Action. Paid operations call the normal availability guard and set the spent kind to `use-object`, `reload` or `clear-malfunction`. Clients cannot submit costs, balances, drop locations or replacement equipment.
+
+`src/domain/combat/weapons.ts` shares grip options and reload previews with the dialog. The command checks the real inventory and recalculates on the draft. For an existing load L, compatible reserves R and capacity C, move min(C − L, R) rounds. Reject nonpositive transfers and unsafe totals. Preserve partially consumed stack IDs and the relative order of unrelated stacks. Clearing changes only the malfunction flag on the instance.
+
+The original owner's inventory is the identity registry for a dropped weapon. The optional `droppedAt` location identifies a ground item. Carried weapons exclude those records. Clear hand references and the matching active selection on drop. No separate copy, deployment token, blocking tile, template content or automatic pickup is created. Future weapon consumers must check this location and actual hand assignments.

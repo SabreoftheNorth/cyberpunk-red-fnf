@@ -118,6 +118,9 @@ export function SheetGear({actor, change, sheet}: SheetProps) {
         })}>Remove</Button>
         {held.length === 1 && !oneHand && <p role="alert">Use both hands or stow this weapon.</p>}
         <WeaponSummary weapon={weapon} />
+        <label className="sheet-check"><input type="checkbox" checked={weapon.malfunctioned}
+          onChange={e => change(a => { a.inventory.weapons[i].malfunctioned = e.target.checked; })} />
+          Existing malfunction</label>
       </div>;
     })}
 

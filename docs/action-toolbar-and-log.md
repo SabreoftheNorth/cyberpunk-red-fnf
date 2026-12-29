@@ -98,3 +98,9 @@ Presentation helpers and preview log
 generation have deterministic unit tests.
 
 Browser interactions are verified manually.
+
+## Phase 3 Batch B · Weapons
+
+Open **Weapons** during the active turn, including after spending the Action. Pending checks, movement planning, pauses and Held Action interruptions keep their existing controls. Each accepted weapon operation closes the dialog. Reopen for a fresh revision and a new accessibility declaration. The dialog lists carried gear, legal grips, reload amounts and ground coordinates. Dropping requires confirmation because pickup is deferred.
+
+The Equipment filter displays committed `weapon.handled` events with free or paid status. Expand details for the exact instance, draw confirmation and grip, drop position, or transferred quantity and compatible reserve totals. The standard event audit contains the actor, round, turn, transaction, ordering and applicable Core references. Selection is labeled as an application control. No separate charge is generated from a log entry.

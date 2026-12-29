@@ -95,6 +95,7 @@ export interface CombatRuleOverrideRecord {
 }
 
 export interface CombatEventPayloadMap {
+  "weapon.handled": import("./weapons").WeaponHandlingRecord;
   "task.changed": { task: OngoingCombatTask; decision: "progress" | "completed" | "retain" | "cancel" };
   "encounter.status-changed": {
     previous: EncounterStatus;

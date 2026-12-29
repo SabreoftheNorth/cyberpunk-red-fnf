@@ -37,6 +37,12 @@ Deploy participants and switch to Combat Mode. Prepare initiative locks the edit
 
 The owner approved [eight batches](ROADMAP.md#phase-3--weapon-combat-basic-playable-v01-target) and [nine decisions](RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references). All 12 Batch A checks passed. The equipment editor and inspector now cover standard non-explosive single-shot firearms, basic bullets and slugs, explicit melee designs, quality prices and printed DV bands. Active selection remains independent of hand assignments. Existing encounter and recovery formats and template v1 are preserved. No attack, reload, malfunction, injury or other runtime command was added. See [manual checks](docs/phase-3-batch-a-acceptance.md). The owner authorized the Batch A commit and Batch B implementation only.
 
+### Phase 3 · Batch B accepted
+
+Batch A is committed locally at `648ef0e`. Open **Weapons** during an uninterrupted active turn. Each free draw needs explicit accessibility confirmation and an available grip. Selection and dropping are free. Stowing, reloading or clearing an existing malfunction spends the Action. The owner approved legal holding without a spare hand, reloading during a malfunction, rejecting no-change reloads and leaving drops at their square without pickup. Record existing malfunctions during preparation. The Equipment log and recovery v1 retain the authoritative changes. See [rules](RULES_REFERENCE.md#phase-3-batch-b--runtime-handling-2026-12-29) and [owner checklist](docs/phase-3-batch-b-acceptance.md).
+
+The full check passed 1,907 tests across 66 files. Attacks, targeting and attack-triggered malfunctions remain disabled. Confirm malfunction shot accounting before that later implementation. The owner confirmed all 12 Batch B checks and authorized the local Batch B commit and Batch C only.
+
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
 
