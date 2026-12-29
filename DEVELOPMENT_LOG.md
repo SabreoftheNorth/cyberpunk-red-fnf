@@ -170,3 +170,18 @@ The command, resource, geometry, event and recovery boundaries are suitable for 
 The owner confirmed all 13 final integrated checks passed. Updated the acceptance record, project context and roadmap. The closure rerun of `npm run check` passed both TypeScript projects, Oxlint, 1,861/1,861 tests across 64 files and the production build. The existing Vite chunk-size warning remains.
 
 The annotated tag `phase-2-complete` marks the accepted commit on `phase-2-combat-execution`. The local branch `phase-3-weapon-resolution` starts at that checkpoint. No Phase 3 planning or implementation is authorized.
+
+## 2026-12-29 — Phase 3 Batch A · Equipment preparation
+
+Resumed on clean `phase-3-weapon-resolution` at `9029bbfd1b3f5f169f50a7d63706118cf401ba5c`, matching the peeled `phase-2-complete` tag. The owner approved the eight-batch roadmap and [nine decisions](RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references) covering basic mortality, catalog scope, distance, Held Attacks, reload accounting, cover, reactive Evasion, overlapping injuries and quality. Authorization covers A only.
+
+- Extended `src/content/catalog.ts` and `src/content/core/{index,ranges}.ts` for eight firearms, five basic ammunition types, four melee classes with explicit 1H/2H designs, quality prices and eight inclusive bands per single-shot table. Verified printed Core pp. 170–176, 340–345.
+- Added `src/domain/rules/weapon-preparation.ts` and extended catalog and equipment validation. Existing factories, IDs, schema, training fixtures and encounter history remain in service.
+- Updated `SheetGear` and inspector `CombatantEquipment` with shared `WeaponSummary`. Added `tests/integration/phase-three-catalog.test.ts`. Updated context, roadmap, rules, domain model and recovery documentation and the owner checklist.
+- Focused checks passed for the existing catalog and Phase 2 integration suites (10 tests) and the initial 16 new tests. Added quality price coverage and effective BODY assertions before the full run. `npm run check` passed both TypeScript projects, Oxlint, 1,878 tests in 65 files (1,861 baseline plus 17), and the Vite build. The existing chunk-size warning remains.
+- Isolated headless Brave at 1920 × 1080 used store calls for map setup, mode and deployment, then rendered controls for Quick NPC gear, hand conflicts, prices, range details, reserve ammunition and initiative. Verified the character after an actual preparation reload and the complete active encounter after a second reload. No attack or reload option appeared in Actions. An intermediate harness run failed to reach the editor after hot updates. A fresh Vite server passed the complete scenario.
+- Attack execution and runtime quality remain disabled. Confirm malfunction ammunition timing before applying an interpretation. Overlapping-injury execution and deterministic tests belong to F. No schema migration, dependencies, tags or warning changes. [Owner acceptance](docs/phase-3-batch-a-acceptance.md) pending. Stop before commit and Batch B.
+
+## Phase 3 Batch A accepted
+
+Owner confirmed all 12 checks passed and authorized a local Batch A commit and Batch B implementation only. Inspected the 17 scoped files against the Phase 2 checkpoint, verified clean whitespace and reran `npm run test` before committing. All 1,878 tests across 65 files passed.

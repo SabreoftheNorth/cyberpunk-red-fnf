@@ -32,3 +32,9 @@ A pre-roll declaration locks play in the current tab. Its pending revision is ex
 The store has no automatic merge, migration, deletion of rejected rows, multiple slots, named checkpoints, combat undo, external transfer or guaranteed save on tab close. Clearing site data or losing a profile removes its recovery data. The complete journal grows with play and is validated and written as a unit. Quota limits and write latency depend on browser and encounter size. A template export contains reusable battlefield data only. Existing encounter JSON codecs are unchanged.
 
 See the [owner checks](phase-2-batch-d-acceptance.md) and the focused tests under `tests/integration/persistence/` and `tests/integration/ui/session-log.test.ts`.
+
+## Phase 3 Batch A · Catalog compatibility
+
+Recovery v1 and the encounter export envelope keep their existing fields. Only definition IDs and instance data travel with the encounter. The workspace catalog supplies design, DV, skill, capacity and price references at read time. Both recovery and catalog-aware encounter import use the extended validators for unknown IDs, hand assignments, ammunition compatibility and capacity. Melee weapons cannot carry loaded rounds or magazine overrides. Existing pistol and fixture IDs still resolve. Battlefield template JSON v1 remains roster-free.
+
+No pending attack, new transaction, event, schema migration or recovery replay was introduced. When later batches add runtime commands, extend event validation, journal consistency, log rendering and interrupted-state recovery together.

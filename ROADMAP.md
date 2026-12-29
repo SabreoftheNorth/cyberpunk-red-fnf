@@ -10,7 +10,7 @@ Typed models, factories, identity, validation, content structure, serialization,
 
 ## Phase 2 — Combatants and turn execution (complete)
 
-The owner approved five consolidated batches. Batch A passed 1,791 automated and 16/16 owner checks. Batch A is committed at `9ba83a5`. Batch B passed 1,813 automated tests. [Owner acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. Batch B is committed at `11a37a4`. Batch C passed 1,834 automated tests. [Manual acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. Batch C is committed locally at `a5f1788`. Batch D passed 1,856 automated tests. [Manual acceptance](docs/phase-2-batch-d-acceptance.md) passed 23/23. Batch D is committed locally at `fdb5231`. The Phase 2 checkpoint is `phase-2-complete`. Phase 3 planning and implementation remain on hold.
+The owner approved five consolidated batches. Batch A passed 1,791 automated and 16/16 owner checks. Batch A is committed at `9ba83a5`. Batch B passed 1,813 automated tests. [Owner acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. Batch B is committed at `11a37a4`. Batch C passed 1,834 automated tests. [Manual acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. Batch C is committed locally at `a5f1788`. Batch D passed 1,856 automated tests. [Manual acceptance](docs/phase-2-batch-d-acceptance.md) passed 23/23. Batch D is committed locally at `fdb5231`. The Phase 2 checkpoint is `phase-2-complete`. The owner approved the Phase 3 plan and accepted Batch A and authorized Batch B only.
 
 - **A · 2.1** — Sheet entry, 66 Core skills, eight standard armor definitions, ten Roles, three standard pistols and basic ammunition, faction management and roster history. Accepted on 2026-12-28.
 - **B · 2.2–2.4 and command foundation of 2.8** — Implemented in memory with a basic projection of committed events into the log. Owner selected single-d10 initiative without Skill Check criticals or LUCK and repeated REF + d10 within tied groups, preserving original scores.
@@ -31,10 +31,19 @@ The owner approved five consolidated batches. Batch A passed 1,791 automated and
 - 2.10 Acceptance: prepare encounter, initiative, several rounds of movement/actions, hold/run, log, restore, regression tests and owner manual checks. Attacks remain disabled until implemented. Stop at phase boundary.
 
 ## Phase 3 — Weapon combat (basic playable v0.1 target)
-Official ranged and melee attack resolution, range DVs, eligible evasion choice, ROF, split attacks, ammunition and reload, damage dice, armor SP/ablation, cover targeting and destruction. Review exact distance convention and edge cases with owner. Critical injuries/death rules needed for basic combat must either be implemented accurately or explicitly gated; never fake a complete attack. Build catalog incrementally from verified references. Acceptance: complete basic firefight without manual state editing, transparent calculations and logs.
+The owner approved eight batches and [nine decisions](RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references). Each batch requires its own tests, owner acceptance and explicit authorization to continue. Preserve manual control, revision checks, immutable commands, deterministic dice, strict recovery and transaction order throughout.
+
+- **A · Catalog and preparation** — Accepted, [12/12 owner checks passed](docs/phase-3-batch-a-acceptance.md). Eight single-shot firearms, five basic round types, four melee classes with explicit designs, quality and reference prices, range tables and grip validation. Attack execution stays disabled.
+- **B · Runtime handling and ammunition** — Use existing weapon instances, owner-controlled hand changes, single-type conserved reloads and clearing malfunctions. Confirm malfunction shot accounting before use.
+- **C · Targeting and declarations** — Authoritative target validation and approved Chebyshev distance independent of movement settings.
+- **D · Ranged resolution** — Evasion and LUCK, quality and malfunction triggers, ROF, damage and armor. Gate incomplete consequence paths until F.
+- **E · Melee and destructible cover** — Melee defense and armor, ranged cover targets. Stationary melee cover attacks await a ruling.
+- **F · Essential consequences** — Body injuries, wound effects, overlapping triggers, Death Saves and basic stabilization.
+- **G · Held Attacks** — Reserve the declared Attack Action and revalidate each strike without interruption movement.
+- **H · Integrated verification** — Complete a basic firefight with transparent calculations and logs, including recovery across interrupted sequences without duplicate costs or consequences.
 
 ## Phase 4 — Advanced Friday Night Firefight
-Aimed shots, Autofire, Suppressive Fire, explosives, grapple/choke/throw, martial arts, special actions, critical injuries, wound states, death saves and other advanced cases not completed in Phase 3. Exact allocation between phases may change after rule review. Maintain official timing, damage and eligibility. No generic video-game buffs/debuffs substituted for rules.
+Aimed shots, Autofire, Suppressive Fire, explosives, grapple/choke/throw, martial arts, special actions, head injuries, advanced treatment and other advanced cases outside Phase 3. Archery, unarmed attacks and specialized ammunition or weapon modes remain deferred. Maintain official timing, damage and eligibility. No generic video-game buffs/debuffs substituted for rules.
 
 ## Phase 5 — Persistence and campaign tools (v0.2 target)
 Full encounter saves, named checkpoints, combat undo/recovery semantics, reusable combatant/battlefield libraries, import/export, content pack management, migration and recovery tests. Keep template vs instance distinction. Never lose current encounter on invalid import. Background assets and authored configuration improvements where approved.

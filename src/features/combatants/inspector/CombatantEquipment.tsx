@@ -1,3 +1,5 @@
+import { WORKSPACE_INDEX } from "../../../content/catalog";
+import { WeaponSummary } from "../WeaponSummary";
 
 import {
   Crosshair,
@@ -225,6 +227,8 @@ export function CombatantEquipment({
                   </span>
                 </div>
 
+                <WeaponSummary weapon={weapon} />
+                {WORKSPACE_INDEX.weapons.get(weapon.definitionId)?.ammunitionFeed.type !== "none" &&
                 <div className="flex justify-between border-t border-fnf-border pt-1 text-xs">
                   <span className="text-fnf-muted">
                     Loaded rounds
@@ -237,7 +241,7 @@ export function CombatantEquipment({
                       0,
                     )}
                   </span>
-                </div>
+                </div>}
 
                 {ammunition.map((ammo, index) => (
                   <div

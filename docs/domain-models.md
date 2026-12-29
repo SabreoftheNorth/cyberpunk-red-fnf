@@ -759,3 +759,11 @@ serialization foundations are implemented.
 
 Subsequent development will focus on deterministic rules
 execution and the tactical application interface.
+
+## Phase 3 Batch A · Weapon preparation
+
+The Core catalog in `src/content/core` supplies definition IDs to the existing workspace index. Each supported design has one reference profile. The stable pistol IDs and profile IDs still resolve. The Training Pistol remains a separate development fixture. The shared melee type identifies weight class and the definition ID records design handedness. Instance ID, quality, condition, loaded rounds, hand references, active selection and reserves continue to live on the existing inventory and loadout models.
+
+`ranges.ts` associates five typed rows with the eight printed single-shot bands. The lookup takes an already determined whole distance. It has no geometry, targeting, dice or Action side effects. The sheet and inspector share `WeaponSummary`. They read the quality-adjusted price and profile data from content. Prices never deduct money.
+
+`canUseOneHand` is a pure rule shared by the sheet and equipment validation. A stowed weapon needs no hand slot. Both slots refer to the same instance for a two-handed grip. Effective BODY can permit a single slot only for two-handed melee. The owner may keep a stowed weapon selected. Selection conveys no permission to fire. Initial loads are sheet data and consume no Action. Combat changes remain outside this editor.

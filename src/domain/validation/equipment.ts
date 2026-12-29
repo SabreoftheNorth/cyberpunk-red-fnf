@@ -1,3 +1,5 @@
+import { getEffectiveStat } from "../rules/effective-stats";
+import { canUseOneHand } from "../rules/weapon-preparation";
 
 import type {
   CombatantInstance,
@@ -269,6 +271,28 @@ export function validateEquipment(
 
     if (definition) {
       const feed = definition.ammunitionFeed;
+
+      if (definition.source.packId === "core" && definition.source.origin === "official") {
+        const hands = combatant.loadout.hands.filter(h => h.equipmentInstanceId === weapon.id).length;
+        let body = 0;
+        if (hands === 1 && definition.handsRequired === 2 && definition.weaponCategory === "melee") {
+          try {
+            body = getEffectiveStat(combatant.stats, "BODY");
+          } catch {
+            collector.error("WEAPON_INVALID_BODY", weaponPath, "Cannot determine effective BODY.");
+          }
+        }
+        if (hands === 1 && !canUseOneHand(definition, body)) {
+          collector.error("WEAPON_INVALID_HANDS", weaponPath,
+            definition.name + " needs its design grip or must be stowed. BODY 8+ permits one hand for two-handed melee.");
+        }
+        if (feed.type === "none" && (weapon.magazineCapacityOverride !== undefined || weapon.loadedAmmo.length)) {
+          collector.error("WEAPON_INVALID_FEED", weaponPath, "Melee weapons cannot have a magazine.");
+        }
+        if (new Set(weapon.loadedAmmo.map(a => a.ammunitionDefinitionId)).size > 1) {
+          collector.error("WEAPON_MIXED_AMMO", weaponPath, "Use one ammunition type per magazine.");
+        }
+      }
 
       if (
         feed.type !== "magazine" &&

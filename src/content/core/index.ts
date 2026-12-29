@@ -1,6 +1,7 @@
+import type { SingleShotTable } from "./ranges";
 import type {
   AmmunitionDefinition, ArmorDefinition, ContentSource, CoreRole,
-  RoleDefinition, SkillCategory, SkillDefinition, StatKey, WeaponDefinition,
+  RoleDefinition, SkillCategory, SkillDefinition, StatKey, WeaponDefinition, WeaponQuality,
 } from "../../domain/models";
 import { CORE_ROLES } from "../../domain/models";
 
@@ -81,35 +82,87 @@ export const CORE_ARMOR = [
   armor("metalgear", "Metalgear", 18, -4, 5000),
 ];
 
-// Core pp. 94, 341–342, 344–345. Catalog values only.
-function pistol(
-  id: string, name: string, capacity: number, dice: number,
-  rateOfFire: 1 | 2, concealable: boolean, costEb: number,
+// Core p. 342. Reference prices only. Preparation never spends money.
+const prices: Record<number, { poor: number; excellent: number }> = {
+  50: { poor: 20, excellent: 100 },
+  100: { poor: 50, excellent: 500 },
+  500: { poor: 100, excellent: 1000 },
+};
+
+export function weaponPrice(standard: number, quality: WeaponQuality) {
+  return quality === "standard" ? standard : prices[standard]?.[quality];
+}
+
+// Core pp. 170–173, 341, 344. Each profile describes only the supported mode.
+function firearm(
+  id: string, name: string, table: SingleShotTable, ammunition: string,
+  capacity: number, dice: number, rateOfFire: 1 | 2, concealable: boolean, costEb: number,
 ): WeaponDefinition {
+  const handgun = table === "pistol" || table === "smg";
   return {
     id, name, weaponTypeId: id, weaponCategory: "ranged", category: "weapon",
-    source: source(94, 170, 341, 342, 344), tags: [], costEb,
-    defaultQuality: "standard", handsRequired: 1, exotic: false,
+    source: source(94, 170, 171, 173, 341, 342, 343, 344), tags: [], costEb,
+    defaultQuality: "standard", handsRequired: handgun ? 1 : 2, exotic: false,
     concealable, attachmentSlots: 3,
-    ammunitionFeed: { type: "magazine", capacity, compatibleAmmoTypeIds: [id] },
+    ammunitionFeed: { type: "magazine", capacity, compatibleAmmoTypeIds: [ammunition] },
     attackProfiles: [{
       id: id + "-single-shot", name: "Single Shot", mode: "single-shot",
-      skillId: "handgun", rateOfFire, damage: { count: dice, sides: 6 },
-      ammunitionCost: 1, allowsAimedShot: true, compatibleAmmoTypeIds: [id],
+      skillId: handgun ? "handgun" : "shoulder-arms", rangeTableId: table,
+      rateOfFire, damage: { count: dice, sides: 6 },
+      ammunitionCost: 1, allowsAimedShot: true, compatibleAmmoTypeIds: [ammunition],
     }],
   };
 }
 
 export const CORE_PISTOLS = [
-  pistol("medium-pistol", "Medium Pistol", 12, 2, 2, true, 50),
-  pistol("heavy-pistol", "Heavy Pistol", 8, 3, 2, true, 100),
-  pistol("very-heavy-pistol", "Very Heavy Pistol", 8, 4, 1, false, 100),
+  firearm("medium-pistol", "Medium Pistol", "pistol", "medium-pistol", 12, 2, 2, true, 50),
+  firearm("heavy-pistol", "Heavy Pistol", "pistol", "heavy-pistol", 8, 3, 2, true, 100),
+  firearm("very-heavy-pistol", "Very Heavy Pistol", "pistol", "very-heavy-pistol", 8, 4, 1, false, 100),
 ];
 
-export const CORE_AMMUNITION: AmmunitionDefinition[] = CORE_PISTOLS.map((weapon) => ({
-  id: "basic-" + weapon.id, name: "Basic " + weapon.name + " Ammo",
+export const CORE_FIREARMS = [
+  ...CORE_PISTOLS,
+  firearm("smg", "SMG", "smg", "medium-pistol", 30, 2, 1, true, 100),
+  firearm("heavy-smg", "Heavy SMG", "smg", "heavy-pistol", 40, 3, 1, false, 100),
+  firearm("shotgun", "Shotgun", "shotgun-slug", "slug", 4, 5, 1, false, 500),
+  firearm("assault-rifle", "Assault Rifle", "assault-rifle", "rifle", 25, 5, 1, false, 500),
+  firearm("sniper-rifle", "Sniper Rifle", "sniper-rifle", "rifle", 4, 5, 1, false, 500),
+];
+
+// Core pp. 175–176, 340. The owner records the design independently of class.
+function meleeDesigns(
+  weight: string, dice: number, rateOfFire: 1 | 2, costEb: number,
+): WeaponDefinition[] {
+  const weaponTypeId = weight.toLowerCase().replace(" ", "-") + "-melee";
+  return ([1, 2] as const).map((handsRequired) => {
+    const id = weaponTypeId + "-" + handsRequired + "h";
+    return {
+      id, name: weight + " Melee Weapon · " + handsRequired + "H", weaponTypeId,
+      weaponCategory: "melee", category: "weapon", source: source(175, 176, 340, 342),
+      tags: [], costEb, defaultQuality: "standard", handsRequired, exotic: false,
+      concealable: weight === "Light", attachmentSlots: 0, ammunitionFeed: { type: "none" },
+      attackProfiles: [{
+        id: id + "-strike", name: "Strike", mode: "melee", skillId: "melee-weapon",
+        rateOfFire, damage: { count: dice, sides: 6 }, ammunitionCost: 0, allowsAimedShot: true,
+      }],
+    };
+  });
+}
+
+export const CORE_MELEE = [
+  ...meleeDesigns("Light", 1, 2, 50),
+  ...meleeDesigns("Medium", 2, 2, 50),
+  ...meleeDesigns("Heavy", 3, 2, 100),
+  ...meleeDesigns("Very Heavy", 4, 1, 500),
+];
+
+// Core pp. 344–345. SMGs share pistol ammunition and both rifles share rifle rounds.
+export const CORE_AMMUNITION: AmmunitionDefinition[] = [
+  ...CORE_PISTOLS, { id: "slug", name: "Slug" }, { id: "rifle", name: "Rifle" },
+].map(({ id, name }) => ({
+  id: "basic-" + id, name: "Basic " + name + " Ammo",
   category: "ammunition", tags: [], source: source(94, 344, 345),
-  ammunitionTypeId: weapon.weaponTypeId, variantId: "basic",
+  ammunitionTypeId: id, variantId: "basic",
   costEb: 10, unitsPerPurchase: 10, effects: [],
 }));
 
