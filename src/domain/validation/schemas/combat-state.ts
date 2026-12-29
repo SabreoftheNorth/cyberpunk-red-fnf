@@ -144,7 +144,7 @@ export const EncounterCombatStateSchema =
   z.strictObject({
     rangedPending: z.discriminatedUnion("type", [
       z.strictObject({ type: z.literal("damage"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
-        count: z.int().min(2).max(5) }),
+        count: z.int().min(1).max(5), melee: z.literal(true).optional(), sectionId: EntityIdSchema.optional() }),
       z.strictObject({ type: z.literal("consequences"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
         critical: z.boolean(), mortal: z.boolean() }),
     ]).optional(),

@@ -224,3 +224,21 @@ The accepted Batch C commit is `3136943e7a8ed08f25d0b5fa150e40ac4ae9c38a` on `ph
 - Focused ranged, declaration, handling, catalog and recovery tests passed 128/128. Final `npm run check` passed application and test TypeScript checks, Oxlint, 1,979/1,979 tests across 68 files and production build. All 1,938 baseline tests remain. The existing Vite chunk-size warning remains unchanged.
 - Two isolated headless Brave scenarios at 1920 × 1080 used store setup for map, mode, obstacle and deployment and rendered controls for sheets, initiative, defense, LUCK, fire, damage and abandonment. Verified full encounter equality after seven actual IndexedDB reloads across the two final runs. Opposed critical success restored pending damage and paid balances, then remaining ROF after damage. A second shot suspended at −9 HP with both flags and recovered after abandonment. An Excellent pistol hit 14 vs DV 13. Damage 15 reduced HP 10 → 6 and body SP 11/4 → 10/3. The next shot tied at 13 and missed with the Action spent. A browser helper initially failed to find dynamically numbered d6 fields and reruns after hot updates had stale store imports. Indexed inputs and a fresh Vite process fixed those harness issues.
 - Only ordinary single-shot firearms against combatants resolve. Melee and cover remain declaration only. Injury effects, bonus damage, mortality and Held Attacks are deferred. Recovery depends on the last successful local write. No dependency, tag or build configuration changes. Stop before a Batch D commit or Batch E until explicitly authorized.
+
+## Phase 3 Batch D accepted
+
+Owner confirmed all 12 checks passed and committed Batch D manually as `a80ce6fb1ace007091b337b9d54e701a7e052e1d`. Verified a clean phase-3-weapon-resolution tree at that commit and reran all 1,979 tests across 68 files successfully. Batch E only is authorized.
+
+## Phase 3 Batch E · Melee and destructible cover
+
+Implemented locally after the accepted Batch D checkpoint. [Owner acceptance](docs/phase-3-batch-e-acceptance.md) remains pending.
+
+- Verified local printed pp. 175–176 and 182–183 against the existing catalog and reviewed the shared rulings on pp. 130, 169, 172–173, 184–187 and 342. No new mechanical interpretation was required. The p. 175 worked example establishes effective SP 6 from SP 11. Section destruction loses excess damage. Stationary melee against cover remains gated.
+- Extended combat contracts, command routing, lifecycle typing, attack and event models, combat validation and the existing ranged pipeline. Added dedicated strike and fire-cover operations, shared ROF and melee damage, section HP changes and historical validation on an isolated map. Updated attack and equipment dialogs, live log, recovery schemas, architecture, rules, roadmap and acceptance documentation.
+- Added 17 deterministic cases in `tests/integration/domain/melee-cover.test.ts`. The first pass showed an unformatted cover event. Added the destruction and excess breakdown. Focused coverage passed 96/96 before three further breach, movement and tampering cases. All 17 new cases passed together. Complete `npm run check` passed both TypeScript projects, Oxlint, 1,996/1,996 tests across 69 files and production build. Retained all 1,979 baseline tests and the existing Vite chunk-size warning.
+- Isolated 1920 × 1080 headless Brave used a synthetic warehouse setup and manual initiative commands through the store. Rendered controls resolved a diagonal Medium melee hit, SP 11 → 10 with HP 35 → 34, and a Heavy Pistol follow-up destroying a weakened section. Compared the entire encounter across four actual IndexedDB reloads before and after both damage steps. Two sixes on cover did not suspend play.
+- Validation now copies battlefield geometry and checks the journal on save and restore. Large histories may cost more. No dependency, tag, template version or build configuration changes. No Batch F processing, Held Attacks, shields or unarmed attacks. Stop before commit or further implementation.
+
+## Phase 3 Batch E accepted
+
+Owner confirmed 12/12 manual checks. Verified the 24 scoped changes against a80ce6f and reran all 1,996 tests in 69 files successfully before the local commit. Authorization extends through Batch F only.

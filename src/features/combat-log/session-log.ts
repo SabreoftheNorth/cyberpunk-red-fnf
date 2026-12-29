@@ -70,22 +70,36 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
     }
     case "attack.forgone":
       return { category: "attack", message: actor + "Second attack forgone · Action spent" };
+    case "melee.strike":
     case "ranged.shot": {
       const shot = event.payload;
+      const object = encounter.battlefield.objectLayer.objects.find(o => o.id === shot.targetId);
+      const target = shot.sectionId && object ? (object.label || "Cover") + " #" +
+        (object.sections.findIndex(s => s.id === shot.sectionId) + 1) : name(shot.targetId);
       return { category: "attack", message: actor + (shot.hit ? "Hit" : "Miss") + " · " + shot.name + " → " +
-        name(shot.targetId) + " · " + shot.attack.total + (shot.evasion ? " vs Evasion " : " vs DV ") + shot.dv +
+        target + " · " + shot.attack.total + (shot.evasion ? " vs Evasion " : " vs DV ") + shot.dv +
         (shot.malfunction ? " · Malfunction" : ""), details: [
           ...shotDetails(shot.attack),
           ...(shot.evasion ? [name(shot.targetId) + " · Reactive Evasion", ...shotDetails(shot.evasion)] : []),
-          "Loaded " + shot.loadedBefore + " → " + (shot.loadedBefore - 1) + " · Shot " + shot.number +
+          ...(shot.sectionId ? ["Section · " + shot.sectionId] : []),
+          (shot.melee ? "Strike " : "Loaded " + shot.loadedBefore + " → " + (shot.loadedBefore - 1) + " · Shot ") + shot.number +
             " · ROF " + shot.rof + (shot.number < shot.rof ? " · One ROF 2 attack left" : " · Action spent"),
           ...(shot.malfunction ? ["Poor quality · Clear malfunction before further use"] : []),
           "Weapon · " + shot.weaponId, "Declaration · " + shot.declarationId,
         ] };
     }
+    case "cover.damage": {
+      const d = event.payload;
+      return { category: "damage", message: actor + "Cover HP " + d.hpBefore + " → " + d.hpAfter +
+        (d.hpAfter ? "" : " · Destroyed"), details: [
+          d.mode + " · " + d.dice.join(" + ") + " = " + d.total + " · " + d.excess + " excess lost",
+          "Object · " + d.targetId + " · section " + d.sectionId, "Declaration · " + d.declarationId,
+        ] };
+    }
+    case "melee.damage":
     case "ranged.damage": {
       const d = event.payload;
-      return { category: "damage", message: actor + name(d.targetId) + " · " + d.total + " vs body SP " + d.sp +
+      return { category: "damage", message: actor + name(d.targetId) + " · " + d.total + (event.type === "melee.damage" ? " vs half body SP " : " vs body SP ") + d.sp +
         " · HP " + d.hpBefore + " → " + d.hpAfter + (d.critical || d.mortal ? " · Play suspended" : ""), details: [
           d.mode + " · " + d.dice.length + "d6 · " + d.dice.join(" + ") + " = " + d.total,
           ...d.layers.map(l => "Body SP " + l.before + " → " + l.after + " · " + l.id),
@@ -176,7 +190,9 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
 
 function targets(event: CombatEvent) {
   switch (event.type) {
-    case "ranged.shot":
+    case "ranged.shot": return event.payload.sectionId ? [] : [event.payload.targetId];
+    case "melee.strike":
+    case "melee.damage":
     case "ranged.damage": return [event.payload.targetId];
     case "attack.declaration": {
       const target = event.payload.choice.target;

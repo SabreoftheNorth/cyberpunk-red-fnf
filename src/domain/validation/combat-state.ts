@@ -74,12 +74,19 @@ export function validateCombatState(
   if (ranged) {
     const turn = combat.currentTurn;
     const target = encounter.combatants.find(c => c.id === ranged.targetId);
+    const section = ranged.type === "damage" && ranged.sectionId
+      ? encounter.battlefield.objectLayer.objects.find(o => o.id === ranged.targetId)?.sections.find(s => s.id === ranged.sectionId)
+      : undefined;
+    const invalidTarget = ranged.type === "damage" && ranged.sectionId
+      ? ranged.melee || !section?.cover?.hitPoints.current
+      : !target || target.participation !== "deployed" || target.id === turn?.combatantId;
+    const invalidDice = ranged.type === "damage" && (ranged.melee ? ranged.count > 4 : ranged.count < 2);
     if (encounter.status !== "active" || !turn || combat.pendingHeldAction ||
         !(turn.action.status === "attacking" || (turn.action.status === "spent" && turn.action.kind === "attack")) ||
-        !target || target.participation !== "deployed" || target.id === turn.combatantId ||
-        (ranged.type === "consequences" && ((!ranged.critical && !ranged.mortal) ||
+        invalidTarget || invalidDice ||
+        (ranged.type === "consequences" && (!target || (!ranged.critical && !ranged.mortal) ||
           ranged.mortal !== (target.health.hitPoints.current < 1)))) {
-      collector.error("INVALID_RANGED_PENDING", "combat.rangedPending", "Inconsistent ranged shot.");
+      collector.error("INVALID_RANGED_PENDING", "combat.rangedPending", "Inconsistent pending attack.");
     }
   }
 

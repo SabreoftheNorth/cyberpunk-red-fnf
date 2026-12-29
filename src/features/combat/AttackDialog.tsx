@@ -84,10 +84,14 @@ export function DamageDialog(props: CommandProps & { session: CombatSession }) {
   const { encounter, send } = props;
   const { currentTurn: turn, rangedPending: pending } = encounter.combat;
   if (!turn || pending?.type !== "damage") return null;
-  const target = encounter.combatants.find(c => c.id === pending.targetId)!;
+  const target = encounter.combatants.find(c => c.id === pending.targetId);
+  const object = encounter.battlefield.objectLayer.objects.find(o => o.id === pending.targetId);
+  const section = object?.sections.find(s => s.id === pending.sectionId);
+  const label = object && section ? (object.label || WORKSPACE_INDEX.battlefieldObjects.get(object.definitionId)?.name) +
+    " #" + (object.sections.indexOf(section) + 1) + " · " + section.cover?.hitPoints.current + " HP" : target?.identity.name;
   const last = committedTransactions(props.session).at(-1)?.events.at(-1);
-  const shot = last?.type === "ranged.shot" ? last.payload : null;
-  return <CommandDialog {...props} title={"Hit · " + target.identity.name}
+  const shot = last?.type === "melee.strike" || last?.type === "ranged.shot" ? last.payload : null;
+  return <CommandDialog {...props} title={"Hit · " + label}
     actions={<Button type="submit" variant="primary">Apply damage</Button>}
     submit={data => {
       const values = data.getAll("d6").map(Number);
@@ -95,10 +99,12 @@ export function DamageDialog(props: CommandProps & { session: CombatSession }) {
         dice: values.length ? { mode: "manual", values } : { mode: "automatic" } });
     }}>
     {shot && <strong>{shot.name} · {shot.attack.total} vs {shot.evasion ? "Evasion" : "DV"} {shot.dv}
-      {" · "}{shot.loadedBefore - 1} loaded{shot.malfunction && " · Malfunction"}</strong>}
-    <p>Shot committed. Resolve {pending.count}d6 body damage before continuing. Closing keeps damage pending.</p>
+      {!shot.melee && " · " + (shot.loadedBefore - 1) + " loaded"}{shot.malfunction && " · Malfunction"}</strong>}
+    <p>Attack committed. Resolve {pending.count}d6 {section ? "cover" : "body"} damage before continuing. Closing keeps damage pending.</p>
     <RollFields label="Damage" mode={encounter.settings.diceMode} role={pending.count} />
-    <p>Core pp. 184–187 · Two or more sixes or HP below 1 will suspend this encounter for pending injury or mortality rules.</p>
+    {section ? <p>Core p. 182 · Only this section takes damage. Excess damage is lost.</p> : <>
+    {pending.melee && <p>Core pp. 175–176 · Use half body SP rounded up. Penetration ablates actual SP.</p>}
+    <p>Core pp. 184–187 · Two or more sixes or HP below 1 will suspend this encounter for pending injury or mortality rules.</p></>}
   </CommandDialog>;
 }
 
@@ -113,29 +119,32 @@ export function AttackDialog(props: CommandProps & { pending?: CombatSession["pe
   const [defense, setDefense] = useState("");
   if (pending) {
     const { choice, declarationId } = pending.record;
-    const supported = !pending.assessment.melee && choice.target.type === "combatant";
+    const { melee } = pending.assessment;
+    const cover = choice.target.type === "object";
     const opposed = choice.defense.type === "evasion";
     const mode = encounter.settings.diceMode;
     return <CommandDialog {...props} title={"Locked declaration · " + actor.identity.name}
       submit={data => {
-        if (supported) send({ type: "fire", ...at, declarationId, attack: checkDice(data, "actor"),
-          evasion: opposed ? checkDice(data, "defender") : undefined });
+        const roll = { ...at, declarationId, attack: checkDice(data, "actor") };
+        if (melee) send({ type: "strike", ...roll, evasion: checkDice(data, "defender") });
+        else if (cover) send({ type: "fire-cover", ...roll });
+        else send({ type: "fire", ...roll, evasion: opposed ? checkDice(data, "defender") : undefined });
       }}
       actions={<><Button onClick={() => send({ type: "cancel-attack", ...at, declarationId })}>
         Cancel declaration
       </Button>
-        {supported && <Button type="submit" variant="primary">Fire single shot</Button>}</>}>
+        <Button type="submit" variant="primary">{melee ? "Strike" : cover ? "Fire at cover" : "Fire single shot"}</Button></>}>
       <Summary aim={pending.assessment} />
       <strong>{choice.defense.type === "range" ? "Range DV" : "Opposed Evasion"} · Attacker LUCK {choice.luck}
         {choice.defense.type === "evasion" && " · Defender LUCK " + choice.defense.luck}</strong>
-      {supported ? <>
-        <div className="sheet-line">
-          <RollFields label="Attack" role="actor" mode={mode} />
-          {opposed && <RollFields label="Evasion" role="defender" mode={mode} />}
-        </div>
-        <p>Firing spends one round and declared LUCK. {turn.action.status === "attacking" || pending.assessment.rof === 1
-          ? "This finishes the Attack Action." : "One ROF 2 attack will remain."} A hit requires damage.</p>
-      </> : <p>Melee and cover resolution are unavailable. Cancel to continue.</p>}
+
+      <div className="sheet-line">
+        <RollFields label="Attack" role="actor" mode={mode} />
+        {opposed && <RollFields label="Evasion" role="defender" mode={mode} />}
+      </div>
+      <p>{melee ? "Striking spends declared LUCK." : "Firing spends one round and declared LUCK."} {turn.action.status === "attacking" || pending.assessment.rof === 1
+        ? "This finishes the Attack Action." : "One ROF 2 attack will remain."} A hit requires damage.</p>
+
       <p>Closing keeps this unrolled declaration locked. Reloading restores the last save.</p>
     </CommandDialog>;
   }
@@ -166,7 +175,7 @@ export function AttackDialog(props: CommandProps & { pending?: CombatSession["pe
       send({ type: "declare-attack", ...at, choice: { weaponId, profileId, target, luck: Number(data.get("Attacker")),
         defense: response === "evasion" ? { type: "evasion", luck: Number(data.get("Defender")) } : { type: "range" } } });
     }}>
-    <p>Single shots resolve against body targets. Melee and cover are declaration only.
+    <p>Choose a body target or shoot an intact cover section.
       Use Weapons to draw, reload or clear a malfunction.</p>
     <div className="sheet-line">
       <label>Weapon<select value={weaponId} required onChange={e => { setWeapon(e.target.value); setDefense(""); }}>

@@ -116,3 +116,7 @@ During an uninterrupted turn with an available Action, open **Declare attack**. 
 **Fire single shot** appears on a locked ordinary firearm declaration against a combatant. Manual checks ask for the extra d10 on a 1 or 10. Mixed mode allows separate dice choices for each check and damage. A hit opens the damage dialog. Closing keeps **Resolve damage** on the toolbar, including after recovery. Apply the exact number of d6 or request automatic dice. Consequences requiring Batch F suspend the encounter and leave only confirmed abandonment available.
 
 An open ROF 2 budget allows movement, free handling, another eligible declaration or **Forgo second attack**. Ending the turn forfeits any remaining capacity. Attack entries show check totals, dice, LUCK, ammunition, capacity and malfunction. Damage entries show body SP, affected pieces, HP and suspension reasons. The target participates in both filters. Melee and cover locks can still be inspected and cancelled.
+
+## Phase 3 Batch E · Strike and Fire at cover
+
+The locked declaration shows **Strike** for a melee weapon and **Fire at cover** for a firearm targeting a section. Strikes require attack and Evasion dice. Cover uses only the attack roll. The damage dialog identifies the defender or the specific section and explains the applicable armor or excess rule. Attack entries distinguish strikes from loaded-round changes. Damage entries show effective melee SP, actual armor layers or section HP and discarded excess. Zero-HP sections disappear from the target list.

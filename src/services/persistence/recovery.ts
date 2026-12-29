@@ -1,4 +1,7 @@
-import { applyBodyDamage, bodyDamage, damagePages, forfeit, payShot, pendingDamage, prepareShot, shotPages } from "../../domain/combat/ranged";
+import {
+  sectionHP, damageSection, meleeDamagePages, meleePages, coverPages, applyBodyDamage,
+  bodyDamage, damagePages, forfeit, payShot, pendingDamage, prepareShot, shotPages,
+} from "../../domain/combat/ranged";
 import { attackPages, checkCapacity } from "../../domain/combat/attack-declaration";
 import { validateAttack } from "../../domain/combat/targeting";
 import { WORKSPACE_CONTENT, WORKSPACE_INDEX } from "../../content/catalog";
@@ -112,18 +115,18 @@ function targetingRoster(encounter: Encounter, transactions: EncounterTransactio
       if (!actor) continue;
       if (event.type === "movement.resolved") actor.position = event.payload.result.origin;
       if (event.type === "check.resolved") actor.luck.remaining = event.payload.luck.before;
-      if (event.type === "ranged.shot") {
+      if (event.type === "ranged.shot" || event.type === "melee.strike") {
         const { attack, evasion, targetId } = event.payload;
         actor.luck.remaining = attack.luckBefore;
         if (evasion) roster.get(targetId)!.luck.remaining = evasion.luckBefore;
       }
-      if (event.type === "ranged.damage") {
+      if (event.type === "ranged.damage" || event.type === "melee.damage") {
         const { targetId, hpBefore, layers } = event.payload;
         const target = roster.get(targetId)!;
         target.health.hitPoints.current = hpBefore;
         for (const layer of layers) target.inventory.armor.find(a => a.id === layer.id)!.currentSP = layer.before;
       }
-      if ((event.type === "weapon.handled" || event.type === "ranged.shot") && event.payload.initial) {
+      if ((event.type === "weapon.handled" || event.type === "ranged.shot" || event.type === "melee.strike") && event.payload.initial) {
         const { loadout, weapons, ammunition } = structuredClone(event.payload.initial);
         actor.loadout = loadout;
         actor.inventory.weapons = weapons;
@@ -160,6 +163,16 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
   const equipment = new Map<string, CombatantInstance>();
   const roster = targetingRoster(encounter, transactions);
   const view = { encounter: { ...encounter, combatants: [...roster.values()] }, index: WORKSPACE_INDEX, catalog: WORKSPACE_CONTENT };
+  // Rewind each damaged section to the first known HP on a private map.
+  // Each hit must be legal against the geometry at its own revision.
+  view.encounter.battlefield = structuredClone(encounter.battlefield);
+  for (const tx of transactions.toReversed()) {
+    for (const event of tx.events) {
+      if (event.type !== "cover.damage") continue;
+      const { targetId, sectionId, hpBefore } = event.payload;
+      sectionHP(view.encounter, targetId, sectionId).current = hpBefore;
+    }
+  }
   let pending: RangedPending | undefined;
   function recorded(side: ShotCheck) {
     validateMode(encounter, side.mode);
@@ -177,9 +190,13 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
         tx.events.every(e => e.type === "encounter.status-changed" || e.type === "held-action.changed" || e.type === "task.changed"));
       pending = undefined;
     }
-    const ranged = tx.description === "fire" ? "ranged.shot" : tx.description === "damage" ? "ranged.damage" :
+    const damageType = pending?.type === "damage" && pending.sectionId ? "cover.damage" :
+      pending?.type === "damage" && pending.melee ? "melee.damage" : "ranged.damage";
+    const attackEvent = tx.description === "strike" ? "melee.strike" :
+      tx.description === "fire" || tx.description === "fire-cover" ? "ranged.shot" :
+      tx.description === "damage" ? damageType :
       tx.description === "forgo-attack" ? "attack.forgone" : null;
-    if (ranged) check(tx.kind === "action" && tx.events.length === 1 && tx.events[0].type === ranged);
+    if (attackEvent) check(tx.kind === "action" && tx.events.length === 1 && tx.events[0].type === attackEvent);
     if (tx.description === "declare-attack" || tx.description === "cancel-attack") {
       check(tx.kind === "action" && tx.events.length === 1 && tx.events[0].type === "attack.declaration" &&
         tx.events[0].payload.state === (tx.description === "declare-attack" ? "locked" : "cancelled"));
@@ -210,11 +227,13 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
       }
       check(context.turnId === turn && context.roundNumber === round && context.activeCombatantId === active &&
         context.elapsedSeconds === completed * RED_ROUND_DURATION_SECONDS);
-      if (event.type === "ranged.shot" || event.type === "ranged.damage" || event.type === "attack.forgone") {
-        check(event.type === ranged && turn && phase === "active" && actorId === active &&
+      if (event.type === "ranged.shot" || event.type === "melee.strike" ||
+        event.type === "ranged.damage" || event.type === "melee.damage" ||
+        event.type === "cover.damage" || event.type === "attack.forgone") {
+        check(event.type === attackEvent && turn && phase === "active" && actorId === active &&
           event.origin === (event.type === "attack.forgone" ? "player" : "rule-engine"));
       }
-      if (ranged || event.type === "attack.declaration" || event.type === "weapon.handled") {
+      if (attackEvent || event.type === "attack.declaration" || event.type === "weapon.handled") {
         const slot = initiative.entries.findIndex(e => e.combatantId === active) + 1;
         check(transactions[txIndex - 1]?.description !== "declare" &&
           ![...holds.values()].some(h => h.status === "triggered" ||
@@ -251,7 +270,7 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
             same(record, { ...previous.payload, state: "cancelled" });
           } else {
             check(tx.description === "declare-attack" && record.declarationId === tx.id &&
-              ["cancel-attack", "fire"].includes(transactions[txIndex + 1]?.description));
+              ["cancel-attack", "fire", "strike", "fire-cover"].includes(transactions[txIndex + 1]?.description));
             const aim = validateAttack(view, actorId, record.choice);
             checkCapacity(action, aim.rof);
             same(event.ruleReferences, core(attackPages(aim.melee)));
@@ -260,11 +279,12 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           }
           break;
         }
+        case "melee.strike":
         case "ranged.shot": {
           const previous = events.at(-1);
           check(actorId && previous?.type === "attack.declaration" && previous.payload.state === "locked" &&
             previous.actorId === actorId && !pending);
-          same(event.ruleReferences, core(shotPages));
+
           const { initial, ...shot } = event.payload;
           const actor = roster.get(actorId)!;
           check(!!initial === !equipment.has(actorId));
@@ -273,6 +293,9 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
             same(initial, weaponState(actor));
           }
           const plan = prepareShot(view, actorId, previous.payload, action);
+          check(plan.operation === tx.description);
+          same(event.ruleReferences, core(plan.operation === "strike" ? meleePages :
+            plan.operation === "fire-cover" ? coverPages : shotPages));
           const { attack, evasion } = shot;
           check(!!evasion === !!plan.evade);
           same(shot, plan.result(plan.attack(attack.mode, recorded(attack)),
@@ -282,9 +305,18 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           pending = pendingDamage(shot);
           break;
         }
+        case "cover.damage": {
+          check(pending?.type === "damage" && pending.sectionId);
+          same(event.ruleReferences, core([182]));
+          validateMode(encounter, event.payload.mode);
+          same(event.payload, damageSection(view.encounter, pending, event.payload.mode, event.payload.dice));
+          pending = undefined;
+          break;
+        }
+        case "melee.damage":
         case "ranged.damage": {
           check(pending?.type === "damage");
-          same(event.ruleReferences, core(damagePages));
+          same(event.ruleReferences, core(pending.melee ? meleeDamagePages : damagePages));
           const target = roster.get(pending.targetId)!;
           const { mode, dice } = event.payload;
           validateMode(encounter, mode);
@@ -382,6 +414,7 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
       events.push(event);
     }
   }
+  same(view.encounter.battlefield, encounter.battlefield);
   same(pending, encounter.combat.rangedPending);
   check(phase === encounter.status && (currentTurn?.id ?? null) === turn && clock.roundNumber === round &&
     clock.completedRounds === completed && clock.totalTurnsCompleted === turns);

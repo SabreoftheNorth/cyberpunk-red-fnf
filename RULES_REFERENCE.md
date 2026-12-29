@@ -188,3 +188,14 @@ Verified against the local Core Rulebook by **printed page**. The nine decisions
 - **Boundaries.** No melee or section resolution, Held Attacks, aimed shots, alternate modes or automatic target selection. These scope limits and recovery gates are application safeguards across enforcement modes.
 
 See [owner checks](docs/phase-3-batch-d-acceptance.md) and `tests/integration/domain/ranged.test.ts`.
+
+## Phase 3 Batch E · Melee weapons and destructible cover
+
+Verified against the locally supplied Core Rulebook by printed page.
+
+- **Official · pp. 175–176.** Resolve DEX + Melee Weapon + d10 against DEX + Evasion + d10. Defense wins ties and requires no REF threshold. Reach is 2 m/yd. Respect design handedness and the BODY 8+ one-hand exception. Light, Medium, Heavy and Very Heavy deal 1, 2, 3 and 4d6. Only Very Heavy has ROF 1. The p. 175 example resolves odd SP explicitly. Use half the highest worn body SP rounded up, so actual SP 11 stops 6. Apply penetration to HP and ablate the actual worn layers using pp. 184–186.
+- **Official · pp. 130, 169, 172–173, 182–183.** ROF 2 can split between eligible sources. A firearm can attack a specific 2 m/yd cover section against range DV. Subtract damage directly from that section. At zero it stops protecting targets and all excess is lost. A later attack requires its own declaration. Cover has no defender Check, character armor or Critical Injury roll.
+- **Previously approved decisions.** Preserve pre-roll LUCK on each eligible side, reactive Evasion outside the defender's Action, p. 342 quality effects, Chebyshev reach including diagonals, conservative direct lines and the far-square edge endpoint. Continue to gate stationary melee cover attacks. Weapon strikes expend capacity without ammunition. The p. 187 body injury and p. 186 mortality triggers suspend play after ordinary damage under the Batch D ruling.
+- **Application conventions.** Require an explicit damage step for each hit. Preserve the section at zero HP for identity, history and map rendering. Its existing geometry stops blocking movement, sight and attacks. No shields, vehicle extrapolation, unarmed attacks, special modes, Held Attacks or injury processing.
+
+See [owner checks](docs/phase-3-batch-e-acceptance.md).

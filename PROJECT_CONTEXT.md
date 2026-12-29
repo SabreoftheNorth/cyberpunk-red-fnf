@@ -49,11 +49,15 @@ Batch B was committed locally as `0c3b496`. The live Declare attack dialog and a
 
 The full check passed 1,938 tests across 67 files. See [rules and decisions](RULES_REFERENCE.md#phase-3-batch-c--direct-attack-declarations) and [manual acceptance](docs/phase-3-batch-c-acceptance.md). The owner confirmed all 12 checks and authorized the Batch C commit and Batch D only.
 
-### Phase 3 · Batch D implemented, owner acceptance pending
+### Phase 3 · Batch D accepted
 
 Batch C is committed locally as `3136943`. Batch D enables basic firearm single shots against combatants, with range DV or eligible reactive Evasion, independent LUCK, weapon quality, critical dice, ammunition, movement between ROF 2 attacks, HP and body armor. A Poor natural 1 pays and compares normally, then prevents reuse until cleared. A hit persists a mandatory damage step. Double sixes or HP below 1 suspend play after ordinary damage until Batch F. The owner may abandon the suspended encounter.
 
-The full check passed 1,979 tests across 68 files. Two isolated 1920 × 1080 browser scenarios verified seven IndexedDB reloads. See [owner checklist](docs/phase-3-batch-d-acceptance.md), [mechanics and decisions](RULES_REFERENCE.md#phase-3-batch-d--single-shots-against-combatants) and [recovery](docs/encounter-recovery.md). Batch D is uncommitted. Melee and cover remain declaration only. Do not commit or begin Batch E without explicit authorization.
+The full check passed 1,979 tests across 68 files. Two isolated 1920 × 1080 browser scenarios verified seven IndexedDB reloads. See [owner checklist](docs/phase-3-batch-d-acceptance.md), [mechanics and decisions](RULES_REFERENCE.md#phase-3-batch-d--single-shots-against-combatants) and [recovery](docs/encounter-recovery.md). Batch D passed 12/12 owner checks and was committed manually at `a80ce6f`. The owner authorized Batch E only.
+
+### Phase 3 · Batch E accepted
+
+Melee weapon strikes and ranged attacks against destructible sections now resolve through the shared Attack Action. The current implementation supports mixed ROF 2, half body SP rounded up for strikes, actual layer ablation, section HP, discarded excess and changing obstruction during recovery. Stationary melee cover, injury processing and Held Attacks remain deferred. Full verification passed 1,996 tests in 69 files. See the [12 owner checks](docs/phase-3-batch-e-acceptance.md). The owner confirmed 12/12 checks and authorized the Batch E commit and Batch F only.
 
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.

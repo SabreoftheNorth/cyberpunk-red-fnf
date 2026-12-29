@@ -28,6 +28,8 @@ export interface RangedShot {
   rof: 1 | 2;
   number: number;
   damageDice: number;
+  melee?: true;
+  sectionId?: string;
 }
 
 export interface BodyDamage {
@@ -45,5 +47,17 @@ export interface BodyDamage {
 }
 
 export type RangedPending =
-  | { type: "damage"; declarationId: string; targetId: string; count: number }
+  | { type: "damage"; declarationId: string; targetId: string; count: number; melee?: true; sectionId?: string }
   | { type: "consequences"; declarationId: string; targetId: string; critical: boolean; mortal: boolean };
+
+export interface SectionDamage {
+  declarationId: string;
+  targetId: string;
+  sectionId: string;
+  mode: BodyDamage["mode"];
+  dice: number[];
+  total: number;
+  hpBefore: number;
+  hpAfter: number;
+  excess: number;
+}

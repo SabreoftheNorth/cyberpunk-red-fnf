@@ -81,9 +81,11 @@ export const commandSchema = z.discriminatedUnion("type", [
     rulings: z.array(z.strictObject({ taskId: id, decision: z.enum(["retain", "cancel"]) })).optional(),
   }),
   z.strictObject({ type: z.literal("move"), ...turn, destination: GridPositionSchema, budget: z.enum(["standard", "run"]) }),
+  z.strictObject({ type: z.literal("strike"), ...turn, declarationId: id, attack: shotDiceSchema, evasion: shotDiceSchema }),
+  z.strictObject({ type: z.literal("fire-cover"), ...turn, declarationId: id, attack: shotDiceSchema }),
   z.strictObject({ type: z.literal("fire"), ...turn, declarationId: id, attack: shotDiceSchema, evasion: shotDiceSchema.optional() }),
   z.strictObject({ type: z.literal("damage"), ...turn, declarationId: id, dice: z.discriminatedUnion("mode", [
-    z.strictObject({ mode: z.literal("manual"), values: z.array(z.int().min(1).max(6)).min(2).max(5) }),
+    z.strictObject({ mode: z.literal("manual"), values: z.array(z.int().min(1).max(6)).min(1).max(5) }),
     z.strictObject({ mode: z.literal("automatic") }),
   ]) }),
   z.strictObject({ type: z.literal("forgo-attack"), ...turn }),
@@ -109,7 +111,7 @@ export const commandSchema = z.discriminatedUnion("type", [
 ]);
 
 export type CombatCommand = z.infer<typeof commandSchema>;
-export type RangedCommand = Extract<CombatCommand, { type: "fire" | "damage" | "forgo-attack" }>;
+export type RangedCommand = Extract<CombatCommand, { type: "strike" | "fire-cover" | "fire" | "damage" | "forgo-attack" }>;
 export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, RangedCommand | { type: "end-turn" | "declare-attack" | "cancel-attack" }>;
 export type SkillUse = z.infer<typeof useSkill>;
 export type ActionPlan = z.infer<typeof heldAction>;

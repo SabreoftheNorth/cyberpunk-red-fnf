@@ -62,7 +62,7 @@ export function SheetGear({actor, change, sheet}: SheetProps) {
     })}
 
     <h3>Weapons · preparation only</h3>
-    <p>Standard prices shown below. Quality affects price and attack checks. Combat supports single shots against body targets.</p>
+    <p>Standard prices shown below. Quality affects price and attack checks. Combat supports melee strikes and single shots.</p>
     <div className="flex flex-wrap gap-2">
       {CORE_FIREARMS.map((def) => <Button key={def.id} size="sm" onClick={() => change((a) => {
         a.inventory.weapons.push(createWeaponInstance(def));
