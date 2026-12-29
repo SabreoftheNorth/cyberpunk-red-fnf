@@ -128,3 +128,45 @@ Local storage depends on browser profile, origin, quota and retention. Wait for 
 ## 2026-12-29 — Phase 2 Batch D accepted
 
 The owner confirmed 23/23 manual checks passed with no outstanding defects. Reviewed the 39 Batch D files against `a5f1788`. The pre-commit rerun passed all 1,856 tests across 63 files. Updated the checklist, context and roadmap. The owner authorized the local Batch D commit and Batch E verification only.
+
+<a id="phase-2-batch-e"></a>
+## 2026-12-29 — Batch E integrated verification
+
+Reviewed the 39 accepted Batch D files and reran 1,856/1,856 tests across 63 files before committing locally at `fdb5231`. Verified a clean tree immediately afterward. The owner subsequently passed all 13 [final checks](docs/phase-2-final-acceptance.md).
+
+### Findings and changes
+
+- Reproduced an integrity defect using a restarted injected ID generator. After recovery, the active history validator only sees the new suffix. A command could publish a reused archived transaction ID, causing the next recovery validation to reject the journal. This was a synthetic collision test. No random UUID collision was observed during normal play.
+- Updated `src/domain/combat/commands.ts` to reserve prior transaction, snapshot and event IDs from both history segments and reject blank or reused IDs during command construction. The failed command leaves the published state unchanged. Existing command ordering, dice rules and owner decisions are preserved.
+- Added five cases in `tests/integration/phase-two.test.ts`. Two cover integrated preparation, sheet and deployment history, template v1 and encounter serialization, geometry, deterministic combat and restoration. Three inject archived transaction, event and snapshot ID collisions. An initial test assumed the template envelope used `schemaVersion`. Inspection confirmed the existing field is `formatVersion`. Corrected the assertion without changing either codec.
+- Updated project context, roadmap, rules reference, development log and final acceptance guide. No dependency, tag, PostScript, warning configuration or later-phase changes.
+
+### Integrated evidence
+
+| Area | Observed result |
+|---|---|
+| Domain and commands | Reviewed pure domain imports and command validation. No React, Zustand, Konva, Dexie or browser storage dependency found in domain logic. Stale and duplicate resolutions left store identity intact. Earlier drafts, turns and LUCK balances remained unchanged. |
+| Preparation and compatibility | Edited factions and advanced/quick sheets, deployed actors, undid and redid deployment. Verified HP 40, worn Medium Armorjack, effective REF 6 and MOVE 5, directed factions, preserved encounter JSON before combat and after conclusion. Template v1 produced a fresh map with empty roster and factions. |
+| Dice and resources | Injected 10 and 1 for initiative and 10, 2 and 4 for opposed dice. Observed initiative 16 and 7, one square spent, opposed totals 19 and 16, LUCK 5 to 4 and exactly one spent Action. A stale resolve consumed no dice. Recovery and conclusion used no additional rolls and retained contiguous event sequences. |
+| Rule review | Rechecked printed Core pp. 79–80, 96, 126–130, 146, 168–169, 184–186 and 412. No new mechanical discrepancy identified in the reviewed paths. Owner adjudication and application conventions remain documented separately in RULES_REFERENCE.md. |
+| Automated checks | Focused run passed 70/70 across seven files. Complete `npm run check` passed both TypeScript projects, Oxlint, 1,861/1,861 tests across 64 files and Vite build. Baseline 1,856 plus five new tests. Existing chunk warning remains at 1,055.85 kB minified JS, 318.93 kB gzip. |
+
+### Browser smoke testing
+
+Used loopback Vite, headless Brave at 1920 × 1080 and isolated disposable profiles. Seeded synthetic Warehouse preparation through the store, edited a roster name, exercised undo/redo and round-tripped template data through the file helpers. Used actual toolbar controls, dialogs and canvas clicks for measurements and combat. This does not exercise every form or the OS file picker.
+
+- Distance, movement path and sight left the revision unchanged. The open diagonal measured 2 m/yd on grid, 2.83 m/yd straight and cost one square. An intermediate automation repeat clicked an adjacent square during panel resizing. After allowing layout to settle the post-fix run passed the intended coordinates. No production layout change was made.
+- Compared encounter, revision, transactions and reports at ten reload points from preparation through partial initiative, round start, Run, triggered and paused holds, task progress, an unrolled held check, opposed resolution and conclusion. The unrolled draft returned to the preceding committed interruption.
+- Exercised Get Up, segmented movement, manual object rulings, quick and long Skill Actions, retention, expiry, results and log filters. Verified conflict handling in two tabs, transaction abort preserving the last save and rejection of a damaged row with in-memory play. The final run passed without uncaught browser exceptions.
+
+### Limitations and readiness
+
+Archive identity checking scans history per command. The active session retains per-command snapshots until reload. Recovery stores one current encounter plus its growing journal. Long-session latency, storage quota and additional browsers have not been benchmarked. The single-origin rolling save has no merge or migration UI. The existing bundle warning remains. Special movement and automated object effects remain outside the current scope.
+
+The command, resource, geometry, event and recovery boundaries are suitable for Phase 3 planning after owner acceptance. Future event variants must extend the strict recovery schema and consistency checks together with the log. Verify weapon rules against the local Core before any future implementation. No attack execution, damage, advanced systems or Phase 5 features were introduced.
+
+## 2026-12-29 — Phase 2 officially accepted
+
+The owner confirmed all 13 final integrated checks passed. Updated the acceptance record, project context and roadmap. The closure rerun of `npm run check` passed both TypeScript projects, Oxlint, 1,861/1,861 tests across 64 files and the production build. The existing Vite chunk-size warning remains.
+
+The annotated tag `phase-2-complete` marks the accepted commit on `phase-2-combat-execution`. The local branch `phase-3-weapon-resolution` starts at that checkpoint. No Phase 3 planning or implementation is authorized.

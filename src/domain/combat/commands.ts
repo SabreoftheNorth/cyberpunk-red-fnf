@@ -5,7 +5,7 @@ import type { DiceEngine } from "../dice";
 import { createEncounterHistory, createEncounterSnapshot, type FactoryContext } from "../factories";
 import { RED_ROUND_DURATION_SECONDS, type CombatEvent, type Encounter, type EncounterTransactionKind } from "../models";
 import { EncounterSchema, validateEncounter, validateHistory, type CatalogIndex, type ValidationCatalog } from "../validation";
-import { commandSchema, core, requireValid, type CombatCommand, type CombatSession, type CommandContext } from "./contracts";
+import { commandSchema, committedTransactions, core, requireValid, type CombatCommand, type CombatSession, type CommandContext } from "./contracts";
 import { lifecycle } from "./lifecycle";
 
 export interface CombatServices {
@@ -51,7 +51,27 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   const encounter = structuredClone(state.encounter);
   const { context, engine, index } = services;
   const createdAt = context.now();
-  const factory = { generateId: () => context.generateId(), now: () => createdAt };
+  // The recovery journal shares one namespace for snapshot, transaction and
+  // event IDs. validateHistory only sees the suffix since the last restore.
+  const used = new Set<string>();
+  if (state.session) {
+    used.add(state.session.history.initialSnapshotId);
+    for (const tx of committedTransactions(state.session)) {
+      used.add(tx.beforeSnapshotId);
+      used.add(tx.afterSnapshotId);
+      used.add(tx.id);
+      for (const event of tx.events) used.add(event.id);
+    }
+  }
+  const factory = {
+    generateId() {
+      const id = context.generateId();
+      requireValid(id.trim() && !used.has(id), "Invalid or duplicate combat ID.");
+      used.add(id);
+      return id;
+    },
+    now: () => createdAt,
+  };
   let session = state.session;
   if (!session) {
     const initial = createEncounterSnapshot(state.encounter, state.revision, factory);

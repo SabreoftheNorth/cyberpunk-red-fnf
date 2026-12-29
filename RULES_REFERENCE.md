@@ -114,3 +114,16 @@ The live log and recovery preserve the accepted mechanics. Reviewed against the 
 **Application conventions** include event identities, transaction sequencing, recording owner decisions, filtering, save timing, validation, conflict handling and resuming at the last successful revision. Retain or cancel a missed installment explicitly. The owner marks a movement event at a committed stopping square. Reload preserves a triggered hold without resolving it. Unrolled declarations are excluded from recovery. Restoring a report spends nothing and rolls nothing.
 
 See [recovery architecture](docs/encounter-recovery.md), [owner verification](docs/phase-2-batch-d-acceptance.md), `tests/integration/persistence/` and `tests/integration/ui/session-log.test.ts`.
+
+## Phase 2 Batch E · Integration review, 2026-12-29
+
+Reviewed the implemented interactions against the local Core Rulebook. No new rule or interpretation was required. The earlier batch sections retain the detailed distinctions and limitations.
+
+| Printed pages | Integrated review |
+|---|---|
+| 79–80, 96, 184–186, 412 | Sheet-derived HP, Humanity, non-stacking SP, one worst armor penalty, wound threshold and already-combined NPC Bases. Effective REF and MOVE feed initiative and movement. |
+| 126–130, 146, 168–169 | Initiative, Solo Reaction, rounds, movement and Action costs, held triggers, long tasks, opposed checks, critical dice, LUCK and retry rulings. |
+
+The owner-selected initiative die policy, tied-subgroup order, qualifying Run segment, retained standard allowance, explicit missed-task rulings and manual movement triggers remain in force. The owner adjudicates eligibility and narrative effects of object use. Terrain routing, measurement previews, transaction identity, persistence and refusal of stale commands are application conventions. The duplicate-ID guard is an integrity check in every rule mode. It has no tabletop cost or override.
+
+See `tests/integration/phase-two.test.ts` and [integrated owner checks](docs/phase-2-final-acceptance.md).
