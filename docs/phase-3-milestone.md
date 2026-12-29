@@ -1,8 +1,8 @@
-# Phase 3 · Basic playable combat v0.1
+# Phase 3 · v0.1 Basic Playable Release
 
-30 December 2026 · Batch H verification report · **Owner acceptance pending**
+30 December 2026 · Batch H verification report · **Phase 3 accepted · v0.1.0**
 
-The accepted checkpoint is `b99bba508b48ca18a79a778d51d62f205b2f05bd` on `phase-3-weapon-resolution`. The owner committed Batch G and confirmed all 12 checks. Batch H is local and uncommitted. The [final acceptance procedure](phase-3-final-acceptance.md) contains 14 checks. No release or Phase 3 completion has been declared.
+The Batch G checkpoint was `b99bba508b48ca18a79a778d51d62f205b2f05bd` on `phase-3-weapon-resolution`. The owner committed Batch G and confirmed all 12 checks. Batch H implementation and tests are in `d968b5e`. The owner passed [all 14 final checks](phase-3-final-acceptance.md). Local tags `phase-3-complete` and `v0.1.0` identify the same accepted release commit.
 
 ## Milestone evidence
 
@@ -16,7 +16,7 @@ The accepted checkpoint is `b99bba508b48ca18a79a778d51d62f205b2f05bd` on `phase-
 | E | Melee, mixed attacks and destructible sections | 1,996 | 12/12 |
 | F | Body injuries, wound penalties, mortality and basic stabilization | 2,027 | 13/13 |
 | G | Held Attacks, interruption order and turn resumption | 2,042 | 12/12 |
-| H | Integrated verification and recovery corrections | 2,052 | 0/14 pending |
+| H | Integrated verification and recovery corrections | 2,052 | 14/14 |
 
 The complete check passed both TypeScript projects, Oxlint, 2,052 tests across 72 files and the production build. This preserves all 2,042 accepted cases and adds 10 in `tests/integration/domain/phase-three.test.ts`. The existing Vite chunk-size warning remains. There were no dependency, tag, build policy or file format version changes.
 
@@ -47,7 +47,9 @@ Manual control, pure TypeScript domain transitions, revision checks, injected di
 
 ## Readiness and boundaries
 
-**Recommendation: proceed to owner acceptance for local solo v0.1 play.** No unresolved release-blocking implementation defect was reproduced after the fixes. Approval, a commit and any release tag remain separate owner decisions.
+**Approved for local solo play.** No unresolved release-blocking defect was identified during integrated verification or reported at final owner acceptance. The release check passed 2,052 tests across 72 files.
+
+The [approved interpretations](../RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references) remain in force. Attack distance uses two m/yd per Chebyshev square. Reactive Evasion excludes all-Action wound penalties. Compatible reloads retain unused rounds. Held Attacks reserve a target and ready weapons, permit legal split ROF without movement and preserve the interrupted turn. Injury triggers use pre-hit mortality, with no recursive bonus damage. A newly mortal actor saves at the next turn start. Stabilization requires self or clear adjacent access. Incapacitated slots remain under owner control.
 
 - **Operational limitations.** One rolling local recovery slot. Wait for Saved before closing. Failure to persist leaves the last successful revision. Unrolled declarations, incomplete edits and transient UI state are excluded. Recovery consistency checks do not guarantee protection from deliberate coordinated alterations. Validation rebuilds historical routes and checks, so long journals and large maps may become slower. No large-campaign performance certification or cross-browser matrix was performed.
 - **Owner adjudication and rules boundaries.** Mark events at committed boundaries and choose simultaneous hold order. Resolve one interruption at a time. Melee against stationary cover or defenders unable to dodge remains gated. No fallback exists for an exhausted body injury table. Pre-existing injury deployment and ground pickup remain unavailable. The development preview is read-only.

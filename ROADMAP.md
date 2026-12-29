@@ -1,6 +1,6 @@
 # Development roadmap
 
-Status as of 2026-12-29. Phases 0 and 1 accepted. Phase 2 Batch A accepted. Batch B accepted. Batch C accepted. Batch D accepted. Phase 2 officially accepted after 13/13 final owner checks. One phase per day is an aspiration, not a deadline. Scope below is the established direction; detailed ordering for future phases is provisional and requires owner agreement. Do not implement later phases automatically.
+Status as of 2026-12-30. Phase 3 accepted and v0.1 Basic Playable Release finalized locally. Phases 0 and 1 accepted. Phase 2 Batch A accepted. Batch B accepted. Batch C accepted. Batch D accepted. Phase 2 officially accepted after 13/13 final owner checks. One phase per day is an aspiration, not a deadline. Scope below is the established direction; detailed ordering for future phases is provisional and requires owner agreement. Do not implement later phases automatically.
 
 ## Phase 0 — Domain foundation (complete)
 Typed models, factories, identity, validation, content structure, serialization, fixtures, combat state/history primitives, tests. Inspect existing rule helpers before writing duplicates.
@@ -30,7 +30,7 @@ The owner approved five consolidated batches. Batch A passed 1,791 automated and
 - 2.9 Basic encounter autosave: local IndexedDB, schema version, validated restore, error handling, no silent overwrite. Scope to basic recovery; reusable library/checkpoints later.
 - 2.10 Acceptance: prepare encounter, initiative, several rounds of movement/actions, hold/run, log, restore, regression tests and owner manual checks. Attacks remain disabled until implemented. Stop at phase boundary.
 
-## Phase 3 — Weapon combat (basic playable v0.1 target)
+## Phase 3 — Weapon combat (v0.1.0 accepted)
 The owner approved eight batches and [nine decisions](RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references). Each batch requires its own tests, owner acceptance and explicit authorization to continue. Preserve manual control, revision checks, immutable commands, deterministic dice, strict recovery and transaction order throughout.
 
 - **A · Catalog and preparation** — Committed locally at `648ef0e`, [12/12 owner checks passed](docs/phase-3-batch-a-acceptance.md). Eight single-shot firearms, five basic round types, four melee classes with explicit designs, quality and reference prices, range tables and grip validation. Attack execution stays disabled.
@@ -40,7 +40,7 @@ The owner approved eight batches and [nine decisions](RULES_REFERENCE.md#phase-3
 - **E · Melee and destructible cover** — Committed locally at `aa5fc59`, 1,996 tests passed. [12/12 owner checks passed](docs/phase-3-batch-e-acceptance.md). Melee defense and armor, mixed ROF, ranged section damage and recovery across destruction. Stationary melee cover attacks await a ruling.
 - **F · Essential consequences** — Committed locally at `f09568a`, 2,027 tests passed. [13/13 owner checks passed](docs/phase-3-batch-f-acceptance.md). Body injuries, wound effects, overlapping triggers, Death Saves, basic stabilization, timed unconsciousness and recovery. Owner authorized the local commit and Batch G only.
 - **G · Held Attacks** — Committed as `b99bba5`, 2,042 tests passed. [12/12 owner checks passed](docs/phase-3-batch-g-acceptance.md). Reserved targets, weapon instances and triggers, separate ROF, explicit resume or forfeit, interruption effects and durable recovery.
-- **H · Integrated verification** — Uncommitted. The [milestone report](docs/phase-3-milestone.md) records 2,052 passing tests and 17 browser reloads. [14 final owner checks](docs/phase-3-final-acceptance.md) remain pending. Phase 3 acceptance and release actions require explicit approval.
+- **H · Integrated verification** — Accepted. Batch H implementation is in `d968b5e`. The [milestone report](docs/phase-3-milestone.md) records 2,052 passing tests and 17 browser reloads. [14/14 final owner checks](docs/phase-3-final-acceptance.md) passed. Local tags `phase-3-complete` and `v0.1.0` mark the release.
 
 ## Phase 4 — Advanced Friday Night Firefight
 Aimed shots, Autofire, Suppressive Fire, explosives, grapple/choke/throw, martial arts, special actions, head injuries, advanced treatment and other advanced cases outside Phase 3. Archery, unarmed attacks and specialized ammunition or weapon modes remain deferred. Maintain official timing, damage and eligibility. No generic video-game buffs/debuffs substituted for rules.
