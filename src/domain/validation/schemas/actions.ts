@@ -102,6 +102,7 @@ export const CombatActionIntentSchema =
 
     target: ActionTargetSchema,
 
+    reservedWeapons: z.array(EntityIdSchema).min(1).max(2).optional(),
     attackMode: AttackModeSchema.optional(),
 
     equipmentInstanceId:

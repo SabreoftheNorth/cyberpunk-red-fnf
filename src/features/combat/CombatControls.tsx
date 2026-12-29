@@ -143,7 +143,10 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
           {!!reports.length && <Button onClick={() => open("reports")}>Results</Button>}
           {status === "active" && turn && <>
             {blocked ? <Button variant="primary" onClick={() => open("holds")}>Resolve Held Action</Button> :
-              actor && !conscious(actor) ? <Button variant="primary" onClick={() => open("end")}>End turn</Button> : <>
+              actor && !conscious(actor) ? <>
+                {!!holds.length && <Button onClick={() => open("holds")}>Held Actions · {holds.length}</Button>}
+                <Button variant="primary" onClick={() => open("end")}>End turn</Button>
+              </> : <>
               <Button variant="friendly" disabled={actor?.posture === "prone" || !(standard || run)}
                 onClick={() => movement.begin(standard ? "standard" : "run")}>Move</Button>
               <Button onClick={() => open("weapons")}>Weapons</Button>
@@ -173,7 +176,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
     {panel === "weapons" && <WeaponDialog {...props} />}
     {panel === "queue" && <InitiativeDialog {...props} />}
     {panel === "action" && <ActionsDialog {...props} check={check} />}
-    {panel === "holds" && <HoldsDialog key={revision} {...props} check={check} />}
+    {panel === "holds" && <HoldsDialog attack={() => open("attack")} key={revision} {...props} check={check} />}
     {panel === "check" && <CheckDialog {...props} useSkill={dialog?.useSkill} reports={reports} selectedId={selectedId ?? undefined} />}
     {panel === "dice" && pending && <RollDialog {...props} pending={pending} reports={reports} />}
     {panel === "reports" && <RollDialog {...props} reports={reports} />}

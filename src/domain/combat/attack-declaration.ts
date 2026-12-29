@@ -1,7 +1,7 @@
 import type { AttackDeclarationRecord, TurnActionState } from "../models";
 import { requireValid, type CombatCommand, type CombatSession, type CommandContext } from "./contracts";
 import { validateAttack } from "./targeting";
-import { current } from "./turn-actions";
+import { attackBudget, matchReservation } from "./held-attack";
 
 export function attackPages(melee: boolean) {
   return melee ? [130, 169, 175, 176, 182] : [130, 169, 170, 172, 173, 182];
@@ -10,7 +10,7 @@ export function attackPages(melee: boolean) {
 export function attackDeclaration(ctx: CommandContext, session: CombatSession,
   command: Extract<CombatCommand, { type: "declare-attack" | "cancel-attack" }>, transactionId: string): CombatSession {
   const { actorId, turnId } = command;
-  const turn = current(ctx.encounter, turnId, actorId);
+  const turn = attackBudget(ctx.encounter, turnId, actorId);
   requireValid(!session.pending, "Resolve or cancel the declared check first.");
   if (command.type === "cancel-attack") {
     const pending = session.pendingAttack;
@@ -19,6 +19,8 @@ export function attackDeclaration(ctx: CommandContext, session: CombatSession,
     ctx.emit("attack.declaration", { ...pending.record, state: "cancelled" }, [], actorId, "player");
     return { ...session, pendingAttack: undefined };
   }
+  const held = ctx.encounter.combat.pendingHeldAction;
+  if (held) matchReservation(held.action,command.choice);
   const assessment = validateAttack(ctx, actorId, command.choice);
   checkCapacity(turn.action, assessment.rof);
   const { weapon, targetName, distance, dv } = assessment;

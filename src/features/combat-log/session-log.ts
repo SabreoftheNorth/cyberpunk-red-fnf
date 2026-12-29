@@ -90,6 +90,8 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
       return { category: "attack", message: actor + (shot.hit ? "Hit" : "Miss") + " · " + shot.name + " → " +
         target + " · " + shot.attack.total + (shot.evasion ? " vs Evasion " : " vs DV ") + shot.dv +
         (shot.malfunction ? " · Malfunction" : ""), details: [
+          ...(event.context.activeCombatantId && event.context.activeCombatantId !== event.actorId ?
+            ["Held Attack during " + name(event.context.activeCombatantId) + "’s turn"] : []),
           ...shotDetails(shot.attack),
           ...(shot.evasion ? [name(shot.targetId) + " · Reactive Evasion", ...shotDetails(shot.evasion)] : []),
           ...(shot.sectionId ? ["Section · " + shot.sectionId] : []),
@@ -160,6 +162,9 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
       const { current, previous, hold } = event.payload;
       return { category: "action", message: "Held Action " + current + " · " + holdLabel(encounter, hold),
         details: [previous ? previous + " → " + current : "Action reserved · no second Action cost",
+          ...(hold.intendedAction.reservedWeapons ?? []).map(id => "Reserved weapon · " + id),
+          ...(hold.intendedAction.target.type === "object" && hold.intendedAction.target.sectionId ?
+            ["Section · " + hold.intendedAction.target.sectionId] : []),
           "Declaration turn · " + hold.declaredDuringTurnId, "Hold · " + hold.id] };
     }
     case "check.resolved": {

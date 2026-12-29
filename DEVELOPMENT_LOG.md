@@ -257,3 +257,14 @@ Implemented locally on `aa5fc59`. [13 manual checks](docs/phase-3-batch-f-accept
 ## Phase 3 Batch F accepted
 
 Owner accepted all 13 checks. Reverified 2,027 tests across 70 files on the scoped changes against aa5fc59. Local commit and Batch G only authorized.
+
+## 2026-12-29 — Phase 3 Batch G · Held Attacks and interrupted combat
+
+Batch F was committed locally as `f09568a48fbe0f5a79018fc79cb440b5b72c8477` after 2,027/2,027 tests. Batch G remains uncommitted. [12 manual checks](docs/phase-3-batch-g-acceptance.md) await the owner.
+
+- Checked printed Core pp. 127 and 168–170 on timing, triggers, expiration and ROF. Preserved the existing attack and medical rules. Recorded [three additional rulings](RULES_REFERENCE.md#phase-3-batch-g--held-attacks) on reservation legality, independent MOVE caps and next-turn mortality.
+- Added `domain/combat/held-attack.ts`. Extended Hold, command routing, declaration, attack payment, medical attribution, lifecycle, models, validation and the recovery projection. Connected action dialogs, attacks, medical steps, controls, labels and the live log. The holder uses a separate Action budget. Explicit resume closes a spent reservation. Unused capacity may be forfeited. Existing attack resolution handles each strike.
+- Integration exposed assumptions that the attacker always owns the current slot and both movement pools always have identical grants. Spinal Injury now uses the interrupted slot for timing while crediting the holder. Standard and Run each preserve spent movement under a reduced MOVE. Recovery verifies both independently.
+- Existing focused combat, medical and ranged checks passed 92/92. Added 15 deterministic cases in `tests/integration/domain/held-attack.test.ts`, passing 15/15. Complete `npm run check` passed both TypeScript projects, Oxlint, 2,042/2,042 tests across 71 files and the production build. Existing Vite chunk warning retained.
+- Isolated headless Brave at 1920 × 1080 used a synthetic warehouse encounter and initiative via the store. Rendered controls reserved both weapons, triggered at the next slot, struck with a Medium melee weapon, applied double sixes, arm loss and mortality, fired the held pistol and resumed. Seven IndexedDB reloads matched the full encounter, including paid damage, committed injury roll, split capacity and completed reservation. The interrupted Action remained available.
+- Event triggers are owner-marked between committed steps. No nested play during a held interruption. Recovery still depends on the last successful local write. No dependency, template version, build configuration or tag changes. No Batch H work.

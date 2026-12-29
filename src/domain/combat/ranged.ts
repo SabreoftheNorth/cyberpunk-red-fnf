@@ -12,7 +12,7 @@ import type { CatalogIndex } from "../validation";
 import { checkCapacity } from "./attack-declaration";
 import { participant, requireValid, validateMode, type CombatSession, type CommandContext, type RangedCommand } from "./contracts";
 import { validateAttack } from "./targeting";
-import { current } from "./turn-actions";
+import { attackBudget, matchReservation } from "./held-attack";
 import { weaponState } from "./weapons";
 
 export const shotPages = [130, 169, 170, 171, 172, 173, 186, 342];
@@ -174,7 +174,7 @@ function provider(ctx: CommandContext, input: Fire["attack"]) {
 export function rangedCommand(ctx: CommandContext, session: CombatSession, cmd: RangedCommand): CombatSession {
   const { encounter } = ctx;
   const { actorId, turnId } = cmd;
-  const turn = current(encounter, turnId, actorId);
+  const turn = attackBudget(ctx.encounter, turnId, actorId);
   requireValid(!session.pending, "Finish the pending Skill Check.");
   if (cmd.type === "forgo-attack") {
     turn.action = forfeit(turn.action);
@@ -201,6 +201,8 @@ export function rangedCommand(ctx: CommandContext, session: CombatSession, cmd: 
   const lock = session.pendingAttack;
   requireValid(lock && lock.record.declarationId === cmd.declarationId && lock.revision === ctx.revision,
     "Reopen the current declaration.");
+  const held = encounter.combat.pendingHeldAction;
+  if (held) matchReservation(held.action,lock.record.choice);
   const plan = prepareShot(ctx, actorId, lock.record, turn.action);
   requireValid(cmd.type === plan.operation, "Use the declared attack mode and target.");
   const evasion = "evasion" in cmd ? cmd.evasion : undefined;

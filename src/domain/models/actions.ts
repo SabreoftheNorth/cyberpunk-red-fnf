@@ -90,6 +90,8 @@ export interface CombatActionIntent {
 
   target: ActionTarget;
 
+  reservedWeapons?: EquipmentInstanceId[];
+
   attackMode?: AttackMode;
 
   equipmentInstanceId?: EquipmentInstanceId;

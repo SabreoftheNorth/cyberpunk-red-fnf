@@ -126,3 +126,9 @@ The locked declaration shows **Strike** for a melee weapon and **Fire at cover**
 After body damage use **Resolve consequences** to resume a closed prompt. **Confirm mortality** acknowledges a threshold crossing without an immediate save. **Roll injury** records two d6. A duplicate prompts a fresh roll. **Apply injury** confirms the effect and any required side. When two injuries are due, finish both before continuing. The next mortal turn starts with **Death Save**. Closing these prompts preserves the pending step. Wait for **Saved** before reloading.
 
 Use **Stabilize** on an available Action. Choose the patient, skill, relevant hand and any pre-roll LUCK. Check the DV and roll through the standard Skill Check controls. A failed attempt also spends the Action. Inspect the patient for HP, penalties, consciousness, stabilization and injuries. Filter the live log by Health or Injury for the recorded outcomes. Incapacitated turns require **End turn**.
+
+## Phase 3 Batch G · Hold an Attack
+
+Choose **Actions → Hold an Action → Attack**. Select the intended target, check one or more ready held weapons and set the event or later queue position. Confirm **Hold Action**. For an event, commit the movement segment or other relevant step and use **Held Actions → Mark event**. Queue positions prompt automatically. Choose the next hold if several are due.
+
+Use **Declare held attack**, select a reserved weapon and declare defense and LUCK. Resolve the normal strike or shot, damage and medical steps. Cancel an unrolled declaration to reconsider. **Forgo remaining attacks** releases unused capacity. **Resume turn** closes a fully spent attack. Inspect the Action log for the reservation, trigger, weapon IDs and disposition. Attack details identify the interrupted actor when different from the attacker.

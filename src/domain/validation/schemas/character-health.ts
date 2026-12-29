@@ -139,6 +139,7 @@ export const CriticalInjuryInstanceSchema =
     inflictedByCombatantId:
       EntityIdSchema.optional(),
 
+    interruptedActorId: EntityIdSchema.optional(),
     inflictedAtRound:
       NonnegativeIntegerSchema.optional(),
 

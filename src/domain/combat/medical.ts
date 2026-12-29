@@ -50,7 +50,7 @@ export function wakeDue(actor: CombatantInstance, elapsed: number) {
     (actor.health.stabilization.unconsciousUntilElapsedSeconds ?? Infinity) <= elapsed;
 }
 
-type Context = { actor: CombatantInstance; active: string; index: CatalogIndex; round: number; elapsed: number;
+type Context = { actor: CombatantInstance; active: string; shooter?: string; index: CatalogIndex; round: number; elapsed: number;
   time: string; transactionId: string; pending?: RangedPending };
 
 // Core pp. 186–188, 222–223. Shared by private drafts and the isolated
@@ -144,7 +144,8 @@ export function medicalTransition(ctx: Context, step: MedicalStep) {
         if (actor.loadout.activeWeaponId === weapon.id) actor.loadout.activeWeaponId = null;
       }
       actor.injuries.push({ id: transactionId, definitionId: injury.id, location: "body", side: step.side,
-        treatmentState: "untreated", inflictedByCombatantId: active, inflictedAtRound: round, inflictedAtElapsedSeconds: elapsed });
+        treatmentState: "untreated", inflictedByCombatantId: ctx.shooter ?? active,
+        interruptedActorId: ctx.shooter ? active : undefined, inflictedAtRound: round, inflictedAtElapsedSeconds: elapsed });
       save.basePenalty += injury.base ?? 0;
       health.hitPoints.current -= 5;
       health.stabilization.stabilized = false;
@@ -160,7 +161,8 @@ export function medicalTransition(ctx: Context, step: MedicalStep) {
 
 export function applyMedical(ctx: CommandContext, actor: CombatantInstance, step: MedicalStep) {
   const { combat } = ctx.encounter;
-  const result = medicalTransition({ actor, active: combat.currentTurn?.combatantId ?? actor.id, index: ctx.index,
+  const result = medicalTransition({ actor, active: combat.currentTurn?.combatantId ?? actor.id,
+    shooter: combat.pendingHeldAction?.attack ? combat.pendingHeldAction.action.actorId : undefined, index: ctx.index,
     round: combat.clock.roundNumber, elapsed: combat.clock.completedRounds * RED_ROUND_DURATION_SECONDS, time: ctx.now(),
     transactionId: ctx.transactionId, pending: combat.rangedPending }, step);
   combat.rangedPending = result.pending;
@@ -170,7 +172,7 @@ export function applyMedical(ctx: CommandContext, actor: CombatantInstance, step
 export function medicalCommand(ctx: CommandContext, cmd: MedicalCommand) {
   const { encounter } = ctx;
   const turn = encounter.combat.currentTurn;
-  requireValid(encounter.status === "active" && turn?.id === cmd.turnId && turn.combatantId === cmd.actorId,
+  requireValid(encounter.status === "active" && turn?.id === cmd.turnId && (encounter.combat.pendingHeldAction?.action.actorId ?? turn.combatantId) === cmd.actorId,
     "Use the active combatant and turn.");
   if (cmd.type === "death-save") {
     const actor = participant(encounter,cmd.actorId);

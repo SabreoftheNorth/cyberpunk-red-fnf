@@ -1,6 +1,6 @@
 import { applyMedical, openingAction, repeatedDamage, wakeDue } from "./medical";
 import { mortal } from "../rules/trauma";
-import { expireHolds, promptSlot } from "./holds";
+import { finishHold, triggered, expireHolds, promptSlot } from "./holds";
 import { interruptionRulings } from "./tasks";
 import { RED_ROUND_DURATION_SECONDS, type EncounterStatus, type EncounterTransactionKind } from "../models";
 import { resolveSheet } from "../rules";
@@ -103,6 +103,9 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
         encounter.conclusion = { outcome: command.outcome, summary: command.summary, concludedAt: ctx.now() };
       }
       delete combat.rangedPending;
+      if (combat.pendingHeldAction?.attack) {
+        finishHold(ctx, triggered(encounter,combat.pendingHeldAction.heldActionId), "forgone", false);
+      }
       expireHolds(ctx);
       for (const task of combat.ongoingTasks) {
         if (task.status !== "in-progress") continue;

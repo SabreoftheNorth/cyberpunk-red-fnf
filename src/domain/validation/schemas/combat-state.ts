@@ -26,7 +26,7 @@ import {
 
 import {
   CombatClockSchema,
-  CombatTurnStateSchema,
+  CombatTurnStateSchema, TurnActionStateSchema,
 } from "./turns";
 
 // Held action triggers.
@@ -87,6 +87,7 @@ export const HeldActionResolutionContextSchema =
   z.strictObject({
     heldActionId: EntityIdSchema,
 
+    attack: z.strictObject({ action: TurnActionStateSchema }).optional(),
     interruptedTurnId:
       EntityIdSchema.nullable(),
 

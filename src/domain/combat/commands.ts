@@ -1,3 +1,5 @@
+import { cappedGrant } from "./held-attack";
+import { resolveSheet } from "../rules";
 import { medicalCommand } from "./medical";
 import { conscious } from "../rules/trauma";
 import { guardRanged, rangedCommand } from "./ranged";
@@ -118,7 +120,7 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   if (turn?.stage === "start" && encounter.status === "active") {
     requireValid(command.type === "death-save" || command.type === "abandon", "Resolve the Death Save first.");
   } else guardInterruption(encounter, command);
-  if (turn && !conscious(encounter.combatants.find(a => a.id === turn.combatantId)!)) {
+  if (turn && !encounter.combat.pendingHeldAction?.attack && !conscious(encounter.combatants.find(a => a.id === turn.combatantId)!)) {
     requireValid(["death-save","abandon","complete","pause","resume","end-turn","trigger","forgo","execute-held",
       "resolve","cancel-check"].includes(command.type) ||
       (command.type === "declare" && command.check.useSkill?.source === "held"), "This combatant cannot act.");
@@ -143,6 +145,16 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   } else {
     requireValid(!session.pending, "Resolve or cancel the declared check first.");
     kind = "turnId" in command && command.type !== "end-turn" ? turnCommand(ctx, command) : lifecycle(ctx, command);
+  }
+  if (turn && encounter.combat.pendingHeldAction?.attack &&
+      (command.type === "damage" || command.type === "consequence")) {
+    const actor = encounter.combatants.find(a => a.id === turn.combatantId)!;
+    const move = resolveSheet(actor,index.armor).stats.MOVE.effectiveValue;
+    for (const pool of [turn.movement.standard,turn.movement.run]) {
+      if (!pool) continue;
+      pool.grantedSquares = cappedGrant(pool.grantedSquares,pool.spentSquares,move);
+      pool.closed = pool.started && pool.spentSquares === pool.grantedSquares;
+    }
   }
   encounter.metadata.updatedAt = createdAt;
   validate(encounter, services);

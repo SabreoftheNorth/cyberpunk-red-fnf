@@ -1,3 +1,4 @@
+import { attackActor } from "../../domain/combat/held-attack";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import { WORKSPACE_INDEX } from "../../content/catalog";
@@ -19,7 +20,7 @@ export function MedicalDialog(props: CommandProps & { session: CombatSession }) 
   const save = target.health.deathSave;
   const injury = gate?.rolled ? bodyTable[gate.rolled-2] : undefined;
   const rolling = !injury && (gate?.critical || gate?.extra);
-  const at = { turnId: turn.id, actorId: turn.combatantId };
+  const at = { turnId: turn.id, actorId: attackActor(encounter) };
   const last = committedTransactions(session).at(-1)?.events.at(-1);
   const title = death ? "Death Save" : injury ? "Apply injury" : rolling ? "Roll injury" : "Confirm mortality";
   const body = resolveSheet(target,WORKSPACE_INDEX.armor).stats.BODY.effectiveValue;

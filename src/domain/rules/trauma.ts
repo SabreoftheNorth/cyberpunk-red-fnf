@@ -42,13 +42,13 @@ export function moveLoss(actor: CombatantInstance) {
   return injuries(actor).reduce((n, i) => n + (i.move ?? 0), mortal(actor) ? 6 : 0);
 }
 
-// A body injury is inflicted on another actor's turn. Initiative slots are
+// Use the interrupted slot for Held Attacks. Initiative slots are
 // fixed, so the next turn is later this round or in the following round.
 export function spinalTurn(encounter: Encounter, actor: CombatantInstance, round: number) {
   const entries = encounter.combat.initiative.entries;
   const slot = (id?: string) => entries.findIndex(e => e.combatantId === id);
   return actor.injuries.some(i => i.definitionId === "spinal-injury" && i.treatmentState === "untreated" &&
-    round === (i.inflictedAtRound ?? 0) + Number(slot(actor.id) <= slot(i.inflictedByCombatantId)));
+    round === (i.inflictedAtRound ?? 0) + Number(slot(actor.id) <= slot(i.interruptedActorId ?? i.inflictedByCombatantId)));
 }
 
 export function traumaModifiers(actor: CombatantInstance, hands: string[] = []): CheckModifier[] {

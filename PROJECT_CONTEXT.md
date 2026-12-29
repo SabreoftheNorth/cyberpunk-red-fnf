@@ -65,6 +65,10 @@ Batch E is committed locally at `aa5fc59`. Batch F allows existing consequence g
 
 The complete check passed 2,027 tests across 70 files. A 1920 × 1080 Brave smoke run compared encounter state across six actual reloads. Owner passed 13/13 checks and authorized the local commit and Batch G only. Deployment of pre-existing injuries, melee against a defender unable to dodge, advanced treatment and head injuries remain outside this implementation.
 
+### Phase 3 · Batch G implemented locally, awaiting owner acceptance
+
+Batch F is committed locally at `f09568a`. Hold an Attack against one combatant or exact cover section with selected ready weapons and a specified event or later queue slot. The holder spends a separate attack budget while the interrupted turn remains active. The owner resolves or forfeits remaining attacks and resumes the turn. See [rules and decisions](RULES_REFERENCE.md#phase-3-batch-g--held-attacks), [recovery](docs/encounter-recovery.md) and [12 owner checks](docs/phase-3-batch-g-acceptance.md). The complete check passed 2,042 tests in 71 files. A 1920 × 1080 Brave run passed seven real reloads. Stop before committing Batch G or beginning Batch H.
+
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
 

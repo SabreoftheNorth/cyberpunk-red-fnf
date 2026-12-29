@@ -24,8 +24,15 @@ const skill = z.strictObject({
   kind: z.literal("use-skill"), notes: text, target, skillId: id, specialization: text.optional(),
 });
 const longAction = z.discriminatedUnion("kind", [object, skill]);
+export const reservedAttack = z.strictObject({
+  kind: z.literal("attack"), reservedWeapons: z.array(id).min(1).max(2),
+  target: z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("combatant"), combatantId: id }),
+    z.strictObject({ type: z.literal("object"), objectId: id, sectionId: id }),
+  ]),
+});
 const heldAction = z.discriminatedUnion("kind", [
-  object, skill, z.strictObject({ kind: z.literal("get-up"), target: z.strictObject({ type: z.literal("self") }) }),
+  object, skill, reservedAttack, z.strictObject({ kind: z.literal("get-up"), target: z.strictObject({ type: z.literal("self") }) }),
 ]);
 const useSkill = z.discriminatedUnion("source", [
   z.strictObject({ source: z.literal("stabilize"), turnId: id, targetId: id }),
@@ -49,10 +56,7 @@ export const declaration = z.strictObject({
   improvedOdds: text.optional(), overrideReason: text.optional(),
 });
 
-export const attackTargetSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("combatant"), combatantId: id }),
-  z.strictObject({ type: z.literal("object"), objectId: id, sectionId: id }),
-]);
+export const attackTargetSchema = reservedAttack.shape.target;
 export const attackChoiceSchema = z.strictObject({
   weaponId: id, profileId: id, target: attackTargetSchema,
   luck: z.int().nonnegative(),

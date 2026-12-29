@@ -12,7 +12,12 @@ import { actionResult, available, basicAction, current, makeIntent } from "./tur
 
 export function guardInterruption(encounter: Encounter, command: CombatCommand) {
   if (command.type === "pause" || command.type === "resume") return;
-  if (encounter.combat.pendingHeldAction) {
+  if (encounter.combat.pendingHeldAction?.attack) {
+    requireValid(["declare-attack","cancel-attack","fire","strike","fire-cover","damage","consequence",
+      "execute-held","forgo"].includes(command.type) ||
+      (command.type === "abandon" && encounter.combat.rangedPending?.type === "consequences"),
+      "Resolve or forgo the Held Attack first.");
+  } else if (encounter.combat.pendingHeldAction) {
     requireValid(command.type === "forgo" || command.type === "execute-held" ||
       command.type === "resolve" || command.type === "cancel-check" ||
       (command.type === "declare" && command.check.useSkill?.source === "held"),
