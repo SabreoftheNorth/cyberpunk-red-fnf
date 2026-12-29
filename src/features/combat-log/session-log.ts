@@ -46,6 +46,18 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
           " · effective REF " + roll.reflex + " + d10 " + roll.dieResult +
           roll.modifiers.map(m => " + " + m.source + " (" + m.value + ")").join("") + " = " + roll.total] : [] };
     }
+    case "attack.declaration": {
+      const { state, weapon, targetName, choice, distance, dv, declarationId } = event.payload;
+      const { defense, target } = choice;
+      return { category: "attack", message: actor + "Declaration " + state + " · " + weapon + " → " + targetName,
+        details: [
+          distance + " m/yd · " + (defense.type === "range" ? "Range DV " + dv : "Opposed Evasion"),
+          "Declared LUCK · attacker " + choice.luck + (defense.type === "evasion" ? " · defender " + defense.luck : ""),
+          "No roll or resource expenditure", "Weapon · " + choice.weaponId + " · " + choice.profileId,
+          ...(target.type === "object" ? ["Cover · " + target.objectId + " · section " + target.sectionId] : []),
+          "Declaration · " + declarationId,
+        ] };
+    }
     case "weapon.handled": {
       const { name: weapon, weaponId, handling, position, cost, transfer } = event.payload;
       const labels = { draw: "Drew", drop: "Dropped", stow: "Stowed", select: "Selected",
@@ -128,6 +140,10 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
 
 function targets(event: CombatEvent) {
   switch (event.type) {
+    case "attack.declaration": {
+      const target = event.payload.choice.target;
+      return target.type === "combatant" ? [target.combatantId] : [];
+    }
     case "initiative.order-established": return event.payload.combatantIds;
     case "check.resolved": {
       const { opposition } = event.payload.result;

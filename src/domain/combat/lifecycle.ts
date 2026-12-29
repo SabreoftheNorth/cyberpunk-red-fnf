@@ -5,7 +5,7 @@ import { resolveSheet } from "../rules";
 import { requireValid, participant, type CommandContext, type CombatCommand, type TurnCommand } from "./contracts";
 import { eligibility, prepareQueue, rollInitiative, isLive } from "./initiative";
 
-export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "declare" | "resolve" | "cancel-check" }>;
+export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "declare-attack" | "cancel-attack" | "declare" | "resolve" | "cancel-check" }>;
 
 function status(ctx: CommandContext, current: EncounterStatus) {
   const previous = ctx.encounter.status;

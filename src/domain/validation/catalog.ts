@@ -41,6 +41,7 @@ export interface ValidationCatalog {
 }
 
 export interface CatalogIndex {
+  rangeTables?: ValidationCatalog["rangeTables"];
   skills?: Map<string, SkillDefinition>;
   roles?: Map<string, RoleDefinition>;
   weapons: Map<string, WeaponDefinition>;
@@ -72,6 +73,7 @@ export function createCatalogIndex(
   catalog: ValidationCatalog,
 ): CatalogIndex {
   return {
+    rangeTables: catalog.rangeTables,
     skills: catalog.skills && indexDefinitions(catalog.skills),
     roles: catalog.roles && indexDefinitions(catalog.roles),
     weapons: indexDefinitions(catalog.weapons),

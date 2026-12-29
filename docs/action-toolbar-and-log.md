@@ -104,3 +104,9 @@ Browser interactions are verified manually.
 Open **Weapons** during the active turn, including after spending the Action. Pending checks, movement planning, pauses and Held Action interruptions keep their existing controls. Each accepted weapon operation closes the dialog. Reopen for a fresh revision and a new accessibility declaration. The dialog lists carried gear, legal grips, reload amounts and ground coordinates. Dropping requires confirmation because pickup is deferred.
 
 The Equipment filter displays committed `weapon.handled` events with free or paid status. Expand details for the exact instance, draw confirmation and grip, drop position, or transferred quantity and compatible reserve totals. The standard event audit contains the actor, round, turn, transaction, ordering and applicable Core references. Selection is labeled as an application control. No separate charge is generated from a log entry.
+
+## Phase 3 Batch C · Declare attack
+
+During an uninterrupted turn with an available Action, open **Declare attack**. The active selection can prefill the weapon. Choose a target explicitly. Weapons are identified by instance and grip. Cover choices identify the object and section coordinates. Invalid readiness, obstruction and reach are explained before locking. A defender eligible for ranged Evasion requires an explicit choice. Independent LUCK fields default to zero. The locked summary shows the range reference alongside the actual defense choice.
+
+**Close** leaves the lock in memory. **Pending attack** reopens it. **Cancel declaration** releases the turn without rolling or paying any cost. Filter the log by Attack to see the actor, target, defense, declared LUCK and declaration ID. The pair remains after successful autosave and reload. No resolution control exists in this batch.

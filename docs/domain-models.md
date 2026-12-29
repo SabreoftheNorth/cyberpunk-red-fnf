@@ -775,3 +775,11 @@ The strict `weapon` turn command names the actor, turn, weapon instance and one 
 `src/domain/combat/weapons.ts` shares grip options and reload previews with the dialog. The command checks the real inventory and recalculates on the draft. For an existing load L, compatible reserves R and capacity C, move min(C − L, R) rounds. Reject nonpositive transfers and unsafe totals. Preserve partially consumed stack IDs and the relative order of unrelated stacks. Clearing changes only the malfunction flag on the instance.
 
 The original owner's inventory is the identity registry for a dropped weapon. The optional `droppedAt` location identifies a ground item. Carried weapons exclude those records. Clear hand references and the matching active selection on drop. No separate copy, deployment token, blocking tile, template content or automatic pickup is created. Future weapon consumers must check this location and actual hand assignments.
+
+## Phase 3 Batch C · Targeting and pending declarations
+
+`src/domain/combat/targeting.ts` uses the existing catalog index, effective sheet, grip rules, grid distance and spatial tracing. The shared inclusive lookup in `src/domain/rules/attack-range.ts` accepts a catalog row. The typed Core tables remain in content. The dialog can request an assessment against the current encounter. It cannot supply a calculated distance, DV, obstruction verdict, roll, cost or damage amount to the command.
+
+`declare-attack` binds the active actor, turn, weapon instance, profile, explicit combatant or exact object section, declared LUCK and defense choice. Normal command validation checks revision, lifecycle, available Action, pending checks and Held Action interruptions. The command recomputes readiness and targeting from the private draft. Its transaction ID identifies the lock. `cancel-attack` requires the same actor, turn, lock identity and revision. No other combat command can intervene. Selection and hand assignments remain unchanged.
+
+The displayed Skill Base uses the existing sheet resolver, including recorded Quick NPC bases. It is an input for a future check. No roll total, situational modifiers, quality bonus, wound penalty, critical die, hit result or resource payment is calculated here. The encounter retains its existing available Action throughout the lock.

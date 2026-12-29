@@ -43,6 +43,12 @@ Batch A is committed locally at `648ef0e`. Open **Weapons** during an uninterrup
 
 The full check passed 1,907 tests across 66 files. Attacks, targeting and attack-triggered malfunctions remain disabled. Confirm malfunction shot accounting before that later implementation. The owner confirmed all 12 Batch B checks and authorized the local Batch B commit and Batch C only.
 
+### Phase 3 · Batch C accepted
+
+Batch B was committed locally as `0c3b496`. The live Declare attack dialog and authoritative commands support ordinary unrolled declarations against another deployed combatant or an intact ranged cover section. The owner confirmed clear sight and attack lines, edge targeting to the far adjoining square with tracing stopped at the edge, and an in-memory declaration lock. Close keeps the lock. Cancel releases it. Reload discards an outstanding declaration. No attacks resolve and no resources are charged.
+
+The full check passed 1,938 tests across 67 files. See [rules and decisions](RULES_REFERENCE.md#phase-3-batch-c--direct-attack-declarations) and [manual acceptance](docs/phase-3-batch-c-acceptance.md). The owner confirmed all 12 checks and authorized the Batch C commit and Batch D only. The ammunition timing of attack-triggered malfunctions is still open.
+
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
 

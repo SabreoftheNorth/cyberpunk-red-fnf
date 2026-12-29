@@ -1,3 +1,4 @@
+import { attackDeclaration } from "./attack-declaration";
 import { guardInterruption, turnCommand } from "./execution";
 import { validateDeploymentPosition } from "../validation/deployment";
 import { checkCommand } from "./checks";
@@ -106,7 +107,11 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   };
   guardInterruption(encounter, command);
   let kind: EncounterTransactionKind;
-  if (command.type === "declare" || command.type === "resolve" || command.type === "cancel-check") {
+  requireValid(!session.pendingAttack || command.type === "cancel-attack", "Cancel the pending attack declaration first.");
+  if (command.type === "declare-attack" || command.type === "cancel-attack") {
+    kind = "action";
+    session = attackDeclaration(ctx, session, command, transactionId);
+  } else if (command.type === "declare" || command.type === "resolve" || command.type === "cancel-check") {
     kind = (command.type === "declare" ? command.check : session.pending?.declaration)?.useSkill
       ? "action" : "manual-adjustment";
     session = checkCommand(ctx, session, command);

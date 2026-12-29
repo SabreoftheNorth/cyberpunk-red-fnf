@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { declaration, handlingSchema, type CheckReport } from "../../domain/combat/contracts";
+import { attackChoiceSchema, declaration, handlingSchema, type CheckReport } from "../../domain/combat/contracts";
 import type { EncounterTransaction } from "../../domain/models";
 import {
   EquipmentLoadoutSchema, WeaponInstanceSchema, AmmunitionStackSchema,
@@ -104,6 +104,10 @@ const transaction = object({
       id, intent, status: z.literal("resolved"), notes: z.string().optional(), checks: z.array(result),
       combatantDamage: z.array(z.never()), coverDamage: z.array(z.never()), ruleReferences: refs,
     }) }),
+    event("attack.declaration", {
+      declarationId: id, state: z.enum(["locked", "cancelled"]), choice: attackChoiceSchema,
+      weapon: id, targetName: id, distance: count, dv: count.positive().nullable(),
+    }),
     event("weapon.handled", {
       weaponId: id, name: z.string(), handling: handlingSchema, position: point,
       cost: z.enum(["use-object", "reload", "clear-malfunction"]).nullable(),

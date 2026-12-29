@@ -1,3 +1,4 @@
+import { AttackDialog } from "./AttackDialog";
 import { WeaponDialog } from "./WeaponDialog";
 import { useState } from "react";
 import { Button } from "../../components/ui";
@@ -18,7 +19,7 @@ import { MovementControls } from "./MovementControls";
 import type { MovementPlan } from "./useMovementPlan";
 import { ActionsDialog, EndDialog, HoldsDialog } from "./ActionDialogs";
 
-type Panel = "weapons" | "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
+type Panel = "attack" | "weapons" | "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
 
 function interrupted(encounter: Encounter) {
   return !!encounter.combat.pendingHeldAction || dueHolds(encounter).length > 0;
@@ -81,6 +82,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
     switch (command.type) {
       case "prepare":
       case "initiative": open("queue", result.revision); break;
+      case "declare-attack": open("attack", result.revision); break;
       case "declare": open("dice", result.revision); break;
       case "resolve": open("reports", result.revision); break;
       default: {
@@ -114,6 +116,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         {!dialog && error && <p role="alert" className="text-xs text-fnf-warning">{error}</p>}
       </div>
       {status === "preparation" ? <Button variant="friendly" onClick={() => open("prepare")}>Prepare initiative</Button>
+        : session?.pendingAttack ? <Button variant="primary" onClick={() => open("attack")}>Pending attack</Button>
         : pending ? <Button variant="primary" onClick={() => open("dice")}>Pending check</Button>
         : <>
           <Button onClick={() => open("queue")}>{status === "initiative" ? "Resolve initiative" : "Queue"}</Button>
@@ -123,6 +126,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
               <Button variant="friendly" disabled={actor?.posture === "prone" || !(standard || run)}
                 onClick={() => movement.begin(standard ? "standard" : "run")}>Move</Button>
               <Button onClick={() => open("weapons")}>Weapons</Button>
+              <Button disabled={turn.action.status !== "available"} onClick={() => open("attack")}>Declare attack</Button>
               <Button variant="friendly" disabled={turn.action.status !== "available"}
                 onClick={() => open("action")}>Actions</Button>
               {!!holds.length && <Button variant="primary" onClick={() => open("holds")}>Held Actions · {holds.length}</Button>}
@@ -138,6 +142,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         </>}
     </div>
     {panel === "prepare" && <PrepareDialog {...props} />}
+    {panel === "attack" && <AttackDialog {...props} pending={session?.pendingAttack} />}
     {panel === "weapons" && <WeaponDialog {...props} />}
     {panel === "queue" && <InitiativeDialog {...props} />}
     {panel === "action" && <ActionsDialog {...props} check={check} />}

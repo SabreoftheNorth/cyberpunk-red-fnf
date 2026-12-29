@@ -199,3 +199,17 @@ Batch A was accepted after 12/12 owner checks. Committed locally as `648ef0ef138
 ## Phase 3 Batch B accepted
 
 The owner confirmed 12/12 manual checks passed. Verified the 26 scoped changes on `phase-3-weapon-resolution` and reran `npm run test` before the local commit. All 1,907 tests in 66 files passed. Authorization extends through Batch C implementation only.
+
+## 2026-12-29 — Phase 3 Batch C · Authoritative targeting and attack declarations
+
+Batch B committed locally at `0c3b496bd3af9fa717ca2808622ed6e9de68a34f` after 12/12 manual checks and 1,907 passing tests. The working tree was clean immediately afterward. Batch C remains uncommitted with [owner verification](docs/phase-3-batch-c-acceptance.md) pending.
+
+- Added combat targeting and declaration modules, shared range lookup and catalog access. Extended command contracts, dispatch, lifecycle typing and event definitions. Reviewed the local Core, especially printed pp. 126, 130, 168–173, 175–176, 182–183 and 342. Preserved the original nine decisions and Batch B handling rulings. The three additional owner decisions cover edge endpoints, both obstruction channels and the cancelable unrolled lock. See [rules](RULES_REFERENCE.md#phase-3-batch-c--direct-attack-declarations).
+- Added AttackDialog and integrated CombatControls, RecoveryStatus and sessionLog. Extended strict recovery event schemas and cancellation history validation. Updated project context, roadmap, rules, domain model, toolbar, recovery and acceptance records.
+- Added 31 tests in `tests/integration/domain/attack-declaration.test.ts`. Initial fixture assumptions about NPC LUCK and initiative ties caused three failures. Explicitly enabled the defender pool and removed the unintended initiative tie. No rule change was needed. All 87 focused declaration, weapon handling, recovery and catalog tests passed. Full `npm run check` passed both TypeScript projects, Oxlint, all 1,938 tests across 67 files and the production build. The 1,907 baseline tests and existing Vite chunk-size warning remain.
+- Isolated 1920 × 1080 headless Brave used store calls for battlefield setup, wall placement, mode and deployment. Rendered controls prepared three NPCs, recorded manual initiative, blocked an obscured target, locked an eligible ranged Evasion with separate LUCK amounts and reopened the pending declaration. A real reload restored the exact preceding encounter. Locked and cancelled wall and diagonal melee declarations, then reloaded again and verified encounter equality and recovered log. Repeated successfully after final recovery checks.
+- No confirmed production regression. Edge and corner cases have automated coverage. A trace missing an oblique target edge is explicitly blocked. The standard editor places cell sections. Historical validation currently assumes static cover. Attack execution, damage, ablation, injury, mortality and later batches remain disabled. No commit or Batch D work without explicit authorization.
+
+## Phase 3 Batch C accepted
+
+Owner confirmed 12/12 checks passed and authorized the local Batch C commit and Batch D only. Inspected the 24 scoped files and verified all 1,938 tests in 67 files with `npm run test` before committing.

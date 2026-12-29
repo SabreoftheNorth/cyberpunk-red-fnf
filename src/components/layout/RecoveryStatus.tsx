@@ -9,7 +9,7 @@ export function RecoveryStatus() {
   const [open, setOpen] = useState(false);
   const { phase, savedAt, revision, error } = useStore(autosave.status);
   const preview = useEncounterStore(s => !s.session && s.encounter.status !== "preparation");
-  const draft = useEncounterStore(s => !!s.session?.pending || !!s.editorHistory.transaction);
+  const draft = useEncounterStore(s => !!s.session?.pending || !!s.session?.pendingAttack || !!s.editorHistory.transaction);
   const label = {
     loading: "Checking storage…", ready: "Autosave ready", saving: "Saving…",
     saved: "Saved · r" + revision, restored: "Restored · r" + revision,
@@ -35,7 +35,7 @@ export function RecoveryStatus() {
       {preview && <p>The development preview is excluded. Create or import a battlefield to start saving.</p>}
       <p>This browser keeps one encounter for this site. Reload restores the last successful save.
         Wait for Saved before closing the tab. Creating or importing a battlefield replaces that save.</p>
-      <p>Movement previews, unfinished editor strokes, unrolled checks and UI preferences stay in memory.
+      <p>Movement previews, unfinished editor strokes, unrolled checks, attack declarations and UI preferences stay in memory.
         Committed tasks and Held Actions resume where you left them.</p>
     </CommandDialog>}
   </>;
