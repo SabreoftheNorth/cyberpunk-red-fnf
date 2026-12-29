@@ -70,6 +70,7 @@ export interface CriticalInjuryInstance {
 
   inflictedByCombatantId?: CombatantId;
 
+  interruptedActorId?: CombatantId;
   inflictedAtRound?: number;
   inflictedAtElapsedSeconds?: number;
 

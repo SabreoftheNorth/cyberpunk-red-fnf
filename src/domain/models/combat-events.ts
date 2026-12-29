@@ -111,6 +111,10 @@ export interface AttackDeclarationRecord {
 }
 
 export interface CombatEventPayloadMap {
+  "medical.resolved": import("./medical").MedicalRecord;
+  "melee.strike": import("./ranged").RangedShot;
+  "melee.damage": import("./ranged").BodyDamage;
+  "cover.damage": import("./ranged").SectionDamage;
   "ranged.shot": import("./ranged").RangedShot;
   "ranged.damage": import("./ranged").BodyDamage;
   "attack.forgone": { turnId: string };

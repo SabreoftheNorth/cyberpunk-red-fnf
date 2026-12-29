@@ -113,6 +113,22 @@ During an uninterrupted turn with an available Action, open **Declare attack**. 
 
 ## Phase 3 Batch D · Live ranged attacks
 
-**Fire single shot** appears on a locked ordinary firearm declaration against a combatant. Manual checks ask for the extra d10 on a 1 or 10. Mixed mode allows separate dice choices for each check and damage. A hit opens the damage dialog. Closing keeps **Resolve damage** on the toolbar, including after recovery. Apply the exact number of d6 or request automatic dice. Consequences requiring Batch F suspend the encounter and leave only confirmed abandonment available.
+**Fire single shot** appears on a locked ordinary firearm declaration against a combatant. Manual checks ask for the extra d10 on a 1 or 10. Mixed mode allows separate dice choices for each check and damage. A hit opens the damage dialog. Closing keeps **Resolve damage** on the toolbar, including after recovery. Apply the exact number of d6 or request automatic dice. Batch F now continues pending injury and mortality consequences below.
 
 An open ROF 2 budget allows movement, free handling, another eligible declaration or **Forgo second attack**. Ending the turn forfeits any remaining capacity. Attack entries show check totals, dice, LUCK, ammunition, capacity and malfunction. Damage entries show body SP, affected pieces, HP and suspension reasons. The target participates in both filters. Melee and cover locks can still be inspected and cancelled.
+
+## Phase 3 Batch E · Strike and Fire at cover
+
+The locked declaration shows **Strike** for a melee weapon and **Fire at cover** for a firearm targeting a section. Strikes require attack and Evasion dice. Cover uses only the attack roll. The damage dialog identifies the defender or the specific section and explains the applicable armor or excess rule. Attack entries distinguish strikes from loaded-round changes. Damage entries show effective melee SP, actual armor layers or section HP and discarded excess. Zero-HP sections disappear from the target list.
+
+## Phase 3 Batch F · Resolve consequences
+
+After body damage use **Resolve consequences** to resume a closed prompt. **Confirm mortality** acknowledges a threshold crossing without an immediate save. **Roll injury** records two d6. A duplicate prompts a fresh roll. **Apply injury** confirms the effect and any required side. When two injuries are due, finish both before continuing. The next mortal turn starts with **Death Save**. Closing these prompts preserves the pending step. Wait for **Saved** before reloading.
+
+Use **Stabilize** on an available Action. Choose the patient, skill, relevant hand and any pre-roll LUCK. Check the DV and roll through the standard Skill Check controls. A failed attempt also spends the Action. Inspect the patient for HP, penalties, consciousness, stabilization and injuries. Filter the live log by Health or Injury for the recorded outcomes. Incapacitated turns require **End turn**.
+
+## Phase 3 Batch G · Hold an Attack
+
+Choose **Actions → Hold an Action → Attack**. Select the intended target, check one or more ready held weapons and set the event or later queue position. Confirm **Hold Action**. For an event, commit the movement segment or other relevant step and use **Held Actions → Mark event**. Queue positions prompt automatically. Choose the next hold if several are due.
+
+Use **Declare held attack**, select a reserved weapon and declare defense and LUCK. Resolve the normal strike or shot, damage and medical steps. Cancel an unrolled declaration to reconsider. **Forgo remaining attacks** releases unused capacity. **Resume turn** closes a fully spent attack. Inspect the Action log for the reservation, trigger, weapon IDs and disposition. Attack details identify the interrupted actor when different from the attacker.

@@ -1,10 +1,11 @@
+import { WORKSPACE_INDEX } from "../../content/catalog";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import { CORE_SKILLS } from "../../content/core";
 import type { ActionPlan, SkillUse } from "../../domain/combat/contracts";
 import { dueHolds, waiting } from "../../domain/combat/holds";
 import { activeTasks, finalStep, missedTasks } from "../../domain/combat/tasks";
-import { holdLabel, planLabel } from "./turn-presentation";
+import { holdLabel, planLabel, targets } from "./turn-presentation";
 import type { Encounter } from "../../domain/models";
 import { CommandDialog, type CommandProps } from "./CommandDialog";
 
@@ -77,6 +78,8 @@ export function ActionsDialog(props: Props) {
   })).slice(encounter.combat.initiative.entries.findIndex(e => e.combatantId === actor.id) + 1);
   const holding = mode === "hold";
   const long = mode === "long";
+  const attack = holding && kind === "attack";
+  const choices = attack ? targets(encounter,actor.id) : [];
   const getUp = holding && kind === "get-up";
   const skillAction = (holding || long) && kind === "use-skill";
   const finishSkill = task && finalStep(task) && task.action.kind === "use-skill";
@@ -85,6 +88,10 @@ export function ActionsDialog(props: Props) {
       if (finishSkill) return check({ source: "task", taskId, turnId: ref.turnId });
       return send({ type: "continue-task", ...ref, taskId, outcome: data.get("outcome")?.toString() });
     }
+    if (attack) return send({ type:"hold", ...ref, action:{kind:"attack",
+      target: choices[Number(data.get("aim"))].target, reservedWeapons:data.getAll("reserve").map(String)},
+      trigger:trigger === "event" ? {type:"event",description:String(data.get("event"))} :
+        {type:"initiative-position",initiativePosition:Number(data.get("slot"))} });
     const fields = { notes: String(data.get("notes")), target: getUp ? { type: "self" as const } : target(data) };
     const object = { kind: "use-object" as const, ...fields };
     const action = skillAction ? { kind: "use-skill" as const, ...fields, skillId: skill,
@@ -123,6 +130,7 @@ export function ActionsDialog(props: Props) {
       {!task && (holding || long) && <label>Action type<select value={kind} onChange={e => setKind(e.target.value)}>
         <option value="use-object">Use an Object</option>
         <option value="use-skill">Use a Skill</option>
+        {holding && <option value="attack">Attack</option>}
         {holding && prone && <option value="get-up">Get Up</option>}
       </select></label>}
     </div>
@@ -131,7 +139,18 @@ export function ActionsDialog(props: Props) {
       <p>{task.investedSeconds} of {task.requiredSeconds} seconds paid · {finalStep(task) ? "Final Action" : "Pay 3 more seconds"}</p>
       {finalStep(task) && !finishSkill && <Ruling />}
     </> : <div className="sheet-card space-y-3" key={mode + kind}>
-      {!getUp && <>
+      {attack && <>
+        <label>Intended target<select required name="aim" defaultValue="">
+          <option value="" disabled>Choose combatant or cover section</option>
+          {choices.map((row,i) => <option key={i} value={i}>{row.label}</option>)}
+        </select></label>
+        <p>Reserve one Attack Action. Choose ready weapons. Declare defense and LUCK at each attack.</p>
+        {actor.inventory.weapons.filter(w => actor.loadout.hands.some(h => h.equipmentInstanceId === w.id)).map(w =>
+          <label className="sheet-check" key={w.id}><input type="checkbox" name="reserve" value={w.id} />
+            {w.customName || WORKSPACE_INDEX.weapons.get(w.definitionId)?.name} · {w.quality} · {actor.loadout.hands
+              .filter(h => h.equipmentInstanceId === w.id).map(h => h.hand).join(" + ")}</label>)}
+      </>}
+      {!getUp && !attack && <>
         <label>Task<input name="notes" required placeholder={skillAction ? "Describe the skill task" : "Describe the object and its use"} /></label>
         {skillAction && <div className="sheet-line">
           <label>Skill<select value={skill} onChange={e => setSkill(e.target.value)}>
@@ -193,7 +212,7 @@ export function EndDialog(props: CommandProps) {
   </CommandDialog>;
 }
 
-export function HoldsDialog(props: Props) {
+export function HoldsDialog(props: Props & { attack: () => void }) {
   const { encounter, send, check } = props;
   const ref = at(encounter);
   const pending = encounter.combat.pendingHeldAction;
@@ -201,6 +220,18 @@ export function HoldsDialog(props: Props) {
   const held = encounter.combat.heldActions.find(h => h.id === pending?.heldActionId);
   if (held) {
     const heldId = held.id;
+    const budget = pending?.attack?.action;
+    if (budget) return <CommandDialog {...props} title="Held Attack" actions={<>
+      {budget.status === "spent" ?
+        <Button variant="friendly" onClick={() => send({ type:"execute-held", ...ref, heldId })}>Resume turn</Button> : <>
+          <Button onClick={() => send({ type:"forgo", ...ref, heldId })}>Forgo remaining attacks</Button>
+          <Button variant="friendly" onClick={props.attack}>Declare held attack</Button>
+        </>}
+    </>}>
+      <strong>{holdLabel(encounter,held)}</strong>
+      <p>{budget.status === "spent" ? "Attack complete" : budget.status === "attacking" ?
+        "One ROF 2 attack left" : "One reserved Attack Action"} · No movement during interruption.</p>
+    </CommandDialog>;
     return <CommandDialog {...props} title="Held Action triggered" submit={data => {
       if (held.intendedAction.kind === "use-skill") check({ source: "held", turnId: ref.turnId, heldId });
       else send({ type: "execute-held", ...ref, heldId, outcome: data.get("outcome")?.toString() });

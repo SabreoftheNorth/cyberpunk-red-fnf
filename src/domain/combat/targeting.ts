@@ -3,6 +3,7 @@ import {
   traceAttackLine, traceVisibility, type LineTraceResult, type SpatialCatalog,
 } from "../geometry";
 import { RED_GRID_CELL_SIZE, type CombatantInstance, type Encounter, type GridEdge, type GridPosition } from "../models";
+import { canDodge, disabledHand } from "../rules/trauma";
 import { rangeDV } from "../rules/attack-range";
 import { resolveLuckExpenditure, resolveSheet } from "../rules";
 import { participant, requireValid, type AttackChoice } from "./contracts";
@@ -29,6 +30,7 @@ export function readyWeapon(actor: CombatantInstance, index: CatalogIndex, weapo
   requireValid(!weapon.malfunctioned, "Clear the weapon malfunction first.");
   const sheet = resolveSheet(actor, index.armor);
   const hands = actor.loadout.hands.filter(h => h.equipmentInstanceId === weaponId);
+  requireValid(!hands.some(h => disabledHand(actor,h.hand)), "This hand is unusable.");
   requireValid(hands.length >= def.handsRequired ||
     (hands.length === 1 && canUseOneHand(def, sheet.stats.BODY.effectiveValue)),
   "Draw the weapon with a legal grip first.");
@@ -136,7 +138,8 @@ export function assessTarget(ctx: TargetContext, actorId: string, query: Query) 
   }
   const sheet = defender && resolveSheet(defender, index.armor);
   const reflex = sheet?.stats.REF.effectiveValue;
-  const canEvade = !!defender && (melee || (reflex !== undefined && reflex >= 8));
+  const canEvade = !!defender && canDodge(defender) && (melee || (reflex !== undefined && reflex >= 8));
+  if (melee && !canEvade) issues.push("Melee against a target unable to dodge awaits a ruling.");
   return {
     weapon: weapon.name, quality: weapon.quality, grip: weapon.hands,
     skill: weapon.skill, base: weapon.base, mode: profile.mode, rof: profile.rateOfFire,

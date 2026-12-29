@@ -1,4 +1,6 @@
+import { validateReservation } from "./held-attack";
 import type { Encounter, HeldActionState, HeldActionStatus } from "../models";
+import { conscious } from "../rules/trauma";
 import { participant, requireValid, type CommandContext, type TurnCommand } from "./contracts";
 import { actionResult, makeIntent } from "./turn-actions";
 
@@ -35,6 +37,7 @@ export function holdAction(ctx: CommandContext, command: Extract<TurnCommand, { 
       "Describe the specific event to mark manually.");
   }
   const intendedAction = makeIntent(ctx, actorId, command.action);
+  if (intendedAction.kind === "attack") validateReservation(ctx,intendedAction);
   const id = ctx.generateId();
   const hold: HeldActionState = {
     id, trigger, intendedAction, ownerCombatantId: actorId, status: "waiting",
@@ -54,6 +57,7 @@ export function triggerHold(ctx: CommandContext, id: string) {
     (due.length ? due.includes(hold) : hold.trigger.type === "event"), "This Held Action cannot trigger now.");
   change(ctx, hold, "triggered");
   encounter.combat.pendingHeldAction = {
+    ...(hold.intendedAction.kind === "attack" ? { attack: { action: { status: "available" as const } } } : {}),
     heldActionId: id, interruptedTurnId: encounter.combat.currentTurn!.id, action: hold.intendedAction,
   };
 }
@@ -71,7 +75,7 @@ export function triggered(encounter: Encounter, id: string) {
   return hold;
 }
 
-export function finishHold(ctx: CommandContext, hold: HeldActionState, status: "resolved" | "forgone") {
+export function finishHold(ctx: CommandContext, hold: HeldActionState, status: "resolved" | "forgone", prompt = true) {
   const combat = ctx.encounter.combat;
   const turn = combat.currentTurn!;
   hold.resolvedDuringTurnId = turn.id;
@@ -80,12 +84,20 @@ export function finishHold(ctx: CommandContext, hold: HeldActionState, status: "
   if (turn.action.status === "held" && turn.action.heldActionId === hold.id) {
     turn.action = { status: "spent", kind: "hold-action" };
   }
-  promptSlot(ctx);
+  if (prompt) promptSlot(ctx);
 }
 
 export function resolveHold(ctx: CommandContext, command: Extract<TurnCommand, { type: "execute-held" | "forgo" }>) {
   const hold = triggered(ctx.encounter, command.heldId);
+  const attack = ctx.encounter.combat.pendingHeldAction?.attack;
+  if (attack) {
+    const complete = attack.action.status === "spent";
+    requireValid(complete === (command.type === "execute-held") && !("outcome" in command),
+      "Finish the paid attack or forgo unused capacity.");
+    return finishHold(ctx, hold, complete ? "resolved" : "forgone");
+  }
   if (command.type === "forgo") return finishHold(ctx, hold, "forgone");
+  requireValid(conscious(participant(ctx.encounter, hold.ownerCombatantId)), "Incapacitated owner must forgo.");
   const intent = hold.intendedAction;
   if (intent.kind === "get-up") {
     const actor = participant(ctx.encounter, hold.ownerCombatantId);

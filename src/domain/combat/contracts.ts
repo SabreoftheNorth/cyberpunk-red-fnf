@@ -24,10 +24,18 @@ const skill = z.strictObject({
   kind: z.literal("use-skill"), notes: text, target, skillId: id, specialization: text.optional(),
 });
 const longAction = z.discriminatedUnion("kind", [object, skill]);
+export const reservedAttack = z.strictObject({
+  kind: z.literal("attack"), reservedWeapons: z.array(id).min(1).max(2),
+  target: z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("combatant"), combatantId: id }),
+    z.strictObject({ type: z.literal("object"), objectId: id, sectionId: id }),
+  ]),
+});
 const heldAction = z.discriminatedUnion("kind", [
-  object, skill, z.strictObject({ kind: z.literal("get-up"), target: z.strictObject({ type: z.literal("self") }) }),
+  object, skill, reservedAttack, z.strictObject({ kind: z.literal("get-up"), target: z.strictObject({ type: z.literal("self") }) }),
 ]);
 const useSkill = z.discriminatedUnion("source", [
+  z.strictObject({ source: z.literal("stabilize"), turnId: id, targetId: id }),
   z.strictObject({ source: z.literal("quick"), turnId: id }),
   z.strictObject({ source: z.literal("task"), turnId: id, taskId: id }),
   z.strictObject({ source: z.literal("held"), turnId: id, heldId: id }),
@@ -35,6 +43,7 @@ const useSkill = z.discriminatedUnion("source", [
 const side = z.strictObject({
   actorId: id, skillId: id, isAction: z.boolean(), specialization: text.optional(), mode, luck: z.int().nonnegative(),
   modifiers: z.array(z.strictObject({ source: text, value: z.int() })),
+  hand: z.enum(["left", "right", "both"]).optional(),
   complementaryId: id.optional(),
   extraTime: z.strictObject({ normalSeconds: z.number().positive(), actualSeconds: z.number().positive() }).optional(),
 });
@@ -47,10 +56,7 @@ export const declaration = z.strictObject({
   improvedOdds: text.optional(), overrideReason: text.optional(),
 });
 
-export const attackTargetSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("combatant"), combatantId: id }),
-  z.strictObject({ type: z.literal("object"), objectId: id, sectionId: id }),
-]);
+export const attackTargetSchema = reservedAttack.shape.target;
 export const attackChoiceSchema = z.strictObject({
   weaponId: id, profileId: id, target: attackTargetSchema,
   luck: z.int().nonnegative(),
@@ -80,10 +86,18 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("end-turn"), ...turn,
     rulings: z.array(z.strictObject({ taskId: id, decision: z.enum(["retain", "cancel"]) })).optional(),
   }),
+  z.strictObject({ type: z.literal("consequence"), ...turn, declarationId: id, step: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("mortality") }),
+    z.strictObject({ kind: z.literal("apply-injury"), side: z.enum(["left", "right"]).optional() }),
+    z.strictObject({ kind: z.literal("injury-roll"), mode, dice: z.array(z.int().min(1).max(6)).length(2).optional() }),
+  ]) }),
+  z.strictObject({ type: z.literal("death-save"), ...turn, mode, face: d10.optional() }),
   z.strictObject({ type: z.literal("move"), ...turn, destination: GridPositionSchema, budget: z.enum(["standard", "run"]) }),
+  z.strictObject({ type: z.literal("strike"), ...turn, declarationId: id, attack: shotDiceSchema, evasion: shotDiceSchema }),
+  z.strictObject({ type: z.literal("fire-cover"), ...turn, declarationId: id, attack: shotDiceSchema }),
   z.strictObject({ type: z.literal("fire"), ...turn, declarationId: id, attack: shotDiceSchema, evasion: shotDiceSchema.optional() }),
   z.strictObject({ type: z.literal("damage"), ...turn, declarationId: id, dice: z.discriminatedUnion("mode", [
-    z.strictObject({ mode: z.literal("manual"), values: z.array(z.int().min(1).max(6)).min(2).max(5) }),
+    z.strictObject({ mode: z.literal("manual"), values: z.array(z.int().min(1).max(6)).min(1).max(5) }),
     z.strictObject({ mode: z.literal("automatic") }),
   ]) }),
   z.strictObject({ type: z.literal("forgo-attack"), ...turn }),
@@ -109,8 +123,9 @@ export const commandSchema = z.discriminatedUnion("type", [
 ]);
 
 export type CombatCommand = z.infer<typeof commandSchema>;
-export type RangedCommand = Extract<CombatCommand, { type: "fire" | "damage" | "forgo-attack" }>;
-export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, RangedCommand | { type: "end-turn" | "declare-attack" | "cancel-attack" }>;
+export type RangedCommand = Extract<CombatCommand, { type: "strike" | "fire-cover" | "fire" | "damage" | "forgo-attack" }>;
+export type MedicalCommand = Extract<CombatCommand, { type: "death-save" | "consequence" }>;
+export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, MedicalCommand | RangedCommand | { type: "end-turn" | "declare-attack" | "cancel-attack" }>;
 export type SkillUse = z.infer<typeof useSkill>;
 export type ActionPlan = z.infer<typeof heldAction>;
 export type CheckDeclaration = z.infer<typeof declaration>;
@@ -148,6 +163,8 @@ export interface CombatSession {
   reports: CheckReport[];
 }
 export interface CommandContext extends FactoryContext {
+  transactionId: string;
+  footSquares: number;
   engine: DiceEngine;
   index: CatalogIndex;
   catalog: import("../geometry").SpatialCatalog;

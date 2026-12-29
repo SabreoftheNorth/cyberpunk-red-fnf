@@ -1,3 +1,5 @@
+import { stabilizationDV, stabilizationTask } from "../../domain/combat/medical";
+import { conscious } from "../../domain/rules/trauma";
 import { faces } from "./dice-input";
 import { useState } from "react";
 import { Button } from "../../components/ui";
@@ -16,6 +18,7 @@ function readSide(data: FormData, role: Role): CheckSide {
   const field = (name: string) => String(data.get(role + name) ?? "");
   const modifiers = situations.filter(s => field(s.name)).map(s => ({ source: s.name, value: s.value }));
   return {
+    hand: (field("hand") || undefined) as CheckSide["hand"],
     actorId: field("id"), skillId: field("skill"), specialization: field("spec").trim() || undefined,
     mode: field("mode") as CheckSide["mode"], luck: Number(field("luck")), isAction: !!field("action"),
     modifiers: [...modifiers, ...(field("modifier") ? [{ source: field("source"), value: Number(field("modifier")) }] : [])],
@@ -24,11 +27,11 @@ function readSide(data: FormData, role: Role): CheckSide {
   };
 }
 
-function SideFields({ role, actor, encounter, reports, intent, action }: {
-  intent?: CombatActionIntent; action: boolean;
+function SideFields({ role, actor, encounter, reports, intent, action, care }: {
+  care?: boolean; intent?: CombatActionIntent; action: boolean;
   role: Role; actor: CombatantInstance; encounter: Encounter; reports: CheckReport[];
 }) {
-  const [skill, setSkill] = useState(intent?.skillId ?? "perception");
+  const [skill, setSkill] = useState(intent?.skillId ?? (care ? "first-aid" : "perception"));
   const [extra, setExtra] = useState(false);
   const [custom, setCustom] = useState(false);
   const definition = WORKSPACE_INDEX.skills!.get(skill)!;
@@ -38,7 +41,7 @@ function SideFields({ role, actor, encounter, reports, intent, action }: {
   return <>
     <div className="sheet-line">
       <label>Skill<select disabled={!!intent} name={role + "skill"} value={skill} onChange={e => setSkill(e.target.value)}>
-        {CORE_SKILLS.map(s => <option key={s.id} value={s.id}>{s.name} · {s.stat}</option>)}
+        {CORE_SKILLS.filter(s => !care || ["first-aid","paramedic"].includes(s.id)).map(s => <option key={s.id} value={s.id}>{s.name} · {s.stat}</option>)}
       </select></label>
       {definition.requiresSpecialization && <label>Specialization
         <input defaultValue={intent?.specialization} readOnly={!!intent} name={role + "spec"} key={skill} list={role + "specs"} required />
@@ -55,7 +58,10 @@ function SideFields({ role, actor, encounter, reports, intent, action }: {
       </select></label>
     </div>
     <label className="sheet-check"><input disabled={action} name={role + "action"} type="checkbox" defaultChecked={role === "actor"} />
-      Apply Action modifiers, including Serious Wound penalty</label>
+      Apply Action modifiers, including wound penalties</label>
+    {actor.injuries.some(i => i.side) && <label>Hand involved<select name={role + "hand"}>
+      <option value="">None</option><option value="left">Left</option><option value="right">Right</option>
+      <option value="both">Both</option></select></label>}
     <details>
       <summary className="cursor-pointer text-fnf-friendly">Situational modifiers · Core p. 130</summary>
       {situations.map(s => <label className="sheet-check" key={s.name}>
@@ -96,7 +102,11 @@ export function CheckDialog(props: CommandProps & { reports: CheckReport[]; sele
   const [actorId, setActor] = useState(fixed?.actorId ?? (use ? combat.currentTurn!.combatantId :
     participants.find(c => c.id === selectedId)?.id ?? combat.currentTurn!.combatantId));
   const [defenderId, setDefender] = useState(fixedDefender ?? "");
-  const [task, setTask] = useState(fixed?.notes ?? "");
+  const care = use?.source === "stabilize";
+  const [patientId,setPatient] = useState("");
+  const patient = participants.find(a => a.id === patientId);
+  const [freeTask, setTask] = useState(fixed?.notes ?? "");
+  const task = patient ? stabilizationTask(patient) : freeTask;
   const [opposed, setOpposed] = useState(false);
   const [override, setOverride] = useState(false);
   const mode = encounter.settings.ruleMode;
@@ -110,31 +120,38 @@ export function CheckDialog(props: CommandProps & { reports: CheckReport[]; sele
           else setDefender(e.target.value);
         }}>
           <option value="" disabled>Choose combatant</option>
-          {participants.map((c, i) => <option value={c.id} key={c.id} disabled={role === "defender" && c.id === actorId}>
+          {participants.map((c, i) => <option value={c.id} key={c.id} disabled={!conscious(c) || (role === "defender" && c.id === actorId)}>
             {i + 1} · {c.identity.name}
           </option>)}
         </select>
       </label>
-      {actor && <SideFields intent={role === "actor" ? fixed : undefined} action={!!use && role === "actor"} key={actor.id} role={role} actor={actor} encounter={encounter} reports={reports} />}
+      {actor && <SideFields care={care} intent={role === "actor" ? fixed : undefined} action={!!use && role === "actor"} key={actor.id} role={role} actor={actor} encounter={encounter} reports={reports} />}
     </fieldset>;
   }
-  return <CommandDialog {...props} title={use ? "Use a Skill · " + use.source : "Standalone Skill Check"}
+  return <CommandDialog {...props} title={care ? "Stabilize · Core pp. 222–223" : use ? "Use a Skill · " + use.source : "Standalone Skill Check"}
     actions={<Button type="submit" variant="friendly">Lock declarations</Button>}
     submit={data => send({ type: "declare", check: {
-      task, useSkill: use, actor: {
+      task, useSkill: use?.source === "stabilize" ? { ...use,targetId:patientId } : use, actor: {
         ...readSide(data, "actor"), actorId,
         ...(use ? { isAction: true } : {}),
         ...(fixed ? { skillId: fixed.skillId!, specialization: fixed.specialization } : {}),
       },
       opposition: opposed ? { kind: "opposed", defender: { ...readSide(data, "defender"), actorId: defenderId } } :
-        { kind: "difficulty", dv: Number(data.get("dv")) },
+        { kind: "difficulty", dv: patient ? stabilizationDV(patient)! : Number(data.get("dv")) },
       improvedOdds: data.get("odds")?.toString().trim() || undefined,
       overrideReason: data.get("reason")?.toString().trim() || undefined,
     } })}>
     {use ? <p>{use.source === "held" ? "Resolves the reserved Action and resumes the interrupted turn." :
       "Resolution spends the active combatant’s Action, even on failure."} Declare LUCK before rolling. Extra time must fit the paid duration.</p> :
     <p>Adjudication only · Spends declared LUCK on resolution. Leaves the turn and clock unchanged. Reuse the same task name for retries.</p>}
-    <div className="sheet-line">
+    {care ? <>
+      <label>Patient<select value={patientId} required onChange={e => { setPatient(e.target.value); setOverride(false); }}>
+        <option value="" disabled>Choose self or adjacent patient</option>
+        {participants.filter(c => stabilizationDV(c) && !c.health.stabilization.stabilized).map(c =>
+          <option key={c.id} value={c.id}>{c.identity.name} · {c.health.hitPoints.current} HP · DV {stabilizationDV(c)}</option>)}
+      </select></label>
+      <p>Requires clear access. Mortal success restores 1 HP and causes 60 seconds of unconsciousness. Other wounds receive no immediate HP.</p>
+    </> : <div className="sheet-line">
       <label className="grow-[2]!">Task<input required readOnly={!!fixed} value={task} list="previous-tasks"
         onChange={e => { setTask(e.target.value); setOverride(false); }} /></label>
       <datalist id="previous-tasks">{reports.filter(r => r.actor.actorId === actorId).map(r =>
@@ -145,7 +162,7 @@ export function CheckDialog(props: CommandProps & { reports: CheckReport[]; sele
       {!opposed && <label>DV · must beat<input name="dv" type="number" defaultValue={13} list="difficulties" required />
         <datalist id="difficulties">{listDifficultyDefinitions().map(d => <option key={d.dv} value={d.dv}>{d.name}</option>)}</datalist>
       </label>}
-    </div>
+    </div>}
     {retry && <div className="sheet-card space-y-2">
       <h3>Failed attempt · Core p. 130</h3>
       {mode !== "strict" && <label className="sheet-check"><input type="checkbox" checked={override}

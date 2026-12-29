@@ -56,6 +56,8 @@ export interface HeldActionState {
 export interface HeldActionResolutionContext {
   heldActionId: EntityId;
 
+  attack?: { action: import("./turns").TurnActionState };
+
   interruptedTurnId: EntityId | null;
 
   action: CombatActionIntent;

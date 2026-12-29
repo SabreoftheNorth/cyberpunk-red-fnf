@@ -1,41 +1,17 @@
+import { coordinate, targets } from "./turn-presentation";
+import { attackActor } from "../../domain/combat/held-attack";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import { WORKSPACE_CONTENT, WORKSPACE_INDEX } from "../../content/catalog";
-import { committedTransactions, type AttackChoice, type CombatSession } from "../../domain/combat/contracts";
+import { committedTransactions, type CombatSession } from "../../domain/combat/contracts";
 import { assessTarget, readyWeapon } from "../../domain/combat/targeting";
-import type { CombatantInstance, Encounter, GridPosition } from "../../domain/models";
+import type { CombatantInstance, Encounter } from "../../domain/models";
 import { getAvailableLuck } from "../../domain/rules";
 import { faces } from "./dice-input";
 import { ManualDice } from "./CheckDialog";
 import { CommandDialog, type CommandProps } from "./CommandDialog";
 
 type Assessment = ReturnType<typeof assessTarget>;
-type Target = AttackChoice["target"];
-const coordinate = (p: GridPosition) => p.x + ", " + p.y;
-
-function targets(encounter: Encounter, actorId: string) {
-  const rows: { label: string; target: Target }[] = [];
-  for (const a of encounter.combatants) {
-    if (a.id === actorId || a.participation !== "deployed" || !a.position || a.health.lifeState === "dead") continue;
-    rows.push({ label: a.identity.name + " · " + coordinate(a.position),
-      target: { type: "combatant", combatantId: a.id } });
-  }
-  for (const obj of encounter.battlefield.objectLayer.objects) {
-    const def = WORKSPACE_INDEX.battlefieldObjects.get(obj.definitionId);
-    if (!def?.destructible) continue;
-    obj.sections.forEach((s, i) => {
-      if (!s.cover || !s.cover.hitPoints.current) return;
-      const p = s.placement;
-      const position = p.type === "cell" ? coordinate(p.position) :
-        coordinate(p.edge.from) + " ↔ " + coordinate(p.edge.to);
-      rows.push({ label: "Cover · " + (obj.label || def.name) + " #" + (i + 1) +
-        " · " + position + " · " + s.cover.hitPoints.current + " HP",
-      target: { type: "object", objectId: obj.id, sectionId: s.id } });
-    });
-  }
-  return rows;
-}
-
 function Summary({ aim }: { aim: Assessment }) {
   return <div className="sheet-card flex flex-col gap-2" aria-live="polite">
     <h3>{aim.weapon} → {aim.targetName}</h3>
@@ -45,7 +21,7 @@ function Summary({ aim }: { aim: Assessment }) {
       {aim.melee ? "Melee reach 2 m/yd" : "Range DV " + (aim.dv ?? "N/A")}</strong>
     <p>Sight · {aim.sightBlocker ?? "Clear"}　 Attack line · {aim.attackBlocker ?? "Clear"}</p>
     {aim.reflex !== undefined && <p>Defender REF {aim.reflex} · {aim.melee ? "Opposed Evasion" :
-      aim.canEvade ? "Owner chooses range DV or Evasion" : "Ranged Evasion requires REF 8+"}</p>}
+      aim.canEvade ? "Owner chooses range DV or Evasion" : "Evasion unavailable · check REF, injuries and consciousness"}</p>}
     {aim.issues.map(issue => <strong key={issue} className="text-fnf-warning">{issue}</strong>)}
   </div>;
 }
@@ -84,58 +60,69 @@ export function DamageDialog(props: CommandProps & { session: CombatSession }) {
   const { encounter, send } = props;
   const { currentTurn: turn, rangedPending: pending } = encounter.combat;
   if (!turn || pending?.type !== "damage") return null;
-  const target = encounter.combatants.find(c => c.id === pending.targetId)!;
+  const target = encounter.combatants.find(c => c.id === pending.targetId);
+  const object = encounter.battlefield.objectLayer.objects.find(o => o.id === pending.targetId);
+  const section = object?.sections.find(s => s.id === pending.sectionId);
+  const label = object && section ? (object.label || WORKSPACE_INDEX.battlefieldObjects.get(object.definitionId)?.name) +
+    " #" + (object.sections.indexOf(section) + 1) + " · " + section.cover?.hitPoints.current + " HP" : target?.identity.name;
   const last = committedTransactions(props.session).at(-1)?.events.at(-1);
-  const shot = last?.type === "ranged.shot" ? last.payload : null;
-  return <CommandDialog {...props} title={"Hit · " + target.identity.name}
+  const shot = last?.type === "melee.strike" || last?.type === "ranged.shot" ? last.payload : null;
+  return <CommandDialog {...props} title={"Hit · " + label}
     actions={<Button type="submit" variant="primary">Apply damage</Button>}
     submit={data => {
       const values = data.getAll("d6").map(Number);
-      send({ type: "damage", actorId: turn.combatantId, turnId: turn.id, declarationId: pending.declarationId,
+      send({ type: "damage", actorId: attackActor(encounter), turnId: turn.id, declarationId: pending.declarationId,
         dice: values.length ? { mode: "manual", values } : { mode: "automatic" } });
     }}>
     {shot && <strong>{shot.name} · {shot.attack.total} vs {shot.evasion ? "Evasion" : "DV"} {shot.dv}
-      {" · "}{shot.loadedBefore - 1} loaded{shot.malfunction && " · Malfunction"}</strong>}
-    <p>Shot committed. Resolve {pending.count}d6 body damage before continuing. Closing keeps damage pending.</p>
+      {!shot.melee && " · " + (shot.loadedBefore - 1) + " loaded"}{shot.malfunction && " · Malfunction"}</strong>}
+    <p>Attack committed. Resolve {pending.count}d6 {section ? "cover" : "body"} damage before continuing. Closing keeps damage pending.</p>
     <RollFields label="Damage" mode={encounter.settings.diceMode} role={pending.count} />
-    <p>Core pp. 184–187 · Two or more sixes or HP below 1 will suspend this encounter for pending injury or mortality rules.</p>
+    {section ? <p>Core p. 182 · Only this section takes damage. Excess damage is lost.</p> : <>
+    {pending.melee && <p>Core pp. 175–176 · Use half body SP rounded up. Penetration ablates actual SP.</p>}
+    <p>Core pp. 184–187 · Two or more sixes or mortal damage can require a follow-up step.</p></>}
   </CommandDialog>;
 }
 
 export function AttackDialog(props: CommandProps & { pending?: CombatSession["pendingAttack"] }) {
   const { encounter, send, pending } = props;
   const turn = encounter.combat.currentTurn!;
-  const actor = encounter.combatants.find(c => c.id === turn.combatantId)!;
+  const held = encounter.combat.pendingHeldAction;
+  const budget = held?.attack?.action ?? turn.action;
+  const actor = encounter.combatants.find(c => c.id === attackActor(encounter))!;
   const at = { actorId: actor.id, turnId: turn.id };
-  const weapons = actor.inventory.weapons.filter(w => !w.droppedAt);
-  const [weaponId, setWeapon] = useState(actor.loadout.activeWeaponId ?? "");
-  const [targetKey, setTarget] = useState("");
+  const weapons = actor.inventory.weapons.filter(w => !w.droppedAt && (!held || held.action.reservedWeapons?.includes(w.id)));
+  const [weaponId, setWeapon] = useState(held ? "" : actor.loadout.activeWeaponId ?? "");
+  const [targetKey, setTarget] = useState(held ? JSON.stringify(held.action.target) : "");
   const [defense, setDefense] = useState("");
   if (pending) {
     const { choice, declarationId } = pending.record;
-    const supported = !pending.assessment.melee && choice.target.type === "combatant";
+    const { melee } = pending.assessment;
+    const cover = choice.target.type === "object";
     const opposed = choice.defense.type === "evasion";
     const mode = encounter.settings.diceMode;
     return <CommandDialog {...props} title={"Locked declaration · " + actor.identity.name}
       submit={data => {
-        if (supported) send({ type: "fire", ...at, declarationId, attack: checkDice(data, "actor"),
-          evasion: opposed ? checkDice(data, "defender") : undefined });
+        const roll = { ...at, declarationId, attack: checkDice(data, "actor") };
+        if (melee) send({ type: "strike", ...roll, evasion: checkDice(data, "defender") });
+        else if (cover) send({ type: "fire-cover", ...roll });
+        else send({ type: "fire", ...roll, evasion: opposed ? checkDice(data, "defender") : undefined });
       }}
       actions={<><Button onClick={() => send({ type: "cancel-attack", ...at, declarationId })}>
         Cancel declaration
       </Button>
-        {supported && <Button type="submit" variant="primary">Fire single shot</Button>}</>}>
+        <Button type="submit" variant="primary">{melee ? "Strike" : cover ? "Fire at cover" : "Fire single shot"}</Button></>}>
       <Summary aim={pending.assessment} />
       <strong>{choice.defense.type === "range" ? "Range DV" : "Opposed Evasion"} · Attacker LUCK {choice.luck}
         {choice.defense.type === "evasion" && " · Defender LUCK " + choice.defense.luck}</strong>
-      {supported ? <>
-        <div className="sheet-line">
-          <RollFields label="Attack" role="actor" mode={mode} />
-          {opposed && <RollFields label="Evasion" role="defender" mode={mode} />}
-        </div>
-        <p>Firing spends one round and declared LUCK. {turn.action.status === "attacking" || pending.assessment.rof === 1
-          ? "This finishes the Attack Action." : "One ROF 2 attack will remain."} A hit requires damage.</p>
-      </> : <p>Melee and cover resolution are unavailable. Cancel to continue.</p>}
+
+      <div className="sheet-line">
+        <RollFields label="Attack" role="actor" mode={mode} />
+        {opposed && <RollFields label="Evasion" role="defender" mode={mode} />}
+      </div>
+      <p>{melee ? "Striking spends declared LUCK." : "Firing spends one round and declared LUCK."} {budget.status === "attacking" || pending.assessment.rof === 1
+        ? "This finishes the Attack Action." : "One ROF 2 attack will remain."} A hit requires damage.</p>
+
       <p>Closing keeps this unrolled declaration locked. Reloading restores the last save.</p>
     </CommandDialog>;
   }
@@ -155,7 +142,7 @@ export function AttackDialog(props: CommandProps & { pending?: CombatSession["pe
       reason = error instanceof Error ? error.message : "Check the weapon and target.";
     }
   }
-  if (aim && turn.action.status === "attacking" && aim.rof !== 2) reason = "Only a ROF 2 weapon can make the second attack.";
+  if (aim && budget.status === "attacking" && aim.rof !== 2) reason = "Only a ROF 2 weapon can make the second attack.";
   const response = aim?.melee ? "evasion" : aim?.canEvade ? defense : "range";
   return <CommandDialog {...props} title={"Declare attack · " + actor.identity.name}
     actions={<Button type="submit" variant="primary" disabled={!!reason || !aim || !!aim.issues.length || !response}>
@@ -166,8 +153,8 @@ export function AttackDialog(props: CommandProps & { pending?: CombatSession["pe
       send({ type: "declare-attack", ...at, choice: { weaponId, profileId, target, luck: Number(data.get("Attacker")),
         defense: response === "evasion" ? { type: "evasion", luck: Number(data.get("Defender")) } : { type: "range" } } });
     }}>
-    <p>Single shots resolve against body targets. Melee and cover are declaration only.
-      Use Weapons to draw, reload or clear a malfunction.</p>
+    <p>{held ? "Held Attack · target locked. No movement." : "Choose a body target or shoot an intact cover section."}
+      {!held && " Use Weapons to draw, reload or clear a malfunction."}</p>
     <div className="sheet-line">
       <label>Weapon<select value={weaponId} required onChange={e => { setWeapon(e.target.value); setDefense(""); }}>
         <option value="">Choose a weapon</option>
@@ -176,11 +163,12 @@ export function AttackDialog(props: CommandProps & { pending?: CombatSession["pe
           {actor.loadout.hands.filter(h => h.equipmentInstanceId === w.id).map(h => h.hand).join(" + ") || "stowed"}
         </option>)}
       </select></label>
-      <label>Target<select value={targetKey} required onChange={e => { setTarget(e.target.value); setDefense(""); }}>
+      <label>Target<select disabled={!!held} value={targetKey} required onChange={e => { setTarget(e.target.value); setDefense(""); }}>
         <option value="">{options.length ? "Choose a target" : "No targets available"}</option>
         {options.map(o => <option key={JSON.stringify(o.target)} value={JSON.stringify(o.target)}>{o.label}</option>)}
       </select></label>
     </div>
+    {held && !target && <p role="alert">Declared target unavailable. Close and forgo remaining attacks.</p>}
     {reason && <strong className="text-fnf-warning" role="alert">{reason}</strong>}
     {aim && <Summary aim={aim} />}
     {aim && !aim.issues.length && <div className="sheet-line" key={weaponId + targetKey}>

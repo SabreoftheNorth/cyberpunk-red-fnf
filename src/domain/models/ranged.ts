@@ -28,6 +28,8 @@ export interface RangedShot {
   rof: 1 | 2;
   number: number;
   damageDice: number;
+  melee?: true;
+  sectionId?: string;
 }
 
 export interface BodyDamage {
@@ -40,10 +42,23 @@ export interface BodyDamage {
   layers: { id: string; before: number; after: number }[];
   hpBefore: number;
   hpAfter: number;
+  priorStabilization?: import("./health").StabilizationState;
   critical: boolean;
   mortal: boolean;
 }
 
 export type RangedPending =
-  | { type: "damage"; declarationId: string; targetId: string; count: number }
-  | { type: "consequences"; declarationId: string; targetId: string; critical: boolean; mortal: boolean };
+  | { type: "damage"; declarationId: string; targetId: string; count: number; melee?: true; sectionId?: string }
+  | { type: "consequences"; declarationId: string; targetId: string; critical: boolean; mortal: boolean; extra?: true; rolled?: number };
+
+export interface SectionDamage {
+  declarationId: string;
+  targetId: string;
+  sectionId: string;
+  mode: BodyDamage["mode"];
+  dice: number[];
+  total: number;
+  hpBefore: number;
+  hpAfter: number;
+  excess: number;
+}

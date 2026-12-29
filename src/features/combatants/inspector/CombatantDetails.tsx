@@ -1,3 +1,4 @@
+import { bodyTable } from "../../../domain/rules/trauma";
 import { resolveSheet } from "../../../domain/rules";
 import { WORKSPACE_INDEX } from "../../../content/catalog";
 
@@ -201,14 +202,14 @@ export function CombatantDetails({
             className="flex flex-col gap-1 border border-fnf-border p-2"
           >
             <span className="break-words font-tactical text-sm font-bold text-fnf-danger">
-              {resolveInspectorName(
+              {bodyTable.find(i => i.id === injury.definitionId)?.name ?? resolveInspectorName(
                 injury.definitionId,
                 catalog.injuries,
               )}
             </span>
 
             <span className="text-[10px] text-fnf-muted">
-              {formatStateLabel(injury.location)}
+              {bodyTable.find(i => i.id === injury.definitionId)?.effect} · {formatStateLabel(injury.location)}
               {injury.side
                 ? ` · ${formatStateLabel(injury.side)}`
                 : ""}

@@ -1,11 +1,13 @@
-import { expireHolds, promptSlot } from "./holds";
+import { applyMedical, openingAction, repeatedDamage, wakeDue } from "./medical";
+import { mortal } from "../rules/trauma";
+import { finishHold, triggered, expireHolds, promptSlot } from "./holds";
 import { interruptionRulings } from "./tasks";
-import type { EncounterStatus, EncounterTransactionKind } from "../models";
+import { RED_ROUND_DURATION_SECONDS, type EncounterStatus, type EncounterTransactionKind } from "../models";
 import { resolveSheet } from "../rules";
 import { requireValid, participant, type CommandContext, type CombatCommand, type TurnCommand } from "./contracts";
-import { eligibility, prepareQueue, rollInitiative, isLive } from "./initiative";
+import { prepareQueue, rollInitiative, isLive } from "./initiative";
 
-export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "fire" | "damage" | "forgo-attack" | "declare-attack" | "cancel-attack" | "declare" | "resolve" | "cancel-check" }>;
+export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "death-save" | "consequence" | "strike" | "fire-cover" | "fire" | "damage" | "forgo-attack" | "declare-attack" | "cancel-attack" | "declare" | "resolve" | "cancel-check" }>;
 
 function status(ctx: CommandContext, current: EncounterStatus) {
   const previous = ctx.encounter.status;
@@ -14,13 +16,12 @@ function status(ctx: CommandContext, current: EncounterStatus) {
 }
 
 // Core pp. 126–127, 168. Each turn gets independent movement and Action.
-// Eligibility is an application guard until later injury and Death Save handling.
+// Keep the initiative slot even if the owner can only end the turn.
 function openTurn(ctx: CommandContext, index: number) {
   const { combat } = ctx.encounter;
   const combatantId = combat.initiative.entries[index].combatantId;
   const actor = participant(ctx.encounter, combatantId);
-  const blocker = eligibility(actor);
-  requireValid(!blocker, actor.identity.name + " · " + blocker);
+  const deathSave = mortal(actor);
   const grantedSquares = resolveSheet(actor, ctx.index.armor).stats.MOVE.effectiveValue;
   if (index === 0) {
     combat.clock.roundNumber++;
@@ -29,12 +30,12 @@ function openTurn(ctx: CommandContext, index: number) {
   const turnId = ctx.generateId();
   combat.initiative.activeCombatantId = combatantId;
   combat.currentTurn = {
-    id: turnId, combatantId, roundNumber: combat.clock.roundNumber, stage: "acting",
-    startOfTurnResolved: true, endOfTurnResolved: false, action: { status: "available" },
+    id: turnId, combatantId, roundNumber: combat.clock.roundNumber, stage: deathSave ? "start" : "acting",
+    startOfTurnResolved: !deathSave, endOfTurnResolved: false, action: openingAction(ctx.encounter, actor, combat.clock.roundNumber),
     movement: { standard: { grantedSquares, spentSquares: 0, started: false, closed: false }, run: null },
   };
   ctx.emit("turn.started", { combatantId, turnId }, [127, 168], combatantId);
-  promptSlot(ctx);
+  if (!deathSave) promptSlot(ctx);
 }
 
 export function lifecycle(ctx: CommandContext, command: LifecycleCommand): EncounterTransactionKind {
@@ -68,6 +69,8 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
       const next = initiative.entries.findIndex(e => e.combatantId === command.actorId) + 1;
       interruptionRulings(ctx, command);
       if (next === initiative.entries.length) expireHolds(ctx);
+      const actor = participant(encounter, command.actorId);
+      if (repeatedDamage(actor,ctx.footSquares)) applyMedical(ctx,actor,{ kind: "overexertion", squares: ctx.footSquares });
       emit("turn.ended", { turnId: currentTurn.id, combatantId: command.actorId }, [168], command.actorId, "player");
       clock.totalTurnsCompleted++;
       combat.currentTurn = null;
@@ -76,6 +79,11 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
       if (wrap) {
         clock.completedRounds++;
         emit("round.ended", { roundNumber: clock.roundNumber }, [168]);
+        for (const person of encounter.combatants) {
+          if (person.participation === "deployed" && wakeDue(person,clock.completedRounds * RED_ROUND_DURATION_SECONDS)) {
+            applyMedical(ctx,person,{ kind: "wake" });
+          }
+        }
       }
       openTurn(ctx, wrap ? 0 : next);
       return wrap ? "round-progression" : "turn-progression";
@@ -95,6 +103,9 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
         encounter.conclusion = { outcome: command.outcome, summary: command.summary, concludedAt: ctx.now() };
       }
       delete combat.rangedPending;
+      if (combat.pendingHeldAction?.attack) {
+        finishHold(ctx, triggered(encounter,combat.pendingHeldAction.heldActionId), "forgone", false);
+      }
       expireHolds(ctx);
       for (const task of combat.ongoingTasks) {
         if (task.status !== "in-progress") continue;

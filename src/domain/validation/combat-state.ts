@@ -73,13 +73,23 @@ export function validateCombatState(
   const ranged = combat.rangedPending;
   if (ranged) {
     const turn = combat.currentTurn;
+    const held = combat.pendingHeldAction;
+    const budget = held ? held.attack?.action : turn?.action;
     const target = encounter.combatants.find(c => c.id === ranged.targetId);
-    if (encounter.status !== "active" || !turn || combat.pendingHeldAction ||
-        !(turn.action.status === "attacking" || (turn.action.status === "spent" && turn.action.kind === "attack")) ||
-        !target || target.participation !== "deployed" || target.id === turn.combatantId ||
-        (ranged.type === "consequences" && ((!ranged.critical && !ranged.mortal) ||
+    const section = ranged.type === "damage" && ranged.sectionId
+      ? encounter.battlefield.objectLayer.objects.find(o => o.id === ranged.targetId)?.sections.find(s => s.id === ranged.sectionId)
+      : undefined;
+    const invalidTarget = ranged.type === "damage" && ranged.sectionId
+      ? ranged.melee || !section?.cover?.hitPoints.current
+      : !target || target.participation !== "deployed" || target.id === (held?.action.actorId ?? turn?.combatantId);
+    const invalidDice = ranged.type === "damage" && (ranged.melee ? ranged.count > 4 : ranged.count < 2);
+    if (encounter.status !== "active" || !turn || !budget ||
+        !(budget.status === "attacking" || (budget.status === "spent" && budget.kind === "attack")) ||
+        invalidTarget || invalidDice ||
+        (ranged.type === "consequences" && (!target || (!ranged.critical && !ranged.mortal) ||
+          (ranged.extra && !ranged.mortal) || (ranged.rolled && !ranged.critical && !ranged.extra) ||
           ranged.mortal !== (target.health.hitPoints.current < 1)))) {
-      collector.error("INVALID_RANGED_PENDING", "combat.rangedPending", "Inconsistent ranged shot.");
+      collector.error("INVALID_RANGED_PENDING", "combat.rangedPending", "Inconsistent pending attack.");
     }
   }
 
@@ -279,6 +289,19 @@ export function validateCombatState(
         "combat.pendingHeldAction.heldActionId",
         "Pending resolution references an unknown held action.",
       );
+    }
+
+    if (pending.attack || pending.action.reservedWeapons || held?.intendedAction.reservedWeapons) {
+      const budget = pending.attack?.action;
+      const validBudget = budget?.status === "available" ||
+        (budget?.status === "attacking" && budget.attackBudget.spentCapacity === 1 && budget.attackBudget.attacksPerformed === 1) ||
+        (budget?.status === "spent" && budget.kind === "attack" && budget.attackBudget?.spentCapacity === 2 &&
+          [1,2].includes(budget.attackBudget.attacksPerformed));
+      if (!validBudget || !turn || pending.interruptedTurnId !== turn.id || held?.status !== "triggered" ||
+          pending.action.kind !== "attack" || !pending.action.reservedWeapons ||
+          JSON.stringify(held.intendedAction) !== JSON.stringify(pending.action)) {
+        collector.error("INVALID_HELD_ATTACK", "combat.pendingHeldAction", "Inconsistent held attack reservation or capacity.");
+      }
     }
 
     checkCombatant(

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { attackChoiceSchema, declaration, handlingSchema, type CheckReport } from "../../domain/combat/contracts";
 import type { EncounterTransaction } from "../../domain/models";
 import {
-  EquipmentLoadoutSchema, WeaponInstanceSchema, AmmunitionStackSchema,
+  HealthStateSchema, StabilizationStateSchema, EquipmentLoadoutSchema, WeaponInstanceSchema, AmmunitionStackSchema,
   CheckModifierSchema, CombatActionIntentSchema as intent, EncounterSchema, EncounterStatusSchema,
   EntityIdSchema as id, GridPositionSchema as point, HeldActionStateSchema as hold,
   InitiativeEntrySchema, LuckStateSchema, NonnegativeIntegerSchema as count, OngoingCombatTaskSchema,
@@ -96,6 +96,16 @@ const shotCheck = object({
   actorId: id, skill: id, base: int, modifiers: z.array(object({ source: z.string(), value: int })),
   luckBefore: count, luckSpent: count, mode, initialRoll: face, additionalRoll: face.nullable(), total: int,
 });
+const attackFields = {
+  declarationId: id, targetId: id, weaponId: id, name: id, attack: shotCheck, evasion: shotCheck.nullable(),
+  dv: int, hit: z.boolean(), loadedBefore: count, malfunction: z.boolean(), rof: z.union([z.literal(1), z.literal(2)]),
+  number: count, damageDice: count, initial,
+};
+const damageFields = {
+  declarationId: id, targetId: id, mode, dice: z.array(z.int().min(1).max(6)).min(1).max(5),
+  total: count, sp: count, layers: z.array(object({ id, before: count, after: count })),
+  hpBefore: int, hpAfter: int, priorStabilization: StabilizationStateSchema.optional(), critical: z.boolean(), mortal: z.boolean(),
+};
 const transaction = object({
   id, encounterId: id, actorId: id.optional(), createdAt: time, beforeSnapshotId: id, afterSnapshotId: id,
   description: id, kind: z.enum(["setup", "initiative", "movement", "action", "turn-progression",
@@ -117,15 +127,24 @@ const transaction = object({
       declarationId: id, state: z.enum(["locked", "cancelled"]), choice: attackChoiceSchema,
       weapon: id, targetName: id, distance: count, dv: count.positive().nullable(),
     }),
-    event("ranged.shot", {
-      declarationId: id, targetId: id, weaponId: id, name: id, attack: shotCheck, evasion: shotCheck.nullable(),
-      dv: int, hit: z.boolean(), loadedBefore: count, malfunction: z.boolean(), rof: z.union([z.literal(1), z.literal(2)]),
-      number: count, damageDice: count, initial,
+    event("medical.resolved", {
+      before: HealthStateSchema, step: z.discriminatedUnion("kind", [
+        object({ kind: z.literal("injury-roll"), mode, dice: z.array(z.int().min(1).max(6)).length(2) }),
+        object({ kind: z.literal("apply-injury"), side: z.enum(["left","right"]).optional() }),
+        object({ kind: z.literal("mortality") }),
+        object({ kind: z.literal("death-save"), mode, face }),
+        object({ kind: z.literal("stabilize"), checkId: id, success: z.boolean(), dv: count }),
+        object({ kind: z.literal("overexertion"), squares: count }),
+        object({ kind: z.literal("wake") }),
+      ]), after: HealthStateSchema, message: id, grip: initial, declarationId: id.optional(),
     }),
-    event("ranged.damage", {
-      declarationId: id, targetId: id, mode, dice: z.array(z.int().min(1).max(6)).min(2).max(5),
-      total: count, sp: count, layers: z.array(object({ id, before: count, after: count })),
-      hpBefore: count.positive(), hpAfter: int, critical: z.boolean(), mortal: z.boolean(),
+    event("ranged.shot", { ...attackFields, sectionId: id.optional() }),
+    event("melee.strike", { ...attackFields, melee: z.literal(true) }),
+    event("ranged.damage", damageFields),
+    event("melee.damage", damageFields),
+    event("cover.damage", {
+      declarationId: id, targetId: id, sectionId: id, mode, dice: z.array(z.int().min(1).max(6)).min(2).max(5),
+      total: count, hpBefore: count.positive(), hpAfter: count, excess: count,
     }),
     event("attack.forgone", { turnId: id }),
     event("weapon.handled", {

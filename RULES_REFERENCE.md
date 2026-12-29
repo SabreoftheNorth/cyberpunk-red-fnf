@@ -188,3 +188,60 @@ Verified against the local Core Rulebook by **printed page**. The nine decisions
 - **Boundaries.** No melee or section resolution, Held Attacks, aimed shots, alternate modes or automatic target selection. These scope limits and recovery gates are application safeguards across enforcement modes.
 
 See [owner checks](docs/phase-3-batch-d-acceptance.md) and `tests/integration/domain/ranged.test.ts`.
+
+## Phase 3 Batch E · Melee weapons and destructible cover
+
+Verified against the locally supplied Core Rulebook by printed page.
+
+- **Official · pp. 175–176.** Resolve DEX + Melee Weapon + d10 against DEX + Evasion + d10. Defense wins ties and requires no REF threshold. Reach is 2 m/yd. Respect design handedness and the BODY 8+ one-hand exception. Light, Medium, Heavy and Very Heavy deal 1, 2, 3 and 4d6. Only Very Heavy has ROF 1. The p. 175 example resolves odd SP explicitly. Use half the highest worn body SP rounded up, so actual SP 11 stops 6. Apply penetration to HP and ablate the actual worn layers using pp. 184–186.
+- **Official · pp. 130, 169, 172–173, 182–183.** ROF 2 can split between eligible sources. A firearm can attack a specific 2 m/yd cover section against range DV. Subtract damage directly from that section. At zero it stops protecting targets and all excess is lost. A later attack requires its own declaration. Cover has no defender Check, character armor or Critical Injury roll.
+- **Previously approved decisions.** Preserve pre-roll LUCK on each eligible side, reactive Evasion outside the defender's Action, p. 342 quality effects, Chebyshev reach including diagonals, conservative direct lines and the far-square edge endpoint. Continue to gate stationary melee cover attacks. Weapon strikes expend capacity without ammunition. The p. 187 body injury and p. 186 mortality triggers suspend play after ordinary damage under the Batch D ruling.
+- **Application conventions.** Require an explicit damage step for each hit. Preserve the section at zero HP for identity, history and map rendering. Its existing geometry stops blocking movement, sight and attacks. No shields, vehicle extrapolation, unarmed attacks, special modes, Held Attacks or injury processing.
+
+See [owner checks](docs/phase-3-batch-e-acceptance.md).
+
+## Phase 3 Batch F · Body injuries, mortality and stabilization
+
+Verified against printed Core pp. 186–188 and 220–223. This batch completes the temporary Batch D and E consequence gates. Use the [owner checks](docs/phase-3-batch-f-acceptance.md) and `tests/integration/domain/medical.test.ts` for reproducible examples.
+
+### Official rules
+
+- **Wounds, pp. 186, 220.** Below maximum HP is Lightly Wounded. Below half maximum rounded up is Seriously Wounded (−2 to Actions). At less than 1 HP Mortally Wounded replaces the previous effect (−4 to Actions and −6 MOVE, minimum 1). Losing ordinary HP while already mortal from a melee or ranged attack gives another Critical Injury and +1 Death Save penalty.
+- **Body, pp. 187, 221.** At least two sixes on the damage dice cause one injury even through stopping armor. Roll 2d6, repeating a result already suffered until distinct. Each new injury deals 5 direct HP damage regardless of armor and causes no further ablation. The effects below remain untreated in this batch.
+
+| Sum | Injury | Combat effect | Added base Death Save penalty |
+|---|---|---|---|
+| 2 | Dismembered Arm | Lose arm and release its grip | 1 |
+| 3 | Dismembered Hand | Lose hand and release its grip | 1 |
+| 4 | Collapsed Lung | −2 MOVE | 1 |
+| 5 | Broken Ribs | Repeat 5 direct damage at turn end after moving over 4 m/yd on foot | 0 |
+| 6 | Broken Arm | Arm unusable, release its grip | 0 |
+| 7 | Foreign Object | Same movement damage as Broken Ribs | 0 |
+| 8 | Broken Leg | −4 MOVE | 0 |
+| 9 | Torn Muscle | −2 melee attacks | 0 |
+| 10 | Spinal Injury | No Action on the next turn, Move Action remains | 1 |
+| 11 | Crushed Fingers | −4 to Actions involving the affected hand | 0 |
+| 12 | Dismembered Leg | −6 MOVE, no dodging attacks | 1 |
+
+- **Death Saves, pp. 188, 222.** At the beginning of every mortal turn roll one d10. The face plus base and accumulated penalties must be strictly below BODY. Natural 10 always fails. Every roll increases the penalty for future saves by one. One failure means death. No Skill Check critical die or LUCK.
+- **Stabilization, pp. 222–223.** Spend one Action and beat DV 10, 13 or 15 for light, serious or mortal respectively with TECH and First Aid or Paramedic. Only successful mortal stabilization immediately sets HP to 1, resets accumulated penalty while preserving base, and causes one minute of unconsciousness. New mortal wounds during unconsciousness still require Death Saves.
+
+### Owner rulings and application conventions
+
+- Use the pre-hit HP for decision 8. Commit ordinary damage, armor and any already-mortal +1 once. Resolve the double-six injury first, then any separate injury for ordinary HP loss while already mortal. A threshold crossing alone never earns that second trigger. Direct bonus and repeated movement damage never trigger new injuries. Count traversed grid squares across movement segments, including Run, independently of terrain cost. More than two squares triggers each applicable injury at turn end.
+- The owner chooses the affected side after rolling. Release the whole weapon at the current square, including both grips if required. Use the actual attack grip for Crushed Fingers and the owner’s hand selection for other checks. A disabled hand cannot draw or be marked for a check. Use the most severe wound and all applicable injury effects with a MOVE floor of one for those losses.
+- Reactive Evasion remains outside the defender’s Action. Apply no all-Action wound penalty to that reaction. Unconscious and Dismembered Leg defenders cannot dodge. Ranged DV remains available. Core pp. 176, 187 and 223 provide no general replacement melee DV here, so melee stays gated. Dead actors cannot act, receive stabilization or be attacked.
+- Stabilize self or an adjacent patient with clear movement access. Treat the same rescuer and patient as a retry across either skill using p. 130 improved chances and the existing enforcement modes. New HP loss clears stabilization. Retain any running unconsciousness timer. Keep all initiative slots. Require explicit End turn even when incapacitated. Wake living patients at the first round boundary reaching the deadline, using completed three-second rounds (p. 168).
+- Only new injuries during play are supported. No head results, Quick Fixes, Surgery, treatment, natural healing or Held Attacks. No alternate result is invented when the entire body table is exhausted. That case remains blocked pending adjudication.
+
+## Phase 3 Batch G · Held Attacks
+
+**Printed Core rules.** Pages 127 and 168–169 allow holding one specific Action for a fixed event or later initiative position. Declare the intended target. Resolve or forgo at the trigger. Unused holds expire at round end. Move Actions and NET Actions cannot be held. Page 169 permits two attacks from ROF 2 sources, including different weapons, and one from ROF 1. Apply normal checks and LUCK (p. 130), firearms (pp. 170–173), melee (pp. 175–176), cover (pp. 182–183), damage through Death Saves (pp. 184–188) and quality (p. 342).
+
+**Owner interpretations.** Reserve the entire Attack Action with specific ready weapon instances and one existing living target or intact destructible cover section. Choose among those instances when declaring each strike. Recheck current grip, readiness, range, both lines, defense, LUCK and remaining ROF each time. A target may move into reach after reservation. No movement or equipment handling during the interruption. Both legal ROF 2 attacks must use the same target. The owner may forgo all remaining capacity, including after the first attack. A paid hit still requires its damage and consequences.
+
+- A mid-turn MOVE reduction caps standard and Run separately at new effective MOVE. Preserve every paid square and never reverse movement. A pool already at or above the cap closes. Core pp. 169 and 186–187 give the effects without this bookkeeping procedure.
+- A turn has opened before a queue-position interruption. A newly mortal combatant first saves at their next turn start under p. 188. A save already due resolves before the queue prompt. Spinal Injury removes the next Action relative to the interrupted slot. Record the attacker separately.
+- Continue all Batch F rulings, including reactive Evasion, limb selection, disability, forced weapon release, stabilization and explicit incapacitated slots. A lost weapon, destroyed section or illegal defense never authorizes substitution of another target.
+
+**Application conventions.** Queue numbers are one-based positions. The owner marks events at committed boundaries and orders simultaneous holds. One interruption resolves at a time. Explicit Resume turn closes a fully spent reservation without advancing initiative. A pending unrolled declaration can be cancelled without forfeiting. See [owner checks](docs/phase-3-batch-g-acceptance.md).

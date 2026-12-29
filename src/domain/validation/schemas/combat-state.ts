@@ -26,7 +26,7 @@ import {
 
 import {
   CombatClockSchema,
-  CombatTurnStateSchema,
+  CombatTurnStateSchema, TurnActionStateSchema,
 } from "./turns";
 
 // Held action triggers.
@@ -87,6 +87,7 @@ export const HeldActionResolutionContextSchema =
   z.strictObject({
     heldActionId: EntityIdSchema,
 
+    attack: z.strictObject({ action: TurnActionStateSchema }).optional(),
     interruptedTurnId:
       EntityIdSchema.nullable(),
 
@@ -144,9 +145,9 @@ export const EncounterCombatStateSchema =
   z.strictObject({
     rangedPending: z.discriminatedUnion("type", [
       z.strictObject({ type: z.literal("damage"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
-        count: z.int().min(2).max(5) }),
+        count: z.int().min(1).max(5), melee: z.literal(true).optional(), sectionId: EntityIdSchema.optional() }),
       z.strictObject({ type: z.literal("consequences"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
-        critical: z.boolean(), mortal: z.boolean() }),
+        critical: z.boolean(), mortal: z.boolean(), extra: z.literal(true).optional(), rolled: z.int().min(2).max(12).optional() }),
     ]).optional(),
     clock: CombatClockSchema,
 

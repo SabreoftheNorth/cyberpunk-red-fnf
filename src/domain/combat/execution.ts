@@ -3,6 +3,7 @@ import {
   requireValid, type CheckDeclaration, type CheckReport, type CombatCommand,
   type CommandContext, type TurnCommand,
 } from "./contracts";
+import { applyMedical, validateCare } from "./medical";
 import { dueHolds, finishHold, holdAction, resolveHold, triggered, triggerHold } from "./holds";
 import { handleWeapon } from "./weapons";
 import { move } from "./movement";
@@ -11,7 +12,12 @@ import { actionResult, available, basicAction, current, makeIntent } from "./tur
 
 export function guardInterruption(encounter: Encounter, command: CombatCommand) {
   if (command.type === "pause" || command.type === "resume") return;
-  if (encounter.combat.pendingHeldAction) {
+  if (encounter.combat.pendingHeldAction?.attack) {
+    requireValid(["declare-attack","cancel-attack","fire","strike","fire-cover","damage","consequence",
+      "execute-held","forgo"].includes(command.type) ||
+      (command.type === "abandon" && encounter.combat.rangedPending?.type === "consequences"),
+      "Resolve or forgo the Held Attack first.");
+  } else if (encounter.combat.pendingHeldAction) {
     requireValid(command.type === "forgo" || command.type === "execute-held" ||
       command.type === "resolve" || command.type === "cancel-check" ||
       (command.type === "declare" && command.check.useSkill?.source === "held"),
@@ -101,6 +107,12 @@ export function completeSkill(ctx: CommandContext, report: CheckReport) {
   const use = declaration.useSkill;
   if (!use) return;
   const { actor, opposition } = declaration;
+  if (use.source === "stabilize") {
+    const { patient, dv } = validateCare(ctx.encounter, ctx.catalog, declaration);
+    ctx.encounter.combat.currentTurn!.action = { status: "spent", kind: "stabilize" };
+    applyMedical(ctx, patient, { kind: "stabilize", dv, checkId: report.actor.id, success: report.actor.outcome === "success" });
+    return;
+  }
   const intent: CombatActionIntent = skillIntent(ctx.encounter, declaration) ?? {
     id, actorId: actor.actorId, kind: "use-skill", notes: declaration.task,
     skillId: actor.skillId, specialization: actor.specialization,

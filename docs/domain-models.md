@@ -791,3 +791,23 @@ The displayed Skill Base uses the existing sheet resolver, including recorded Qu
 The private draft commits one `ranged.shot` with the two check records when opposed, weapon instance, loaded count, quality consequence and shot ordinal. The existing turn budget spends one capacity for ROF 2 and both for ROF 1. The first ROF 2 attack leaves `attacking`. Movement and free handling remain possible once required damage is settled. A second legal ROF 2 shot or `forgo-attack` closes that budget. Ending a turn discards unused capacity. Existing interruptions continue to guard commands.
 
 A hit puts a required damage step in optional `combat.rangedPending`. Only matching `damage` can proceed. The separate `ranged.damage` record links the declaration, d6 faces, all affected layers, ordinary HP change and both consequence flags. These per-step events allow partial resolution without manufacturing a completed injury or a single combined armor record. If either flag is set the step becomes a persistent suspension. Only abandonment clears it in this batch. An abandoned journal retains the evidence. See [recovery](encounter-recovery.md) and [rules](../RULES_REFERENCE.md#phase-3-batch-d--single-shots-against-combatants).
+
+## Phase 3 Batch E · Shared Attack Action
+
+The existing attack pipeline in `combat/ranged.ts` now dispatches three explicit operations. Only `fire` resolves a firearm against a combatant. `strike` requires opposed dice and a melee profile. `fire-cover` requires a firearm and an exact object and section. Validation binds operation to the current lock before dice consumption. All use the existing turn budget, first equipment snapshot, command revision and damage gate. The legacy `rangedPending` field name preserves compatibility.
+
+Body damage records retain the effective stopping value and individual actual SP changes. Section damage records carry object and section identities, d6 faces, HP transition and discarded excess. A destroyed section remains on the map at zero HP. The existing geometry and battlefield presentation derive obstruction and appearance from that state.
+
+## Phase 3 Batch F · Medical transitions
+
+`rules/trauma.ts` maps untreated body injuries to movement, hand, dodge, attack and next-turn restrictions. Wounds derive from current and maximum HP. The initiative order determines the turn affected by Spinal Injury. Deployment retains the prior living, conscious, positive-HP and no-pre-existing-injuries requirements. Once play begins, eligibility is checked per operation and the roster order remains fixed.
+
+`combat/medical.ts` applies the same deterministic transition to a private command draft or isolated recovery roster. Manual and injected dice enter through the validated command boundary. A consequence command identifies the current turn and paid attack. Injury roll and application are separate commits so a side choice can survive interruption without a reroll. Injury identity uses the application transaction ID. Medical events identify the patient and carry health before and after, the step, and any pre-release equipment. Stabilization uses the existing Skill Check declaration, retry, pre-roll LUCK and resolution machinery. The check, Action expenditure and patient result commit together.
+
+Mortal turns open at the start stage. A single Death Save resolves before queue-position interruptions. Incapacitated or spinal-restricted turns use the spent Action state. The owner ends every turn. Movement damage uses committed path lengths before turn closure. Wake events occur between round end and the next opening. See [rules](../RULES_REFERENCE.md#phase-3-batch-f--body-injuries-mortality-and-stabilization).
+
+## Phase 3 Batch G · Held Attack budget
+
+The hold command accepts a typed attack intent with reserved weapon IDs and a combatant or exact cover section. Triggering creates a separate Action budget on the existing pending hold. The original turn remains current. The attack command names the holder and interrupted turn ID. Hold management commands continue to name the active turn actor and hold ID. The command guard blocks ordinary movement, handling, turn progression and nested interruptions.
+
+`combat/held-attack.ts` supplies reservation checks, actor and budget selection and the MOVE cap. The same declaration, preparation, payment, damage and medical functions handle both kinds of attacks. An interrupted injury can record both its source and the active slot for next-turn timing. Movement grants are capped at the greater of spent squares and the reduced allowance. Once the budget is spent, execute-held releases the interruption. Forgo releases unused capacity. The next due hold follows existing ordering before normal controls return.
