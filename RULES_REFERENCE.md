@@ -1,0 +1,129 @@
+# Rules reference and fidelity contract
+
+Primary authority: Cyberpunk RED Core Rulebook, printed page numbers (not PDF viewer index). Historical reference filename `Cyberpunk RED Core Compressed(3).pdf`. Owner must provide a lawful local copy or relevant excerpts. Suggested private path `references/` outside version control. This document is a navigation aid based on prior project discussions, NOT a newly verified transcription or replacement for the book. Reopen exact relevant pages before implementing. Resolve discrepancies with the owner and book, not with another game's mechanics.
+
+## Rule lookup index
+| Printed pages | Topic | Historical working understanding (verify before coding) |
+|---|---|---|
+| 126–127 | Grid and held actions | 2 m/yd squares; held actions cannot carry across rounds; movement/NET actions have restrictions. Verify exact timing. |
+| 130 | Skill checks | STAT + skill + d10; initial 10 adds one extra d10, initial 1 subtracts one extra d10; no recursive explosion. Strictly beat DV; Luck declared before roll; complementary check and extra-time bonuses subject to conditions; retry only with improved chance. Verify each exception. |
+| 168–169 | Initiative and turns | REF+d10, descending order, reroll ties; rounds 3 seconds; one Move Action and one Action; diagonal and split movement; Run adds a Move Action after using Move Action; split ROF2 attacks and special movement. Verify initiative critical-roll treatment separately. |
+| 172 | Ranged attacks | REF + relevant skill + d10 vs range DV or eligible defender's Evasion; REF 8 eligibility for ordinary ranged dodge; ties favor defender. Verify exact range boundaries and modifiers. |
+| 173 | Autofire | Separate skill/DV, 10 rounds, 2d6 damage multiplied by success margin up to weapon cap; critical injury on double six; no aimed Autofire. Verify all restrictions. |
+| 176–177 | Melee and grappling | DEX + skill vs DEX + Evasion; melee reach and ROF restrictions; melee weapons halve armor rounding up, Brawling does not. Grapple opposed Brawling, hand/weapon and movement restrictions; choke/throw direct BODY damage, special unconsciousness rules. Read full text before implementation. |
+| 182 | Cover | Full obstruction, not partial cover accuracy bonuses; destructible sections and HP; excess damage generally lost with exceptions for explosives. Verify target/section and explosive rules. |
+| 186–187 | Armor and critical injuries | Verify penetration, ablation, head/body handling, wound states and death saves. Critical injury triggered by multiple sixes on damage dice, additional direct HP damage and injury table; duplicate injury handling. Do not infer exact sequence without reading. |
+
+## Rules vs app conventions
+- Official: 2 m/yd grid, diagonal movement, MOVE stat, split movement, one Move Action and Action, ROF, range DVs, cover as obstruction, official damage/armor/injury rules.
+- App conventions: Chebyshev grid distance for eight-directional movement, Manhattan for optional four-directional grid, Euclidean straight-line measurement, Dijkstra path previews, conservative corner checks, separate vision/attack/movement channels, technical map size/history/file limits. These do not establish official ranged distance or cover adjudication. Four-directional movement is not the default official movement rule.
+- Do not add action points, percentage hit chances, half-cover bonuses, overwatch systems from XCOM, automatic enemy turns, or Fallout mechanics.
+- Rule enforcement modes planned: Strict, Assisted (intended default), Sandbox. Verify existing enum/defaults. Overrides must be explicit and logged; never silently bypass official rules. Homebrew opt-in and distinct from app convenience.
+- Manual dice and automatic dice must use same rule calculation. Luck and evasion choices belong to player. No hidden rerolls.
+- Unknown rules: inspect rulebook and existing code, state uncertainty, ask owner if behavior depends on interpretation. Do not present unverified page references as fresh verification.
+
+## Implementation record template
+For each new rule record: mechanic; printed page(s) checked; official behavior in original words of implementation summary; exceptions; inputs and outputs; tests; app convention or house-rule decision if any; unresolved questions. Avoid copying large copyrighted tables or text into public repository. Use lawful content and owner-approved distribution scope.
+
+## Phase 2 Batch A — verified 2026-12-28
+
+Checked the local Core Rulebook. Printed p. 79 is PDF page 80 in this copy. All references below use printed pagination.
+
+| Printed pages | Applied in sheet preparation |
+|---|---|
+| 72–73, 79–80 | Ten permanent STATs. Derived maximum HP = 10 + 5 × ceil((BODY + WILL) / 2). Base Death Save = BODY. Starting Humanity = EMP × 10. Current nonnegative Humanity sets EMP by its tens value. Preserve original EMP, manual HP and current pools. |
+| 79, 186 | Seriously Wounded threshold = ceil(maximum HP / 2). The penalty threshold is crossed strictly below this value. Less than 1 HP means Mortally Wounded for a living actor. Death is a separate recorded state. Display only. |
+| 82–85, 128, 130–142 | 66 skill families with linked STAT, category and seven double-cost skills. Keep Language, Local Expert, Science, Martial Arts and Play Instrument entries separate by specialization. A Level adds the effective STAT once. |
+| 72, 130, 412, 415 | LUCK pool size follows LUCK. The p. 412 NPC blocks already include relevant bonuses in Skill Bases and usually lack LUCK and Roles. Explicit NPC entries are supported. No pool is spent in preparation. |
+| 143–161 | Ten Role and ability names. Record multiple ranks. No automatic advancement, generation or ability execution. |
+| 96–97, 184–185, 350 | Highest current worn SP at each location. Apply the worst worn penalty once to REF, DEX and MOVE, minimum zero for armor. Eight standard armor definitions. Bodyweight Suit is one purchase, worn on both locations together with separate SP tracks. Only one may be worn. |
+| 94, 170, 341–342, 344–345 | Standard Medium, Heavy and Very Heavy Pistols, compatible basic bullets, magazine, hand, concealability, cost, quality and profile metadata. No attack or reload execution. |
+
+### Application conventions
+
+- Sheet entry copies existing characters. Zero STATs and 10 HP are blank-form defaults. Starting budgets, Lifepath, required creation skills and starting loadouts are outside this editor. Manual HP accepts a copied maximum without requiring a formula match.
+- Enter permanent STATs before armor. For paired NPC values, copy the adjusted Base and leave the included STAT automatic, or copy the unadjusted Base and specify the unadjusted STAT. New Base entries capture the effective STAT at save. Existing references remain fixed. Legacy entries lacking a reference start with the raw STAT. Adjusted Base = recorded Base + current effective STAT − included STAT + applicable skill modifiers outside the recorded Base. Mark embedded modifiers individually. Changing or removing an embedded bonus requires reviewing the recorded number.
+- Skill names use stable catalog IDs. Specialization text is trimmed and checked for duplicates without regard to case. A recorded effect is an owner-supplied adjustment or note, with no inferred duration or rules handler. Negative Humanity, wound consequences, injury effects, cyberware and Role Ability effects need owner review.
+- The first faction is the selected perspective. Its outgoing relationships color other factions. Missing relationships appear neutral. Colors have no effect on control.
+- Preparation, manual control, fresh reserve identities, stale-form protection, reference integrity and valid fields are editor boundaries. The enforcement adapters classify integrity and configuration errors as hard blockers in all modes. Custom sheet entry is distinct from homebrew. No new house rules or gameplay overrides.
+- Bodyweight Suit tracks pair by inventory order within each location. The editor adds, toggles and removes both tracks together. Repairs and cyberdeck interactions are outside Batch A.
+
+Automated coverage is in `core-content.test.ts` and `roster-editing.test.ts` alongside the existing domain and editor suites.
+
+## Phase 2 Batch B — verified 2026-12-28
+
+Printed Core pages in the local rulebook. The initiative and lifecycle commands use the existing Batch A sheet calculations, including worn armor (pp. 96, 184–185) and recorded NPC Bases (p. 412).
+
+| Pages | Core mechanics used in Batch B |
+|---|---|
+| 126–127, 168–169 | Roll REF + 1d10 and order descending. Roll again to break ties. Repeat the queue each round. A turn provides a Move Action up to MOVE squares and one other Action. A full round is approximately three seconds. |
+| 146 | A Solo can allocate Combat Awareness before initiative. Existing assignments persist unless changed. Each Initiative Reaction point adds one to initiative rolls. |
+| 128–130 | A Skill Check combines the relevant STAT, Skill Level, modifiers and d10. Use the linked STAT when untrained. Beat the DV or opponent strictly. A tie favors the defender. The seven named DVs run from 9 to 29. |
+| 130 | A natural 10 adds one d10. A natural 1 subtracts one d10 from the total including the 1. The additional die never chains. The resulting total still determines success. Declare LUCK before rolling, one point per +1. A new round does not refill LUCK. |
+| 130 | Apply relevant situational modifiers. An approved related success can supply +1 once, including another character's check. Complementary bonuses cannot stack. Spending four times the ordinary duration grants a single +1. Failed attempts require improved chances before retrying. |
+| 79, 186 | Seriously Wounded begins strictly below half maximum HP rounded up. Apply −2 to Actions. At less than 1 HP a living character needs separate Mortally Wounded handling. |
+
+### Owner decisions and application conventions
+
+- The owner chose a single initiative d10, including natural 1 and 10, without Skill Check criticals or LUCK. Each tied subgroup repeats effective REF + d10 with applicable initiative modifiers. Original totals remain visible. Higher unresolved groups go first. Queue positions settle only after each relevant pass is complete.
+- Preflight checks all deployed actors using the editor's deployment rules. Reserve and removed actors stay out. Unsupported automated control, dead, unconscious, Mortally Wounded or injury-bearing deployed actors block setup. These are application limits in every enforcement mode. Nobody is silently skipped. Reaction is the only editable Solo allocation here. Other allocations reserve points. Other Role effects require owner adjudication.
+- The clock displays exactly three seconds per completed round. Pause preserves the turn. Completing or abandoning clears the current turn without adding partial time. Ending a turn explicitly forfeits unused budgets. The owner chooses every participant's rolls and all turn transitions.
+- A standalone check can use any deployed participant. The owner marks Action context independently on each side for modifier scope. Serious wounds do not affect initiative. Checks spend declared LUCK on resolution, including failures. They never advance time or spend the turn Action. Extra time is attested by the owner. The workflow accepts at least 4× for one bonus and records both durations.
+- Task identity uses initiating actor plus task label with case and whitespace normalized. The owner identifies equivalent attempts, approves related successes and describes improved odds. Prior successful results in this session supply complementary bonuses. Named adjustments are owner input. Strict blocks retries without improvement. Assisted records a reason. Sandbox records the policy exception. Invalid data, stale commands and unavailable resources remain blocked.
+- Verification lives in `combat-lifecycle.test.ts`, `combat-checks.test.ts` and `session-log.test.ts`. See the [manual cases](docs/phase-2-batch-b-acceptance.md). The Phase 1 preview and older rule notes above are historical where superseded.
+
+## Phase 2 Batch C — verified 2026-12-29
+
+Rechecked the local Core Rulebook using printed pages. Skill resolution continues to use the Batch B rules above.
+
+| Pages | Official mechanics applied |
+|---|---|
+| 126–127, 168–169 | One Move Action and one other Action per turn. Ordinary movement permits up to MOVE squares at 2 m/yd per square, including diagonals. Stop on whole squares. An Action may separate movement segments. |
+| 127, 168–169 | Prone prevents use of a Move Action until Get Up spends the Action. Run uses the Action to gain an additional Move Action and requires a prior Move Action that turn and the ability to move. |
+| 127, 169 | A hold specifies the intended Action, target and a later initiative position or event. The trigger stays fixed. Execute or forgo when triggered. Holds expire within the round. Move and NET Actions cannot be held. |
+| 128, 169 | A quick task takes up to three seconds. Pay one Action per turn toward longer Skill or Object tasks at three seconds per installment. Make a Skill Check only upon full payment. Object use covers manipulation requiring no skill or other specific Action. |
+| 128–130, 186 | Use the existing check pipeline for Skill Actions, including Action modifiers, declared LUCK, critical rolls, opposition and retries. A failed check still uses its Action. |
+
+### Owner-approved interpretations
+
+- A committed standard movement segment of at least one square qualifies for Run. Retain any unspent standard allowance. Choose one pool per segment. Spending the full standard allowance also qualifies.
+- A missed installment requires an explicit retain or cancel ruling at End turn. Each affected task receives its own logged decision. The cited pages give the payment rate and leave general interruption handling open.
+- Event triggers are marked by the owner. To interrupt movement, commit a segment to the relevant square and mark the event there. A designated queue position prompts before the arriving participant acts.
+
+### Application conventions and limits
+
+- The active actor, current turn, revision, chosen pool and destination determine a move. The domain recomputes the least-cost route against current occupancy, movement-blocking cells and edges. Conservative diagonal corner checks, authored costs, optional four-directional maps and automatic route selection are application policies. A segment never borrows from another pool. Use successive destinations for waypoints.
+- Supported routes use ordinary, level, hazard-free cells with positive whole-square costs. Other terrain, changes of elevation and special traversal such as climbing, jumping and swimming are deferred. No automatic terrain consequence or free movement is inferred.
+- A long task accepts whole seconds above three. A final partial installment costs the full Action. Displayed progress stops at the required duration. Only resolving the final Skill Check commits its last installment, LUCK and result. Cancelling before rolling leaves the installment unpaid. Approved extra time must fit the declared duration.
+- Holds support quick Skill use, manual Object use and Get Up where applicable. The owner orders simultaneous queue prompts. Triggering suspends ordinary turn commands. Closing a prompt or cancelling a check leaves the interruption pending. Resolving or forgoing preserves the interrupted participant's remaining resources. Unsupported holds include Run, long-task installments and all attack forms.
+- Object use requires a declared task, target and final owner ruling. Reach, item handling, doors and map effects remain manual. Drawing, dropping, stowing and shield rules have their own distinctions on pp. 128, 169–170. No equipment execution is implied here.
+- Batch B standalone checks still provide separate adjudication. They do not contribute to a task or replace a turn Action. Structural and unsupported-operation guards apply in every mode. No new override category was added.
+
+See [owner verification](docs/phase-2-batch-c-acceptance.md) and `tests/integration/domain/combat-execution.test.ts`.
+
+## Phase 2 Batch D · verified 2026-12-29
+
+The live log and recovery preserve the accepted mechanics. Reviewed against the locally supplied Core Rulebook and the Batch B and C interpretations above. No new tabletop rule, override policy or change to combat outcomes was introduced.
+
+| Printed Core pages | Evidence carried forward |
+|---|---|
+| 126–127, 146, 168 | Effective REF, modifiers including Solo Initiative Reaction, initial d10, subsequent tied passes, queue, turns and completed rounds. The owner chose one d10 without Skill Check criticals or LUCK and preserved original scores across tied subgroup rerolls. |
+| 127–128, 168–169 | Movement segments, Run, Get Up, reserved and spent Actions, triggers, target and outcome, task installments and timing. The original unspent movement remains after Run. Only completed rounds advance the displayed clock. |
+| 128–130, 186, 412 | Recorded or level-based Skill Bases, modifiers, serious wounds, actual dice and critical adjustment, LUCK, opposition, retry rulings and complementary check use. |
+
+**Application conventions** include event identities, transaction sequencing, recording owner decisions, filtering, save timing, validation, conflict handling and resuming at the last successful revision. Retain or cancel a missed installment explicitly. The owner marks a movement event at a committed stopping square. Reload preserves a triggered hold without resolving it. Unrolled declarations are excluded from recovery. Restoring a report spends nothing and rolls nothing.
+
+See [recovery architecture](docs/encounter-recovery.md), [owner verification](docs/phase-2-batch-d-acceptance.md), `tests/integration/persistence/` and `tests/integration/ui/session-log.test.ts`.
+
+## Phase 2 Batch E · Integration review, 2026-12-29
+
+Reviewed the implemented interactions against the local Core Rulebook. No new rule or interpretation was required. The earlier batch sections retain the detailed distinctions and limitations.
+
+| Printed pages | Integrated review |
+|---|---|
+| 79–80, 96, 184–186, 412 | Sheet-derived HP, Humanity, non-stacking SP, one worst armor penalty, wound threshold and already-combined NPC Bases. Effective REF and MOVE feed initiative and movement. |
+| 126–130, 146, 168–169 | Initiative, Solo Reaction, rounds, movement and Action costs, held triggers, long tasks, opposed checks, critical dice, LUCK and retry rulings. |
+
+The owner-selected initiative die policy, tied-subgroup order, qualifying Run segment, retained standard allowance, explicit missed-task rulings and manual movement triggers remain in force. The owner adjudicates eligibility and narrative effects of object use. Terrain routing, measurement previews, transaction identity, persistence and refusal of stale commands are application conventions. The duplicate-ID guard is an integrity check in every rule mode. It has no tabletop cost or override.
+
+See `tests/integration/phase-two.test.ts` and [integrated owner checks](docs/phase-2-final-acceptance.md).

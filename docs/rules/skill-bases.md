@@ -78,15 +78,13 @@ a Skill Check succeeds.
 Skill modifiers supplied to the resolver must
 already have been approved by the relevant rules.
 
-Automatic equipment, cyberware, Role Ability,
-and injury modifier generation remains pending.
+The Batch A sheet editor captures the current effective STAT for new recorded Bases unless the owner sets a specific reference. It uses the existing raw STAT fallback when opening a legacy Base. Worn armor and explicit owner adjustments flow through resolveSheet. Automatic cyberware, Role Ability and injury modifiers remain pending.
 
 The removal or alteration of bonuses already
 embedded in a recorded NPC Skill Base requires
 explicit adjustment of that recorded baseline.
 
-Character creation restrictions and official
-Skill Level limits are validated separately.
+The sheet editor copies existing sheets without enforcing creation budgets or advancement limits.
 
 ## Source Files
 

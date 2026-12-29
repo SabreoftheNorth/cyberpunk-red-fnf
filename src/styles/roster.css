@@ -1,0 +1,59 @@
+.roster-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(960px, 96vw);
+  color: var(--color-fnf-text);
+  background: var(--color-fnf-surface);
+  border: 1px solid var(--color-fnf-border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-tactical);
+  font-size: 14px;
+}
+.roster-dialog::backdrop { background: rgb(0 0 0 / 74%); }
+.roster-dialog form { display: flex; flex-direction: column; max-height: 92dvh; }
+.roster-dialog header, .roster-dialog footer {
+  padding: 14px 22px;
+  background: var(--color-fnf-elevated);
+}
+.roster-dialog footer [role=alert] { color: var(--color-fnf-warning); font-size: 13px; }
+.roster-dialog h2, .roster-dialog h3 {
+  font: bold 23px var(--font-tactical);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.roster-dialog h3 { font-size: 17px; color: var(--color-fnf-friendly); margin-top: 6px; }
+.roster-dialog .sheet-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+}
+.roster-dialog .sheet-body > * { flex-shrink: 0; }
+.roster-dialog .sheet-line { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.roster-dialog .sheet-card {
+  padding: 12px;
+  background: var(--color-fnf-elevated);
+  border: 1px solid var(--color-fnf-border);
+  border-radius: var(--radius-panel);
+}
+.roster-dialog .sheet-card > * + .sheet-check,
+.roster-dialog .sheet-card > .grid { margin-top: 10px; }
+.roster-dialog label, .roster-dialog p { color: #a8bdca; font-size: 12px; overflow-wrap: anywhere; }
+.roster-dialog label { display: grid; gap: 5px; min-width: 0; }
+.roster-dialog .sheet-line > label { flex: 1 1 105px; }
+.roster-dialog .sheet-check { display: flex; align-items: center; align-self: center; }
+.roster-dialog input:not([type=checkbox]), .roster-dialog select, .roster-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: var(--radius-tactical);
+  border: 1px solid var(--color-fnf-border-strong);
+  background: var(--color-fnf-inset);
+  color: var(--color-fnf-text);
+  font-size: 14px;
+}
+.roster-dialog input[type=number] { font-family: var(--font-data); }
+.roster-dialog :disabled { opacity: .65; }
+.roster-dialog :focus-visible { outline: 2px solid var(--color-fnf-friendly); outline-offset: 2px; }

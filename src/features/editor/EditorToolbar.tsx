@@ -77,7 +77,7 @@ export function EditorToolbar() {
   const [showNewDialog, setShowNewDialog] =
     useState(false);
 
-  const [tab, setTab] =
+  const [selectedTab, setTab] =
     useState<PaletteTab>(
       tool === "deploy-combatant"
         ? "deployment"
@@ -86,6 +86,8 @@ export function EditorToolbar() {
           ? "objects"
           : "terrain",
     );
+
+  const tab = tool === "deploy-combatant" ? "deployment" : selectedTab;
 
   const { columns, rows } =
     encounter.battlefield.grid.dimensions;

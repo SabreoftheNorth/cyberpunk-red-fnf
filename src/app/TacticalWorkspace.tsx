@@ -1,3 +1,7 @@
+import { useMovementPlan } from "../features/combat/useMovementPlan";
+import { CombatControls } from "../features/combat/CombatControls";
+import { sessionLog } from "../features/combat-log/session-log";
+import { RED_ROUND_DURATION_SECONDS } from "../domain/models";
 
 import { useEffect, useMemo } from "react";
 import { Grid3X3 } from "lucide-react";
@@ -9,7 +13,8 @@ import {
 
 import { Panel } from "../components/ui";
 
-import { WAREHOUSE_CONTENT } from "../domain/fixtures";
+import { WORKSPACE_CONTENT } from "../content/catalog";
+import { RosterControls } from "../features/combatants/RosterControls";
 
 import {
   CombatantRoster,
@@ -19,8 +24,8 @@ import {
   InitiativeTimeline,
 } from "../features/initiative/InitiativeTimeline";
 
-import type {
-  FactionPresentationMap,
+import {
+  getFactionPresentation,
 } from "../features/combatants/presentation";
 
 import {
@@ -71,6 +76,7 @@ export function TacticalWorkspace({
     (state) => state.mode,
   );
 
+  const movement = useMovementPlan(encounter);
   const { initiative, clock } = encounter.combat;
 
   // Presentation state
@@ -124,41 +130,16 @@ export function TacticalWorkspace({
         combatant.id === selectedCombatantId,
     ) ?? null;
 
-  // Temporary faction presentation perspective
+  const factions = useMemo(
+    () => getFactionPresentation(encounter.factions),
+    [encounter.factions],
+  );
 
-  const factions: FactionPresentationMap =
-    useMemo(() => {
-      const referenceFactionId =
-        encounter.combatants.find(
-          (combatant) =>
-            combatant.identity.name === "Vilde Østenstad",
-        )?.factionId ??
-        encounter.combatants[0]?.factionId;
-
-      return Object.fromEntries(
-        encounter.factions.factions.map(
-          (faction) => [
-            faction.id,
-            {
-              name: faction.name,
-              tone:
-                referenceFactionId === undefined
-                  ? "neutral"
-                  : faction.id === referenceFactionId
-                    ? "friendly"
-                    : "hostile",
-            },
-          ],
-        ),
-      );
-    }, [
-      encounter.factions.factions,
-      encounter.combatants,
-    ]);
-
-  const previewLog = useMemo(
-    () => createPreviewLog(encounter),
-    [encounter],
+  const session = useEncounterStore(state => state.session);
+  const preview = !session && encounter.status !== "preparation";
+  const log = useMemo(
+    () => preview ? createPreviewLog(encounter) : sessionLog(encounter, session),
+    [encounter, preview, session],
   );
 
   return (
@@ -168,6 +149,7 @@ export function TacticalWorkspace({
       header={
         <AppHeader
           onOpenDesignPreview={onOpenDesignPreview}
+          status={preview ? undefined : encounter.status}
           showWorkspaceControls
         />
       }
@@ -178,7 +160,7 @@ export function TacticalWorkspace({
           combatants={encounter.combatants}
           factions={factions}
           roundNumber={clock.roundNumber}
-          elapsedSeconds={clock.completedRounds * 3}
+          elapsedSeconds={clock.completedRounds * RED_ROUND_DURATION_SECONDS}
           selectedCombatantId={selectedCombatantId}
           onSelect={selectCombatant}
         />
@@ -186,6 +168,8 @@ export function TacticalWorkspace({
 
       roster={
         <CombatantRoster
+          controls={mode === "edit" && encounter.status === "preparation" &&
+            <RosterControls key={encounter.id} encounter={encounter} selected={selectedCombatant} />}
           combatants={encounter.combatants}
           factions={factions}
           selectedCombatantId={selectedCombatantId}
@@ -221,9 +205,10 @@ export function TacticalWorkspace({
           }
         >
           <BattlefieldViewport
+            movement={movement}
             key={encounter.id}
             encounter={encounter}
-            catalog={WAREHOUSE_CONTENT}
+            catalog={WORKSPACE_CONTENT}
             factions={factions}
           />
         </Panel>
@@ -233,7 +218,7 @@ export function TacticalWorkspace({
         <CombatantInspector
           combatant={selectedCombatant}
           factions={factions}
-          catalog={WAREHOUSE_CONTENT}
+          catalog={WORKSPACE_CONTENT}
           active={
             selectedCombatant !== null &&
             selectedCombatant.id ===
@@ -245,17 +230,22 @@ export function TacticalWorkspace({
       actions={
         mode === "edit" ? (
           <EditorToolbar />
+        ) : !preview ? (
+          <CombatControls key={encounter.id} movement={movement} />
         ) : (
           <ActionToolbar
             encounter={encounter}
-            weapons={WAREHOUSE_CONTENT.weapons}
+            weapons={WORKSPACE_CONTENT.weapons}
           />
         )
       }
 
       log={
         <CombatLogPanel
-          log={previewLog}
+          key={encounter.id}
+          preview={preview}
+          participants={encounter.combatants}
+          log={log}
           collapsed={logCollapsed}
           onToggleCollapsed={toggleLogCollapsed}
         />

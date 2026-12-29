@@ -1,0 +1,34 @@
+# Phase 2 Batch D · Live log and local recovery
+
+## What reload restores
+
+The workspace keeps one rolling save per browser profile and site origin. Open the same protocol, host and port. Check the header for **Saved** and a revision before closing the tab. On startup **Restored** identifies the revision loaded. Select this control for details and the time of the last good save. Preparing a battlefield restores Edit Mode. Once the owner locks initiative, the recovered workspace uses Combat Mode through completion or abandonment.
+
+Creating or importing a battlefield replaces the rolling save on the next successful write. The development Warehouse preview never replaces it. Editor undo, active form drafts, movement previews, viewport selection, camera, log filters and open dialogs are local UI state. Reopening a triggered interruption may require **Resolve Held Action**, or **Resume** first if paused. Ordinary play remains blocked until the decision is made.
+
+A pre-roll declaration locks play in the current tab. Its pending revision is excluded from autosave. A reload returns to the preceding saved state, including any previously triggered hold or paid task installment. After resolution the committed report includes the original check inputs, both sides when applicable, the authorization, final rolls and balances. Cancellation preserves the transaction notes without a report. The command history continues to support retries and consumed complementary bonuses.
+
+## Boundaries and data flow
+
+1. `src/main.tsx` starts the coordinator once before mounting the workspace. A read failure or a blocked read after five seconds still opens the workspace. A late response cannot replace play.
+2. `src/stores/recovery-store.ts` connects the existing encounter store to `src/services/persistence/autosave.ts`. The subscriber skips open editor transactions, unrolled checks, previews and duplicate or older revisions. The end of a brush stroke can publish its final revision without incrementing it again. Mode changes follow the established editor policy for visible edits.
+3. `captureRecovery` selects encounter, revision, ordered transactions and resolved reports. The encounter includes combatants, equipment, battlefield, clock, initiative, Action and both movement pools, held declarations, interruption, tasks and conclusion. No store methods, editor undo, UI store, generated log text or historical map copies enter the wire format.
+4. The coordinator serializes writes in publication order. It validates the JSON representation before writing. `database.ts` uses the existing Dexie dependency with IndexedDB database `cyberpunk-red-fnf`, database version 1, table `recovery`, key `latest`. The row contains the key, save time, revision, JSON data and a Web Crypto SHA-256 digest for accidental corruption. Local data is unencrypted. This digest is no protection against deliberate rewriting.
+5. A single read/write transaction compares the current row with the last successful read or write, checks increasing revision and puts the new row. No deletion precedes the put. Another tab changing the row, even at the same revision, blocks the stale writer. The saved revision advances only after commit.
+6. `recovery-schema.ts` defines recovery payload version 1 separately from database, domain encounter and battlefield template versions. `recovery.ts` checks strict schemas, catalog and domain validation, queue and turn consistency, transaction ownership and continuity, event sequence and context, recorded combat balances, positions, holds, tasks, check reports and LUCK. A valid result is published in one store update. No command handler or random source runs during restore.
+7. Prior transactions form a read-only prefix in `session.archivedTransactions`. The latest encounter becomes one independent snapshot using the existing last snapshot ID, revision and timestamp. New history begins there and continues event numbering. Use `committedTransactions(session)` for the complete log or the next save. No historical undo snapshots or checkpoint UI are introduced.
+8. `sessionLog` projects events in sequence order. It links resolved checks by ID to the recorded breakdown and resolves names against the locked roster. Rule references belong to individual events. Application decisions can have no Core reference. The log distinguishes the acting participant from the interrupted turn owner and records the source of Action payment.
+
+## Failure handling
+
+| Header | Effect and owner options |
+|---|---|
+| Saving | The last completed write is the recovery point. Wait for Saved before leaving. |
+| Draft · memory only | Finish the editor stroke or resolve or cancel the declaration. |
+| Recovery unavailable · memory only | The read failed or the row is damaged, invalid or from an unsupported version. Existing data is left alone. Retry storage after the cause is resolved. |
+| Save failed · memory only | A write or outgoing validation failed. The prior successful row remains. Retry save on a stable encounter or make a later valid change. |
+| Save conflict · memory only | The stored encounter changed, or retry found data after local play began. Review local changes before reloading. Reload discards those changes and uses the saved encounter. |
+
+The store has no automatic merge, migration, deletion of rejected rows, multiple slots, named checkpoints, combat undo, external transfer or guaranteed save on tab close. Clearing site data or losing a profile removes its recovery data. The complete journal grows with play and is validated and written as a unit. Quota limits and write latency depend on browser and encounter size. A template export contains reusable battlefield data only. Existing encounter JSON codecs are unchanged.
+
+See the [owner checks](phase-2-batch-d-acceptance.md) and the focused tests under `tests/integration/persistence/` and `tests/integration/ui/session-log.test.ts`.

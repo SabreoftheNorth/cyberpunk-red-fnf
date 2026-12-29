@@ -50,7 +50,7 @@ export const AttackModeSchema =
     "custom",
   ]) satisfies z.ZodType<AttackMode>;
 
-export const ActionTargetSchema =
+export const SingleActionTargetSchema =
   z.discriminatedUnion("type", [
     z.strictObject({
       type: z.literal("combatant"),
@@ -73,13 +73,17 @@ export const ActionTargetSchema =
     }),
 
     z.strictObject({
+      type: z.literal("self"),
+    }),
+  ]);
+
+export const ActionTargetSchema =
+  z.discriminatedUnion("type", [
+    ...SingleActionTargetSchema.options,
+    z.strictObject({
       type: z.literal("area"),
 
       positions: z.array(GridPositionSchema),
-    }),
-
-    z.strictObject({
-      type: z.literal("self"),
     }),
 
     z.strictObject({
@@ -103,6 +107,7 @@ export const CombatActionIntentSchema =
       EntityIdSchema.optional(),
 
     skillId: EntityIdSchema.optional(),
+    specialization: EntityIdSchema.optional(),
 
     customHandlerId:
       EntityIdSchema.optional(),
@@ -121,6 +126,7 @@ export const OngoingCombatTaskSchema =
     requiredSeconds: FiniteNumberSchema,
 
     investedSeconds: FiniteNumberSchema,
+    lastInvestedTurnId: EntityIdSchema.optional(),
 
     status: z.enum([
       "in-progress",

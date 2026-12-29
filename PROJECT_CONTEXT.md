@@ -1,0 +1,56 @@
+# Project context — Cyberpunk RED: Friday Night Firefight Companion
+
+Handoff date: 2026-12-28. Owner works on Linux, repository `~/Documents/Projects/cyberpunk-red-fnf`. This is an unofficial personal companion for solo Cyberpunk RED tabletop campaigns. It is not a video-game adaptation or a replacement for the rulebook. The owner wants book-accurate tactical combat with less bookkeeping, not automated storytelling or an XCOM clone.
+
+## Product vision
+Prepare reusable maps, create combatants, deploy them, roll initiative, execute legal turns and attacks, track HP/SP/ammunition/injuries/statuses, and preserve encounters locally. Support manual dice and automatic dice, manual control of every actor, transparent calculations, reversible/checkpointed state where appropriate, and modular content. Intended desktop workspace: initiative/round/time at top, roster left, battlefield center, inspector right, actions below, collapsible combat log. Dark cyberpunk visual language with cyan friendly, red hostile and amber primary accents. Owner uses 1920x1080 desktop display. UI inspiration from classic Fallout and XCOM is purely visual/interaction-oriented.
+
+Campaign motivation: Cyberpunk: Edgerunners — The Kiji Connection, set in 2045, starring Vilde Østenstad, a former Arasaka Kiji netrunner, and Luna Zamora. Corporate espionage is the narrative focus. Campaign characters in development fixtures are synthetic test data, not authoritative sheets. Vilde's custom cyberdeck/quickhack/Sandevistan combination is a campaign house rule, not a general RED rule; defer implementation until approved expansion work. Do not hardcode campaign characters or story into the engine.
+
+## Technical architecture
+React + TypeScript + Vite; Tailwind CSS; React Konva/Konva canvas; Zustand stores; Zod schemas; Vitest; Dexie/IndexedDB for local encounter recovery; PWA later. Fonts Inter, Rajdhani, JetBrains Mono. Modular monolith: domain models, factories, validation, serialization, rules and geometry; application commands/history; UI features and stores; content and persistence boundaries. Verify exact paths and versions locally. No backend/account requirement for core functionality.
+
+- `src/domain/models`: typed encounter, battlefield, combatant, equipment, factions, combat state, history and content identities.
+- `src/domain/factories`: creation of encounters, battlefields, objects, cover, templates and instances; shared identity/context/metadata helpers. Use fresh instance IDs and avoid sharing mutable inventory between actors.
+- `src/domain/validation`: structural Zod schemas and semantic validators; catalog index for reference checking. ContentSource uses `origin`, NOT `type`. Custom battlefield source is `{ origin: "custom", packId: "user-battlefields" }`.
+- `src/domain/serialization`: versioned encounter and battlefield JSON. Separate reusable template from live encounter save. Never treat a template as a complete combat checkpoint.
+- `src/domain/geometry`: grid distance, spatial index, line tracing, pathfinding. Geometry is advisory until explicitly connected to rules.
+- `src/domain/fixtures`: WAREHOUSE_CONTENT and warehouse/combat state fixtures. Limited development catalog, not a comprehensive official equipment library.
+- `src/features/editor`: battlefield creation, terrain/object/deployment editors and palettes, grouped brush transactions, history, template extraction and instantiation, file controls.
+- `src/features/battlefield`: viewport, camera, scene, toolbar, measurement session/overlay/panel.
+- `src/stores`: encounter, editor and UI state. Keep UI selection/camera separate from domain state. Editor history separate from combat history.
+- `tests/unit`: domain, feature/editor and store tests. Existing tests are regression contracts, not proof of complete rule coverage.
+
+## Current implementation
+
+**2026-12-28 update** — Phase 2 Batch A was accepted by the owner (16/16 manual checks, 1,791 tests). Start a new battlefield in Edit Mode to access the roster sheet controls. Batch A is committed locally at `9ba83a5`. Batch B implements commands, standalone Skill Checks, initiative and lifecycle in memory. Automated checks passed (1,813 tests). [Manual acceptance](docs/phase-2-batch-b-acceptance.md) passed 20/20. The owner approved a local Batch B commit and Batch C implementation only.
+
+Deploy participants and switch to Combat Mode. Prepare initiative locks the editor for the lifetime of the session. The Warehouse fixture remains a preview. Live commands use `dispatchCombat(expectedRevision, command)` and a separate combat history. Closing an encounter permits starting a new battlefield. Since Batch D, reload restores the last successfully saved revision on this origin. See DEVELOPMENT_LOG.md and RULES_REFERENCE.md for implementation details and scope.
+
+**2026-12-29 update** — Batch B was committed locally at `11a37a4`. Batch C adds committed movement segments, Get Up, Run, Held Actions and quick or multi-turn Skill and Object Actions. Use the live toolbar in a fresh encounter. Actions → Use a Skill spends the active participant's Action upon resolution. Skill Check remains standalone adjudication. Object effects and event triggers require owner input. The full check passed 1,834 tests. [Batch C owner acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. The owner approved a local Batch C commit and Batch D implementation only.
+
+**2026-12-29 · Batch D** — Batch C is committed locally at `a5f1788`. The live log now includes recorded calculations, Action costs, LUCK, rule and transaction details, and participant and round filtering. [Local recovery](docs/encounter-recovery.md) uses one validated Dexie save. Wait for **Saved** before closing. Unrolled checks and unfinished edits stay in memory. Read and write failures allow in-memory play. The complete check passed 1,856 tests. [Batch D owner checks](docs/phase-2-batch-d-acceptance.md) passed 23/23. The owner authorized a local Batch D commit and Batch E verification only.
+
+**2026-12-29 · Batch E** — Batch D passed all 23 owner checks and is committed locally at `fdb5231`. Integrated verification passed 1,861 tests and a 1920 × 1080 browser run. Command IDs are checked against the restored journal as well as the live history. See the [verification report](DEVELOPMENT_LOG.md#phase-2-batch-e) and [13 final owner checks](docs/phase-2-final-acceptance.md). The owner confirmed 13/13 final checks and officially accepted Phase 2. The local checkpoint is `phase-2-complete`. The branch `phase-3-weapon-resolution` starts at the same commit. Phase 3 planning and implementation await separate authorization.
+
+### Phase 1 handoff baseline
+Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
+
+At Phase 1 handoff the encounter lifecycle was modeled only. Batch B wires preparation, initiative, active, paused, completed and abandoned states. Existing development fixture has active initiative/turn for display. Do not mistake fixture data or disabled action buttons for completed execution. Edit/Combat workspace mode is distinct from encounter lifecycle status. New blank encounters start in preparation. Deployment is preparation-only. Combat controls are read-only/disabled where unimplemented.
+
+Battlefield editor supports dimensions 1–100 each, 2 m/yd squares, default terrain and sparse overrides, object placement/removal, cell/edge section data, cover HP, combatant reserve/deploy/reposition, camera zoom/pan/fit/reset, grid and coordinates. Current object placement UI is limited to 1x1 objects. Geometry uses separate movement/vision/attack obstruction channels; occupancy separate; zero-HP cover/open door considered nonblocking by spatial index. Dijkstra path preview and conservative supercover tracing; these are not automatic official rulings.
+
+Editor history stores immutable before/after encounter references, default limit 50, groups continuous strokes, clears redo on new edits, resets on encounter replacement/mode transition. Undo/redo does not restore UI selection as historical state; invalid selection is cleared. Keyboard shortcuts Ctrl/Meta+Z, Shift+Z, Ctrl/Meta+Y, excluding editable fields/dialogs. Brush cancellation rolls back failed strokes; interrupted gestures normally commit.
+
+Battlefield templates clone layout, regenerate object/section/cover/background identities, reset surviving cover HP, clear object runtime state and deployment layer, exclude combatants/factions/combat state. Removed objects cannot be reconstructed. Authored door state is currently lost. Background asset IDs retained but binaries not bundled. Import creates fresh preparation encounter, validates JSON and domain/catalog references, asks before replacing current encounter, resets editor/UI/history and enters Edit Mode. Format `cyberpunk-red-fnf-battlefield`, v1, `.battlefield.json`, 10 MiB cap. UI currently uses warehouse catalog. Full encounter serialization exists but persistent autosave/library not yet integrated.
+
+## Important technical debt / review targets
+- Batch A replaced the temporary faction heuristic with directed relationships viewed from the first faction. The owner can change perspective in Manage factions.
+- Deployment validation and spatial index may disagree on open doors, destroyed cover or edge sections. Committed movement and its preview both use the spatial index. The preparation gate still uses the Phase 1 deployment validator.
+- Measurement session may retain stale state on external tool changes; panel height changes may shift viewport. Verify before fixing.
+- File import uses loadEncounter then setMode(edit), not one atomic store action; evaluate if lifecycle observers make this unsafe.
+- Template normalization discards authored door configuration and deployment zones; document until explicit support is approved.
+- No full combat execution, persistent library, checkpoints, comprehensive content, cyberware or netrunning yet.
+
+## Acceptance philosophy
+Owner values accuracy over speed, but wants less copy/paste overhead. Codex may inspect/edit files and run tests directly within approved scope. Keep prior behavior unless a rule or bug justifies change. Report uncertainty, don't silently make product decisions. Manual acceptance belongs to owner. See ROADMAP.md and RULES_REFERENCE.md.

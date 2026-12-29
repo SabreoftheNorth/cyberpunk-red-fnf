@@ -1,9 +1,11 @@
+import type { OngoingCombatTask } from "./actions";
 
 import type {
   EntityId,
   EncounterId,
   CombatantId,
   RuleReference,
+  RuleMode,
 } from "./common";
 
 import type {
@@ -38,7 +40,7 @@ import type {
 } from "./actions";
 
 import type {
-  HeldActionStatus,
+  HeldActionStatus, HeldActionState,
 } from "./held-actions";
 
 import type {
@@ -84,11 +86,16 @@ export interface CombatRuleOverrideRecord {
   reason: string;
 
   actionId?: EntityId;
+  stateRevision?: number;
+  mode?: RuleMode;
+  authorization?: "explicit-override" | "sandbox-policy";
+  violationId?: string;
 
   ruleReferences: RuleReference[];
 }
 
 export interface CombatEventPayloadMap {
+  "task.changed": { task: OngoingCombatTask; decision: "progress" | "completed" | "retain" | "cancel" };
   "encounter.status-changed": {
     previous: EncounterStatus;
     current: EncounterStatus;
@@ -134,6 +141,8 @@ export interface CombatEventPayloadMap {
   };
 
   "action.resolved": {
+    payment: "turn" | "held" | "installment";
+    runGranted?: number;
     result: ActionResolutionRecord;
   };
 
@@ -149,6 +158,7 @@ export interface CombatEventPayloadMap {
 
   "check.resolved": {
     result: CheckResolutionRecord;
+    luck: { before: number; spent: number; after: number };
   };
 
   "movement.resolved": {
@@ -227,6 +237,7 @@ export interface CombatEventPayloadMap {
 
   "held-action.changed": {
     heldActionId: EntityId;
+    hold: HeldActionState;
     previous: HeldActionStatus | null;
     current: HeldActionStatus;
   };

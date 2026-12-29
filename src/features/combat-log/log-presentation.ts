@@ -99,6 +99,8 @@ export function filterCombatLog(
           entry.category,
           entry.severity,
           entry.message,
+          entry.transactionId, entry.eventId, entry.turnId, entry.eventType,
+          ...(entry.audit ?? []),
           ...(entry.details ?? []),
         ]
           .join(" ")

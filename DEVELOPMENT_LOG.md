@@ -1,0 +1,172 @@
+# Development log and session handoff
+
+## 2026-12-28 — Phase 1 accepted
+Owner confirmed 1765 automated tests and all 24 final integrated manual checks. Earlier Phase 1.8.5 manual acceptance 20/20. No new code in Phase 1.9; acceptance and milestone documentation only. Git commit/tag/branch suggested but not independently confirmed. Next Phase 2.1 after orientation and plan approval.
+
+### Milestone history (reported, not independently rerun)
+- Phase 1.7.5 measurement interface: distance, path, visibility/attack overlay and panel; preview only. 1574 tests after measurement engine batch; later UI acceptance confirmed.
+- Phase 1.8.1 history engine: 32 tests, cumulative 1606. Immutable before/after snapshots, grouped transactions, bounded history.
+- Phase 1.8.2 store integration: 43 tests, cumulative 1649. Atomic editor change publication, history resets on mode/load, undo/redo.
+- Phase 1.8.3 history UI: 26 tests, cumulative 1675; 28 manual checks. Keyboard shortcuts, stroke interruption handling, selection synchronization.
+- Phase 1.8.4 templates: 42 tests, cumulative 1717. Owner corrected ContentSource `type` to `origin`; regression coverage added subsequently. Template layout only, fresh identities.
+- Phase 1.8.5 files: 48 tests, cumulative 1765. Schema/domain validation, catalog checks, versioned JSON, file UI, confirmation and reset. 20 manual checks passed.
+- Phase 1.9: 24 manual checks passed: preparation, tactical tools, history/reuse, workspace mode integration and desktop usability.
+
+### Local verification commands
+`git status --short --branch`, `git log -5 --oneline`, `git tag --list`, `npm run check`, `npm run dev`. Inspect package.json first. `npm run check` historically includes app/test typecheck, lint, Vitest and production build. Do not claim a new run until observed. Do not overwrite owner changes or recreate existing tags.
+
+### Next-session preflight
+Check actual branch, existing milestone docs, baseline test count and rulebook availability. Identify existing dice, initiative, turn, movement and action primitives before planning. Report differences from this handoff. Do not begin implementation without owner approval of Phase 2 plan.
+
+### Ongoing log format
+Append date, milestone, scope, files changed, rules/pages checked, decisions and rationale, automated commands/results, owner manual acceptance status, unresolved defects/limitations, next action. Keep historical entries; correct inaccurate claims explicitly. Record actual Git checkpoint only after verification.
+
+## 2026-12-28 — Phase 2 Batch A implemented, owner acceptance pending
+
+The owner approved the five-batch plan and authorized Batch A only. Work remains uncommitted on `phase-2-combat-execution` at HEAD `893ac77`. The preflight tree was clean. The Phase 1 branch tip `ace777c` contains template and file work after the existing tag at `0127da9`. No tag, dependency or housekeeping changes.
+
+### Files and decisions
+
+- Content in `src/content/core/index.ts` and `src/content/catalog.ts` adds 66 skills, ten Roles, eight armor types, three standard pistols and compatible basic ammunition alongside the warehouse fixture catalog.
+- Domain changes cover `factories/combatant.ts`, `models/armor.ts`, `rules/character-sheet.ts`, `rules/index.ts` and the catalog, sheet, equipment and encounter validators. Reused the effective STAT and Skill Base resolvers. Duplicates receive independent equipment, injury and status identities and remapped references.
+- Preparation changes cover `stores/encounter-store.ts`, the roster and deployment editors, EditorToolbar, TacticalWorkspace, AppHeader, CombatantRoster, RosterControls, FactionEditor, SheetIdentity, SheetSkills, SheetGear, SheetStatus, sheet-fields, presentation, inspector components and helpers, index.css and roster.css. A saved draft creates one editor change. Deployment and manual control remain separate from sheet entry.
+- The two new suites are `tests/integration/domain/core-content.test.ts` and `tests/unit/stores/roster-editing.test.ts`. Updated PROJECT_CONTEXT, ROADMAP, RULES_REFERENCE, roster, inspector, effective STAT and skill base documentation. See [owner checklist](docs/phase-2-batch-a-acceptance.md).
+- Verified printed Core pp. 72–73, 79–85, 94, 96–97, 128, 130–143, individual Role headings through 161, 170, 184–186, 341–342, 344–345, 350, 412 and 415. RULES_REFERENCE records the calculation decisions and application conventions. No character creation budgets, attack execution, house rules or automatic adjudication were added.
+
+### Observed checks
+
+- Preflight `npm run check` passed 1,765 tests across 55 files.
+- Focused Vitest runs passed 33 catalog/equipment tests, 167 roster/editor/import tests, 56 inspector/presentation/UI tests and 26 new tests. These groups overlap. The first roster run had three failures from a case-sensitive expectation in a new test for the existing Luck error message. Corrected that assertion and reran successfully.
+- An intermediate full Vitest run passed 1,786 tests. Final `npm run check` passed both TypeScript checks, Oxlint, **1,791/1,791 tests in 57 files**, and the production build. The existing Vite warning remains (854.86 kB minified JS). No warning configuration changes.
+- Temporary local headless Brave smoke check at 1920×1080 exercised faction creation and assignment, both sheet modes, paired SP, equipment, status adjustments, NPC Base recalculation and modifier exclusion, duplication/removal, deployment, reserve, undo/redo and mode changes. Corrected a temporary browser label selector during the run. No browser tooling was installed.
+
+### Boundaries and next step
+
+Owner manual acceptance is pending. In-memory preparation only. Battlefield templates still exclude actors. Other gear can be recorded in notes. No automatic Role, injury, wound penalty, negative Humanity, equipment repair or timed-effect handling. The development encounter, initiative timeline and combat log remain previews. Stop here until the owner completes the checklist and explicitly authorizes Batch B.
+
+## 2026-12-28 — Phase 2 Batch A accepted
+
+Owner confirmed all 16 manual checks passed, specifically including armor penalties and SP stacking. No outstanding defects were reported. Updated the Batch A checklist, roster notes, project context and roadmap. Baseline rerun passed 1,791 tests across 57 files. Owner authorized a local Batch A commit and implementation of Batch B only. No Batch B commit or Batch C work authorized.
+
+## 2026-12-28 — Phase 2 Batch B implemented, owner acceptance pending
+
+Verified local Batch A checkpoint `9ba83a5` on `phase-2-combat-execution`. Git was clean immediately after the commit. The baseline rerun passed 1,791 tests in 57 files. Batch B remains uncommitted. No push, tag, dependency, PostScript or build-warning configuration changes.
+
+### Changed files and decisions
+
+- `src/domain/combat/contracts.ts` and `commands.ts` define strict typed inputs, injected services, a private draft, event sequencing, transaction and snapshot creation, and validation. `src/stores/encounter-store.ts` owns the session, command receipts and revision. Stale, invalid and out-of-phase requests leave the store unchanged. Changing editor history or replacing an encounter cannot silently replace a live session.
+- `src/domain/combat/initiative.ts` and `lifecycle.ts` validate deployment, eligibility and Solo Initiative Reaction, retain each original score and reroll tied subgroups. Start, End turn, Pause, Resume, Complete and Abandon require owner input. The queue and selected actor remain independent. Extracted the existing deployment validator into `src/domain/validation/deployment.ts` and preserved the editor exports in `src/features/editor/deployment-editor.ts` so terrain and occupancy are rechecked before setup locks.
+- `src/domain/combat/declarations.ts` and `checks.ts` stage fixed-DV and opposed checks through the existing sheet, modifier, LUCK, dice, enforcement and resolution helpers. The locked declaration binds both sides to one revision. Manual faces are validated before automatic draws. Success and failure both commit LUCK and consume approved one-use bonuses. Reports retain declarations and full overrides. `src/domain/models/combat-events.ts` adds optional override audit fields.
+- UI changes in `src/app/TacticalWorkspace.tsx`, `src/components/layout/AppHeader.tsx`, `src/features/editor/WorkspaceModeSelector.tsx` and `src/features/initiative/InitiativeCard.tsx` distinguish preparation, fixture preview and live sessions. Added `CombatControls.tsx`, `CommandDialog.tsx`, `InitiativeDialog.tsx` and `CheckDialog.tsx` under `src/features/combat/`. Added `src/features/combat-log/session-log.ts` to project committed events through the existing filterable panel.
+- New tests in `tests/integration/domain/combat-lifecycle.test.ts`, `combat-checks.test.ts` and `tests/integration/ui/session-log.test.ts` share `tests/integration/domain/combat-driver.ts`. Updated PROJECT_CONTEXT, ROADMAP, RULES_REFERENCE, the roster and toolbar notes, and the pipeline and enforcement docs. Added the [20-item owner checklist](docs/phase-2-batch-b-acceptance.md).
+
+### Core and owner rulings
+
+Rechecked printed Core pp. 126–130, 146, 168–169 and 186 locally. Reused Batch A calculations from pp. 79–80, 96, 184–185 and 412. The owner selected a single initiative d10 without LUCK or Skill Check criticals, repeated within tied groups with original scores preserved. The display counts three seconds per completed round. Checks are standalone adjudication. The owner identifies Action context, related successes, time spent and improved odds. Retry matching uses initiating actor and normalized task name. Strict blocks a retry without improvement, Assisted requires an explicit reason and Sandbox logs the policy exception. See RULES_REFERENCE for app guards and unsupported cases.
+
+### Observed verification
+
+- Focused Vitest runs passed 7 encounter-store tests, 8 initial lifecycle tests, 55 combined lifecycle and check tests, and 23 store and command tests after extracting deployment validation. The expanded focused run passed **102 tests across 6 files** for combat, log, deployment, pipeline and store behavior. These counts overlap.
+- `npm run check` passed application and test TypeScript checks, Oxlint, **1,813/1,813 tests in 60 files** (22 new tests) and the production build. Vite still reports the existing chunk-size warning. The main minified JS chunk measured 909.46 kB. `git diff --check` passed.
+- Local headless Brave smoke at 1920×1080 passed. The UI created and deployed Advanced and Quick NPC sheets, resolved a Solo tie and manual critical, awarded an opposed tie to the defender, logged an Assisted retry reason, reopened and cancelled pending checks, paused and resumed, completed three rounds at 00:09 and concluded with a negotiated outcome. A fresh battlefield cleared session state. A second setup used a synthetic preparation fixture to exercise automatic initiative and abandonment. During an intermediate rerun the temporary script read a separate Vite module instance and failed to find the LUCK field. Binding the script to the module URL already loaded by the page fixed the harness. The complete smoke sequence then passed. No browser tooling was installed.
+
+### Remaining boundaries
+
+Session history, locks and reports are in memory. Reloading loses them. Combat undo, durable restore and expanded log work remain deferred. No automatic turn selection, timed-effect expiration, general Role resolution, Death Saves, movement execution, turn Actions, weapon attacks or damage resolution. Unsupported deployed actors block preparation and require owner review. Manual acceptance remains pending. Stop here until the owner reviews Batch B and explicitly authorizes any commit or Batch C work.
+
+## 2026-12-28 — Phase 2 Batch B accepted
+
+The owner confirmed all 20 manual checks passed and authorized the local Batch B commit and Batch C implementation only. Updated the acceptance checklist, project context and roadmap. The pre-commit baseline rerun passed 1,813 tests across 60 files. No Batch C commit or Batch D work is authorized.
+
+## 2026-12-29 — Phase 2 Batch C implemented, owner acceptance pending
+
+Verified the accepted Batch B checkpoint `11a37a4` on `phase-2-combat-execution`. The previous session stopped after the domain work and partial UI integration. On resumption, 11 tracked files differed from Batch B and eight new files were present. These included the movement preview, viewport integration, Action dialogs, check bindings and 15 execution tests. CombatControls still lacked its movement prop, dialog wiring and interruption prompts. The log still used fallback labels. Preserved the in-progress work and finished those connections.
+
+### Files and decisions
+
+- `src/domain/combat/` adds `movement.ts`, `turn-actions.ts`, `execution.ts`, `tasks.ts` and `holds.ts`. Updated `contracts.ts`, `commands.ts`, `checks.ts` and `lifecycle.ts`. Extended `src/domain/models/actions.ts`, `combat-events.ts` and `src/domain/validation/schemas/actions.ts` for specialization, installment identity, supported targets and task events.
+- `src/app/TacticalWorkspace.tsx`, `src/features/battlefield/BattlefieldScene.tsx` and `BattlefieldViewport.tsx` connect the existing canvas and path overlay. Combat UI changes include `CombatControls.tsx`, `CheckDialog.tsx`, `ActionDialogs.tsx`, `MovementControls.tsx`, `useMovementPlan.ts` and `turn-presentation.ts`. The existing `src/features/combat-log/session-log.ts` displays the new event types.
+- `tests/integration/domain/combat-execution.test.ts` covers 20 movement, Action, interruption and boundary scenarios. Added one integration case to `tests/integration/ui/session-log.test.ts`. Updated project context, roadmap, rules reference, toolbar, roster and skill pipeline notes. Added the [20-item manual checklist](docs/phase-2-batch-c-acceptance.md).
+- Rechecked printed Core pp. 127–128 and 168–169. Continued the Batch B check pipeline (pp. 128–130, 186). Run is available after at least one committed standard square and leaves the rest of that allowance available. Movement recomputes the route at commit. Holds lock trigger, action and target, support explicitly marked events at segment stops, and prompt at queue positions. The owner orders simultaneous holds. Missed installments require a logged retain or cancel ruling. See RULES_REFERENCE.md for the distinctions between Core mechanics, owner decisions and app restrictions.
+
+### Verification
+
+- On resume all 36 combat integration tests passed. TypeScript found the missing movement prop. After wiring the toolbar, Oxlint identified a test helper named like a React hook and a mixed component/hook module. Renamed the helper and split out the movement hook. The original 15 test cases and assertions were retained.
+- Focused Vitest runs passed 37 combat/log tests, then 117 and finally **122 across six files** including pathfinding and spatial index. Counts overlap. Review corrected an inaccurate Run detail label and excluded zero-cost terrain from supported routes.
+- Two temporary headless Brave runs on loopback Vite at 1920×1080 passed without uncaught browser exceptions. Used synthetic Warehouse preparation data with two and three actors. Exercised real canvas clicks, invalid and cancelled previews, segmented movement, Run, prone Get Up, queue and event holds, held opposed checks, LUCK, pause and resume, quick and multi-turn object and skill use, mandatory interruption decisions, hold expiry, conclusion and standalone checks. The expanded run covered the expiry warning, simultaneous triggers, forgoing and task cancellation. No browser tooling was installed. The local server was stopped afterward.
+- Complete `npm run check` passed both TypeScript checks, Oxlint, **1,834/1,834 tests across 61 files** (1,813 baseline plus 21 new) and the production build. The existing Vite chunk warning remains, with 937.07 kB minified JS. No warning configuration changes. `git diff --check` passed.
+
+### Boundaries
+
+Ordinary movement only. Special traversal, elevation changes, hazards, automatic object effects, weapon attacks and damage remain outside this batch. Holds support quick Skill or Object use and Get Up. Combat sessions remain in memory. No persistence or Batch D changes, dependencies, tags, PostScript edits or Batch C commit. Stop for owner acceptance and explicit approval.
+
+## 2026-12-29 — Phase 2 Batch C accepted
+
+The owner confirmed all 20 manual checks passed with no outstanding defects. Updated the checklist, project context and roadmap. Verified the expected 32-file working tree against Batch B at `11a37a4`. The pre-commit Vitest rerun passed 1,834/1,834 tests in 61 files and `git diff --check` passed. Owner authorized a local Batch C commit and Batch D implementation only.
+
+## 2026-12-29 — Phase 2 Batch D implemented, owner acceptance pending
+
+Committed the accepted Batch C changes locally as `a5f1788` after the 1,834-test rerun and staged-file review. Verified a clean working tree immediately afterward. Batch D is uncommitted. Owner testing remains open in the [23-check acceptance guide](docs/phase-2-batch-d-acceptance.md).
+
+### Changes and decisions
+
+- `src/domain/combat/{contracts,commands,checks,execution,turn-actions,tasks,holds}.ts` and `src/domain/models/{combat-events,combat-log}.ts` preserve the committed transaction prefix across restore, continue sequence numbering and record LUCK balances, payment source, Run grant and the original held intent and trigger. No combat rule change. Rechecked printed Core pp. 126–130, 146, 168–169, 186 and 412 against the approved interpretations. No discrepancy identified.
+- `src/features/combat-log/{session-log,log-presentation}.ts`, `CombatLogPanel.tsx`, `src/app/TacticalWorkspace.tsx` and `src/styles/layout.css` extend the existing panel with participant and round filters, ID search, an optional larger view, detailed calculations, rule pages and event context. Development messages remain explicitly isolated in the fixture preview.
+- `src/services/persistence/{database,autosave,recovery-schema,recovery}.ts` and `src/stores/recovery-store.ts` implement [one rolling recovery save](docs/encounter-recovery.md). Dexie was installed and the service directory reserved. No database or tables had been defined. Added the recovery table, ordered writes, atomic comparison with the last good row, strict validation and read/write error handling. The payload stores one encounter plus its committed journal and reports. No prior map copies, editor history, uncommitted check, UI store or command replay. Battlefield template v1 and encounter JSON codecs remain unchanged.
+- `src/main.tsx`, `src/components/layout/{AppHeader,RecoveryStatus}.tsx`, the combat CheckDialog, CombatControls and InitiativeDialog, and editor BattlefieldFileControls and NewBattlefieldDialog expose save and recovery state, exclusions and replacement warnings. Updated project context, roadmap, rules, domain, toolbar and roster documentation.
+- Added `tests/integration/persistence/{autosave,recovery}.test.ts` and extended `tests/integration/ui/session-log.test.ts`. Added 19 persistence and 3 log cases. Covered incomplete strokes, pending declarations and holds, failed and delayed storage, retries, ordering, competing writers, invalid records, lifecycle, equipment, HP, status, tasks, Action balances, opposed and critical rolls, LUCK, transaction filters and repeated recovery.
+
+### Verification
+
+- Overlapping focused Vitest runs passed 50 combat/log/recovery tests, 15 persistence tests, 58 combined tests and finally 24 persistence/log tests. Corrected a readonly test input caught by TypeScript. Complete `npm run check` passed both TypeScript projects, Oxlint, **1,856/1,856 tests across 63 files** and production build. All 1,834 baseline cases retained. Vite still warns about the minified JS chunk at 1,055.58 kB (318.84 kB gzip). No dependency, tag or warning configuration changes.
+- Two isolated headless Brave runs against loopback Vite at 1920 × 1080 used disposable Warehouse preparation data, real controls, canvas moves, IndexedDB and full page reloads. Compared encounter, revision, journal and reports after preparation, partial initiative, round start, spent Run, triggered hold, paused interruption, task progress, unrolled opposed interruption, committed opposed check and conclusion. The draft test matched the preceding stable revision. Verified log filters, Results, task decisions, expiry, active play after restore and damaged-row fallback. The final run also verified the enlarged panel, two actual tabs racing to replace the same save and a forced IndexedDB transaction abort followed by reload of the last good row. No uncaught browser exceptions. No owner checks marked complete.
+
+### Limits and stop point
+
+Local storage depends on browser profile, origin, quota and retention. Wait for Saved before leaving. The journal grows with the encounter. Invalid or newer data blocks replacement. In-memory play continues, with no automatic migration or merge. Earlier combat and editor limitations remain. No Phase 5 libraries, checkpoints or combat undo, no attack or damage execution, and no Batch E work. Await explicit owner approval before committing Batch D or beginning Batch E.
+
+## 2026-12-29 — Phase 2 Batch D accepted
+
+The owner confirmed 23/23 manual checks passed with no outstanding defects. Reviewed the 39 Batch D files against `a5f1788`. The pre-commit rerun passed all 1,856 tests across 63 files. Updated the checklist, context and roadmap. The owner authorized the local Batch D commit and Batch E verification only.
+
+<a id="phase-2-batch-e"></a>
+## 2026-12-29 — Batch E integrated verification
+
+Reviewed the 39 accepted Batch D files and reran 1,856/1,856 tests across 63 files before committing locally at `fdb5231`. Verified a clean tree immediately afterward. The owner subsequently passed all 13 [final checks](docs/phase-2-final-acceptance.md).
+
+### Findings and changes
+
+- Reproduced an integrity defect using a restarted injected ID generator. After recovery, the active history validator only sees the new suffix. A command could publish a reused archived transaction ID, causing the next recovery validation to reject the journal. This was a synthetic collision test. No random UUID collision was observed during normal play.
+- Updated `src/domain/combat/commands.ts` to reserve prior transaction, snapshot and event IDs from both history segments and reject blank or reused IDs during command construction. The failed command leaves the published state unchanged. Existing command ordering, dice rules and owner decisions are preserved.
+- Added five cases in `tests/integration/phase-two.test.ts`. Two cover integrated preparation, sheet and deployment history, template v1 and encounter serialization, geometry, deterministic combat and restoration. Three inject archived transaction, event and snapshot ID collisions. An initial test assumed the template envelope used `schemaVersion`. Inspection confirmed the existing field is `formatVersion`. Corrected the assertion without changing either codec.
+- Updated project context, roadmap, rules reference, development log and final acceptance guide. No dependency, tag, PostScript, warning configuration or later-phase changes.
+
+### Integrated evidence
+
+| Area | Observed result |
+|---|---|
+| Domain and commands | Reviewed pure domain imports and command validation. No React, Zustand, Konva, Dexie or browser storage dependency found in domain logic. Stale and duplicate resolutions left store identity intact. Earlier drafts, turns and LUCK balances remained unchanged. |
+| Preparation and compatibility | Edited factions and advanced/quick sheets, deployed actors, undid and redid deployment. Verified HP 40, worn Medium Armorjack, effective REF 6 and MOVE 5, directed factions, preserved encounter JSON before combat and after conclusion. Template v1 produced a fresh map with empty roster and factions. |
+| Dice and resources | Injected 10 and 1 for initiative and 10, 2 and 4 for opposed dice. Observed initiative 16 and 7, one square spent, opposed totals 19 and 16, LUCK 5 to 4 and exactly one spent Action. A stale resolve consumed no dice. Recovery and conclusion used no additional rolls and retained contiguous event sequences. |
+| Rule review | Rechecked printed Core pp. 79–80, 96, 126–130, 146, 168–169, 184–186 and 412. No new mechanical discrepancy identified in the reviewed paths. Owner adjudication and application conventions remain documented separately in RULES_REFERENCE.md. |
+| Automated checks | Focused run passed 70/70 across seven files. Complete `npm run check` passed both TypeScript projects, Oxlint, 1,861/1,861 tests across 64 files and Vite build. Baseline 1,856 plus five new tests. Existing chunk warning remains at 1,055.85 kB minified JS, 318.93 kB gzip. |
+
+### Browser smoke testing
+
+Used loopback Vite, headless Brave at 1920 × 1080 and isolated disposable profiles. Seeded synthetic Warehouse preparation through the store, edited a roster name, exercised undo/redo and round-tripped template data through the file helpers. Used actual toolbar controls, dialogs and canvas clicks for measurements and combat. This does not exercise every form or the OS file picker.
+
+- Distance, movement path and sight left the revision unchanged. The open diagonal measured 2 m/yd on grid, 2.83 m/yd straight and cost one square. An intermediate automation repeat clicked an adjacent square during panel resizing. After allowing layout to settle the post-fix run passed the intended coordinates. No production layout change was made.
+- Compared encounter, revision, transactions and reports at ten reload points from preparation through partial initiative, round start, Run, triggered and paused holds, task progress, an unrolled held check, opposed resolution and conclusion. The unrolled draft returned to the preceding committed interruption.
+- Exercised Get Up, segmented movement, manual object rulings, quick and long Skill Actions, retention, expiry, results and log filters. Verified conflict handling in two tabs, transaction abort preserving the last save and rejection of a damaged row with in-memory play. The final run passed without uncaught browser exceptions.
+
+### Limitations and readiness
+
+Archive identity checking scans history per command. The active session retains per-command snapshots until reload. Recovery stores one current encounter plus its growing journal. Long-session latency, storage quota and additional browsers have not been benchmarked. The single-origin rolling save has no merge or migration UI. The existing bundle warning remains. Special movement and automated object effects remain outside the current scope.
+
+The command, resource, geometry, event and recovery boundaries are suitable for Phase 3 planning after owner acceptance. Future event variants must extend the strict recovery schema and consistency checks together with the log. Verify weapon rules against the local Core before any future implementation. No attack execution, damage, advanced systems or Phase 5 features were introduced.
+
+## 2026-12-29 — Phase 2 officially accepted
+
+The owner confirmed all 13 final integrated checks passed. Updated the acceptance record, project context and roadmap. The closure rerun of `npm run check` passed both TypeScript projects, Oxlint, 1,861/1,861 tests across 64 files and the production build. The existing Vite chunk-size warning remains.
+
+The annotated tag `phase-2-complete` marks the accepted commit on `phase-2-combat-execution`. The local branch `phase-3-weapon-resolution` starts at that checkpoint. No Phase 3 planning or implementation is authorized.

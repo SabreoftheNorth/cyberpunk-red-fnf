@@ -108,9 +108,7 @@ or other combat resources.
 
 It does not persist dice or override records.
 
-Manual dice providers are synchronous. Interactive
-manual dice entry will require a staged application
-workflow that locks declarations before revealing dice.
+Manual dice providers are synchronous. Phase 2 Batch B stages the interaction in `src/domain/combat/declarations.ts` and `checks.ts`. The declaration locks both participants, modifiers, bonuses, LUCK and source before dice entry. Resolving validates every manual face before automatic draws. The command commits both resulting pools, consumes approved bonuses and records the report and events atomically. Cancelling before rolling spends nothing. The standalone workflow leaves all turn budgets intact.
 
 Malformed input and inconsistent dice records throw
 errors rather than returning gameplay failures.
@@ -138,3 +136,9 @@ src/domain/rules/skill-check-pipeline.ts
 tests/unit/domain/check-dice.test.ts
 
 tests/integration/domain/skill-check-pipeline.test.ts
+
+## Phase 2 Batch C
+
+An optional `useSkill` declaration binds a roll to a quick Action, final task installment or triggered hold. The domain validates the current turn and any previously fixed actor, target, skill, specialization and task before dice. The acting side always applies Action modifiers. Opposed checks for held and multi-turn work require the declared combatant target.
+
+The command commits the result and resource changes together on success or failure. A held check spends the reserved Action. An ordinary quick check spends the active Action. A final task check pays the remaining installment and closes the task. Cancelling a pending roll spends nothing and preserves the underlying task or triggered hold. See Core pp. 127–130, 168–169 and the application conventions in RULES_REFERENCE.md.

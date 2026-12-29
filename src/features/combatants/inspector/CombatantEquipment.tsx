@@ -101,7 +101,7 @@ export function CombatantEquipment({
 
                   {equipped.length > 1 && (
                     <span className="text-[10px] text-fnf-warning">
-                      Multiple armor pieces
+                      Effective SP {Math.max(...equipped.map((piece) => piece.currentSP))}
                     </span>
                   )}
                 </div>

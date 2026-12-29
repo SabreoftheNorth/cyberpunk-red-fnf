@@ -2,6 +2,7 @@
 import type {
   CombatantInstance,
   FactionId,
+  FactionState,
 } from "../../domain/models";
 
 export type FactionTone =
@@ -109,4 +110,16 @@ export function getCombatantHealthTone(
   }
 
   return "success";
+}
+
+// UI convention. Owner selects perspective by moving a faction to the front.
+// Relationships are directional and never grant or restrict control.
+export function getFactionPresentation(state: FactionState): FactionPresentationMap {
+  const perspective = state.factions[0]?.id;
+  const relations = new Map(state.relationships
+    .filter((r) => r.fromFactionId === perspective)
+    .map((r) => [r.toFactionId, r.disposition]));
+  return Object.fromEntries(state.factions.map(({ id, name }) => [
+    id, { name, tone: id === perspective ? "friendly" : relations.get(id) ?? "neutral" },
+  ]));
 }

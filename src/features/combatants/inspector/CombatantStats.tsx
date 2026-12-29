@@ -76,8 +76,7 @@ export function CombatantStats({
       </div>
 
       <p className="text-[10px] text-fnf-muted">
-        Effective values include recorded STAT
-        modifiers.
+        Includes worn armor, recorded Humanity and STAT modifiers.
       </p>
     </InspectorSection>
   );

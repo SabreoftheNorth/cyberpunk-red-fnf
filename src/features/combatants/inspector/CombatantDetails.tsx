@@ -1,3 +1,5 @@
+import { resolveSheet } from "../../../domain/rules";
+import { WORKSPACE_INDEX } from "../../../content/catalog";
 
 import {
   BookOpen,
@@ -37,6 +39,7 @@ export function CombatantDetails({
   combatant,
   catalog,
 }: CombatantDetailsProps) {
+  const sheet = resolveSheet(combatant, WORKSPACE_INDEX.armor);
   const skills =
     getInspectorSkills(
       combatant,
@@ -56,34 +59,40 @@ export function CombatantDetails({
           </p>
         )}
 
-        {skills.map((skill) => (
-          <div
-            key={`${skill.id}-${skill.specialization ?? ""}`}
-            className="flex items-center gap-2 border-b border-fnf-border pb-1 last:border-b-0"
-          >
-            <div className="min-w-0 flex-1">
-              <span className="break-words text-xs">
-                {skill.name}
+        {skills.length > 0 && <p className="text-[10px] text-fnf-muted">Sheet value → current Skill Base</p>}
+        {skills.map((skill) => {
+          const def = WORKSPACE_INDEX.skills?.get(skill.id);
+          const base = def && sheet.skill(def, skill.specialization ?? undefined);
+          return (
+            <div
+              key={`${skill.id}-${skill.specialization ?? ""}`}
+              className="flex items-center gap-2 border-b border-fnf-border pb-1 last:border-b-0"
+            >
+              <div className="min-w-0 flex-1">
+                <span className="break-words text-xs">
+                  {skill.name}
+                </span>
+
+                {skill.specialization && (
+                  <p className="text-[10px] text-fnf-muted">
+                    {skill.specialization}
+                  </p>
+                )}
+              </div>
+
+              <span className="font-data text-[9px] text-fnf-muted">
+                {skill.mode === "level"
+                  ? "LVL"
+                  : "BASE"}
               </span>
 
-              {skill.specialization && (
-                <p className="text-[10px] text-fnf-muted">
-                  {skill.specialization}
-                </p>
-              )}
+              <span className="font-data text-sm text-fnf-text">
+                {skill.value}
+                {base && <span className="ml-2 text-fnf-friendly">→ {base.finalBase}</span>}
+              </span>
             </div>
-
-            <span className="font-data text-[9px] text-fnf-muted">
-              {skill.mode === "level"
-                ? "LVL"
-                : "BASE"}
-            </span>
-
-            <span className="font-data text-sm text-fnf-text">
-              {skill.value}
-            </span>
-          </div>
-        ))}
+          );
+        })}
       </InspectorSection>
 
       <InspectorSection
@@ -250,7 +259,7 @@ export function CombatantDetails({
               className="flex flex-col gap-1 border border-fnf-border p-2"
             >
               <span className="break-words font-tactical text-sm font-bold">
-                {resolveInspectorName(
+                {effect.definitionId === "sheet-effect" ? "Sheet effect" : resolveInspectorName(
                   effect.definitionId,
                   catalog.statusEffects,
                 )}
@@ -262,6 +271,12 @@ export function CombatantDetails({
                 )}
               </span>
 
+              {[...effect.statModifiers, ...effect.skillModifiers].map((mod) => (
+                <span key={mod.id} className="font-data text-[11px]">
+                  {"stat" in mod ? mod.stat : resolveInspectorName(mod.skillId, catalog.skills)}
+                  {" "}{mod.value > 0 ? "+" : ""}{mod.value}
+                </span>
+              ))}
               {effect.notes && (
                 <p className="text-xs text-fnf-muted">
                   {effect.notes}

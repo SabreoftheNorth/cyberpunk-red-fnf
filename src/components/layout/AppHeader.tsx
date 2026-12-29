@@ -1,4 +1,5 @@
 
+import { RecoveryStatus } from "./RecoveryStatus";
 import { Crosshair, Monitor } from "lucide-react";
 
 import { Button, StatusLabel } from "../ui";
@@ -10,11 +11,13 @@ import {
 export interface AppHeaderProps {
   onOpenDesignPreview: () => void;
   showWorkspaceControls?: boolean;
+  status?: string;
 }
 
 export function AppHeader({
   onOpenDesignPreview,
   showWorkspaceControls = false,
+  status,
 }: AppHeaderProps) {
   return (
     <header
@@ -56,12 +59,10 @@ export function AppHeader({
         )}
 
         <StatusLabel tone="neutral" indicator>
-          Read-only
+          {status ?? "Read-only"}
         </StatusLabel>
 
-        <StatusLabel tone="primary">
-          Development
-        </StatusLabel>
+        {showWorkspaceControls ? <RecoveryStatus /> : <StatusLabel tone="primary">Development</StatusLabel>}
 
         <Button
           size="sm"

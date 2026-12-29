@@ -21,6 +21,7 @@ export function WorkspaceModeSelector() {
     (state) => state.setMode,
   );
 
+  const locked = useEncounterStore(state => !!state.session);
   const options = [
     {
       id: "edit" as const,
@@ -52,10 +53,12 @@ export function WorkspaceModeSelector() {
           <button
             key={option.id}
             type="button"
+            disabled={locked && !active}
+            title={locked && !active ? "Editor locked for this combat session" : undefined}
             aria-pressed={active}
             onClick={() => changeMode(option.id)}
             className={[
-              "flex h-7 items-center gap-1.5",
+              "flex h-7 items-center gap-1.5 disabled:opacity-40",
               "rounded-tactical border px-2",
               "font-tactical text-xs font-bold uppercase",
               active

@@ -13,8 +13,7 @@ Cyberpunk RED Core Rulebook:
 
 General STAT calculation infrastructure implemented.
 
-Automatic generation of armor, wound-state, injury,
-cyberware, and status-effect modifiers remains pending.
+Phase 2 Batch A adds resolveSheet in src/domain/rules/character-sheet.ts. It supplies worn armor (pp. 96, 184–185), recorded Humanity (p. 80) and active owner-entered STAT modifiers. Wound consequences, injuries, cyberware and automatic effect generation remain pending.
 
 ## Calculation
 

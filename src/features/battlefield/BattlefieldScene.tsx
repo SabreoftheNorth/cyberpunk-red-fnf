@@ -31,6 +31,7 @@ import { useEncounterStore } from "../../stores/encounter-store";
 import { useEditorStore } from "../../stores/editor-store";
 
 interface BattlefieldSceneProps {
+  moving?: boolean;
   encounter: Encounter;
   catalog: BattlefieldCatalog;
   factions: FactionPresentationMap;
@@ -38,6 +39,7 @@ interface BattlefieldSceneProps {
 }
 
 export function BattlefieldScene({
+  moving,
   encounter,
   catalog,
   factions,
@@ -132,7 +134,7 @@ export function BattlefieldScene({
         tokens={tokens}
         zoom={camera.zoom}
         selectable={
-          tool === "inspect" &&
+          !moving && tool === "inspect" &&
           (
             workspaceMode === "combat" ||
             editorTool === "inspect"
