@@ -1,3 +1,4 @@
+import { guardRanged, rangedCommand } from "./ranged";
 import { attackDeclaration } from "./attack-declaration";
 import { guardInterruption, turnCommand } from "./execution";
 import { validateDeploymentPosition } from "../validation/deployment";
@@ -64,7 +65,8 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
       used.add(tx.id);
       for (const event of tx.events) {
         used.add(event.id);
-        if (command.type === "weapon" && event.type === "weapon.handled" &&
+        if ((command.type === "weapon" || command.type === "fire") &&
+            (event.type === "weapon.handled" || event.type === "ranged.shot") &&
             event.actorId === command.actorId) firstWeaponChange = false;
       }
     }
@@ -106,9 +108,13 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
     },
   };
   guardInterruption(encounter, command);
+  guardRanged(encounter, command.type);
   let kind: EncounterTransactionKind;
-  requireValid(!session.pendingAttack || command.type === "cancel-attack", "Cancel the pending attack declaration first.");
-  if (command.type === "declare-attack" || command.type === "cancel-attack") {
+  requireValid(!session.pendingAttack || command.type === "fire" || command.type === "cancel-attack", "Fire or cancel the pending attack declaration first.");
+  if (command.type === "fire" || command.type === "damage" || command.type === "forgo-attack") {
+    kind = "action";
+    session = rangedCommand(ctx, session, command);
+  } else if (command.type === "declare-attack" || command.type === "cancel-attack") {
     kind = "action";
     session = attackDeclaration(ctx, session, command, transactionId);
   } else if (command.type === "declare" || command.type === "resolve" || command.type === "cancel-check") {

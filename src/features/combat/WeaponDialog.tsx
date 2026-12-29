@@ -81,7 +81,7 @@ export function WeaponDialog(props: CommandProps) {
   const ground = encounter.combatants.flatMap(a => a.inventory.weapons.filter(w => w.droppedAt));
   return <CommandDialog {...props} title={"Weapons · " + actor.identity.name}>
     <p>Action {turn.action.status} · Drawing selects the weapon. Selection is a free app control.
-      Dropped weapons stay on the ground. Pickup and attack execution are unavailable.</p>
+      Dropped weapons stay on the ground. Pickup is unavailable. Use Declare attack for single shots.</p>
     {!carried.length && <p>No carried weapons.</p>}
     {carried.map(w => <WeaponCard key={w.id} weapon={w} actor={actor} available={available}
       commit={handling => send({ type: "weapon", actorId: actor.id, turnId: turn.id, weaponId: w.id, handling })} />)}

@@ -85,6 +85,7 @@ export interface EncounterNarrative {
 // Combat progression.
 
 export interface EncounterCombatState {
+  rangedPending?: import("./ranged").RangedPending;
   clock: CombatClock;
 
   initiative: InitiativeState;

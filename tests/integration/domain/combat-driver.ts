@@ -38,5 +38,5 @@ export function driver(sequence: number[] = [], configure?: (actors: CombatantIn
     const turn = read().encounter.combat.currentTurn!;
     send({ type: "end-turn", actorId: turn.combatantId, turnId: turn.id });
   }
-  return { ids, random, send, reject, read, roll, start, end };
+  return { restore: store.setState, ids, random, send, reject, read, roll, start, end };
 }

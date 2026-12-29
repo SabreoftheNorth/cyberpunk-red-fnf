@@ -1,3 +1,4 @@
+import { faces } from "./dice-input";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import { CORE_SKILLS } from "../../content/core";
@@ -158,7 +159,7 @@ export function CheckDialog(props: CommandProps & { reports: CheckReport[]; sele
   </CommandDialog>;
 }
 
-function ManualDice({ role }: { role: Role }) {
+export function ManualDice({ role }: { role: Role }) {
   const [face, setFace] = useState("");
   return <div className="sheet-line mt-3">
     <label>Manual d10<input name={role} type="number" min={1} max={10} required value={face}
@@ -166,11 +167,6 @@ function ManualDice({ role }: { role: Role }) {
     {[1, 10].includes(Number(face)) && <label>Extra d10 · {Number(face) === 1 ? "subtract" : "add"}
       <input name={role + "extra"} type="number" min={1} max={10} required /></label>}
   </div>;
-}
-
-function faces(data: FormData, role: Role) {
-  return data.has(role) ? { initialRoll: Number(data.get(role)),
-    additionalRoll: data.has(role + "extra") ? Number(data.get(role + "extra")) : undefined } : undefined;
 }
 
 function Breakdown({ side, role, result, reports }: {

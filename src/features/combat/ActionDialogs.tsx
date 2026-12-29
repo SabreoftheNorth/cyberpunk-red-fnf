@@ -178,6 +178,7 @@ export function EndDialog(props: CommandProps) {
     })),
   })} actions={<Button variant="primary" type="submit">Confirm end turn</Button>}>
     <p>End {name}’s turn and forfeit unused movement and Action? This advances the queue.</p>
+    {encounter.combat.currentTurn?.action.status === "attacking" && <p>Ending the turn forfeits the second ROF 2 attack.</p>}
     {!!expiring.length && <div className="sheet-card">
       <h3>Waiting holds expire at round end</h3>
       {expiring.map(hold => <p key={hold.id}>{holdLabel(encounter, hold)}</p>)}

@@ -70,6 +70,19 @@ export function validateCombatState(
     ids.add(id);
   }
 
+  const ranged = combat.rangedPending;
+  if (ranged) {
+    const turn = combat.currentTurn;
+    const target = encounter.combatants.find(c => c.id === ranged.targetId);
+    if (encounter.status !== "active" || !turn || combat.pendingHeldAction ||
+        !(turn.action.status === "attacking" || (turn.action.status === "spent" && turn.action.kind === "attack")) ||
+        !target || target.participation !== "deployed" || target.id === turn.combatantId ||
+        (ranged.type === "consequences" && ((!ranged.critical && !ranged.mortal) ||
+          ranged.mortal !== (target.health.hitPoints.current < 1)))) {
+      collector.error("INVALID_RANGED_PENDING", "combat.rangedPending", "Inconsistent ranged shot.");
+    }
+  }
+
   // MOVEMENT BUDGETS
 
   function validateMovementBudget(

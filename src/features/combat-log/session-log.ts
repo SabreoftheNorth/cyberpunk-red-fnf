@@ -1,5 +1,5 @@
 import { holdLabel, planLabel } from "../combat/turn-presentation";
-import type { CombatEvent, CombatLogEntry, CombatLogState, Encounter } from "../../domain/models";
+import type { CombatEvent, CombatLogEntry, CombatLogState, Encounter, ShotCheck } from "../../domain/models";
 import { committedTransactions, type CombatSession, type LockedSide, type CheckReport } from "../../domain/combat/contracts";
 
 function calculation(side: LockedSide, report: CheckReport) {
@@ -19,6 +19,16 @@ function calculation(side: LockedSide, report: CheckReport) {
     ...modifiers.excludedModifiers.map(m => "Excluded · " + m.modifier.source + " · " + m.reason),
     ...(input.complementaryId ? ["Complementary check · " + input.complementaryId] : []),
     ...(input.extraTime ? ["Extra time · " + input.extraTime.normalSeconds + " → " + input.extraTime.actualSeconds + " s"] : []),
+  ];
+}
+
+function shotDetails(side: ShotCheck) {
+  const extra = side.additionalRoll === null ? "" : (side.initialRoll === 1 ? " − " : " + ") + side.additionalRoll;
+  return [
+    side.skill + " · " + side.mode + " · Base " + side.base +
+      side.modifiers.map(m => " · " + m.source + " (" + m.value + ")").join("") +
+      " + LUCK " + side.luckSpent + " + d10 " + side.initialRoll + extra + " = " + side.total,
+    "LUCK · " + side.luckBefore + " → " + (side.luckBefore - side.luckSpent),
   ];
 }
 
@@ -56,6 +66,32 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
           "No roll or resource expenditure", "Weapon · " + choice.weaponId + " · " + choice.profileId,
           ...(target.type === "object" ? ["Cover · " + target.objectId + " · section " + target.sectionId] : []),
           "Declaration · " + declarationId,
+        ] };
+    }
+    case "attack.forgone":
+      return { category: "attack", message: actor + "Second attack forgone · Action spent" };
+    case "ranged.shot": {
+      const shot = event.payload;
+      return { category: "attack", message: actor + (shot.hit ? "Hit" : "Miss") + " · " + shot.name + " → " +
+        name(shot.targetId) + " · " + shot.attack.total + (shot.evasion ? " vs Evasion " : " vs DV ") + shot.dv +
+        (shot.malfunction ? " · Malfunction" : ""), details: [
+          ...shotDetails(shot.attack),
+          ...(shot.evasion ? [name(shot.targetId) + " · Reactive Evasion", ...shotDetails(shot.evasion)] : []),
+          "Loaded " + shot.loadedBefore + " → " + (shot.loadedBefore - 1) + " · Shot " + shot.number +
+            " · ROF " + shot.rof + (shot.number < shot.rof ? " · One ROF 2 attack left" : " · Action spent"),
+          ...(shot.malfunction ? ["Poor quality · Clear malfunction before further use"] : []),
+          "Weapon · " + shot.weaponId, "Declaration · " + shot.declarationId,
+        ] };
+    }
+    case "ranged.damage": {
+      const d = event.payload;
+      return { category: "damage", message: actor + name(d.targetId) + " · " + d.total + " vs body SP " + d.sp +
+        " · HP " + d.hpBefore + " → " + d.hpAfter + (d.critical || d.mortal ? " · Play suspended" : ""), details: [
+          d.mode + " · " + d.dice.length + "d6 · " + d.dice.join(" + ") + " = " + d.total,
+          ...d.layers.map(l => "Body SP " + l.before + " → " + l.after + " · " + l.id),
+          ...(d.critical ? ["Critical Injury and bonus damage pending"] : []),
+          ...(d.mortal ? ["Mortality processing pending"] : []),
+          "Declaration · " + d.declarationId,
         ] };
     }
     case "weapon.handled": {
@@ -140,6 +176,8 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
 
 function targets(event: CombatEvent) {
   switch (event.type) {
+    case "ranged.shot":
+    case "ranged.damage": return [event.payload.targetId];
     case "attack.declaration": {
       const target = event.payload.choice.target;
       return target.type === "combatant" ? [target.combatantId] : [];

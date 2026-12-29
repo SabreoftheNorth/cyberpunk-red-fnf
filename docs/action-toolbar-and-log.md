@@ -110,3 +110,9 @@ The Equipment filter displays committed `weapon.handled` events with free or pai
 During an uninterrupted turn with an available Action, open **Declare attack**. The active selection can prefill the weapon. Choose a target explicitly. Weapons are identified by instance and grip. Cover choices identify the object and section coordinates. Invalid readiness, obstruction and reach are explained before locking. A defender eligible for ranged Evasion requires an explicit choice. Independent LUCK fields default to zero. The locked summary shows the range reference alongside the actual defense choice.
 
 **Close** leaves the lock in memory. **Pending attack** reopens it. **Cancel declaration** releases the turn without rolling or paying any cost. Filter the log by Attack to see the actor, target, defense, declared LUCK and declaration ID. The pair remains after successful autosave and reload. No resolution control exists in this batch.
+
+## Phase 3 Batch D · Live ranged attacks
+
+**Fire single shot** appears on a locked ordinary firearm declaration against a combatant. Manual checks ask for the extra d10 on a 1 or 10. Mixed mode allows separate dice choices for each check and damage. A hit opens the damage dialog. Closing keeps **Resolve damage** on the toolbar, including after recovery. Apply the exact number of d6 or request automatic dice. Consequences requiring Batch F suspend the encounter and leave only confirmed abandonment available.
+
+An open ROF 2 budget allows movement, free handling, another eligible declaration or **Forgo second attack**. Ending the turn forfeits any remaining capacity. Attack entries show check totals, dice, LUCK, ammunition, capacity and malfunction. Damage entries show body SP, affected pieces, HP and suspension reasons. The target participates in both filters. Melee and cover locks can still be inspected and cancelled.

@@ -11,6 +11,10 @@ import { GridPositionSchema, SingleActionTargetSchema, HeldActionTriggerSchema, 
 const mode = z.enum(["manual", "automatic"]);
 const d10 = z.int().min(1).max(10);
 const faces = z.strictObject({ initialRoll: d10, additionalRoll: d10.optional() });
+const shotDiceSchema = z.discriminatedUnion("mode", [
+  z.strictObject({ mode: z.literal("manual"), ...faces.shape }),
+  z.strictObject({ mode: z.literal("automatic") }),
+]);
 const id = EntityIdSchema;
 const text = z.string().trim().min(1);
 const turn = { actorId: id, turnId: id };
@@ -77,6 +81,12 @@ export const commandSchema = z.discriminatedUnion("type", [
     rulings: z.array(z.strictObject({ taskId: id, decision: z.enum(["retain", "cancel"]) })).optional(),
   }),
   z.strictObject({ type: z.literal("move"), ...turn, destination: GridPositionSchema, budget: z.enum(["standard", "run"]) }),
+  z.strictObject({ type: z.literal("fire"), ...turn, declarationId: id, attack: shotDiceSchema, evasion: shotDiceSchema.optional() }),
+  z.strictObject({ type: z.literal("damage"), ...turn, declarationId: id, dice: z.discriminatedUnion("mode", [
+    z.strictObject({ mode: z.literal("manual"), values: z.array(z.int().min(1).max(6)).min(2).max(5) }),
+    z.strictObject({ mode: z.literal("automatic") }),
+  ]) }),
+  z.strictObject({ type: z.literal("forgo-attack"), ...turn }),
   z.strictObject({ type: z.literal("declare-attack"), ...turn, choice: attackChoiceSchema }),
   z.strictObject({ type: z.literal("cancel-attack"), ...turn, declarationId: id }),
   z.strictObject({ type: z.literal("weapon"), ...turn, weaponId: id, handling: handlingSchema }),
@@ -99,7 +109,8 @@ export const commandSchema = z.discriminatedUnion("type", [
 ]);
 
 export type CombatCommand = z.infer<typeof commandSchema>;
-export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, { type: "end-turn" | "declare-attack" | "cancel-attack" }>;
+export type RangedCommand = Extract<CombatCommand, { type: "fire" | "damage" | "forgo-attack" }>;
+export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, RangedCommand | { type: "end-turn" | "declare-attack" | "cancel-attack" }>;
 export type SkillUse = z.infer<typeof useSkill>;
 export type ActionPlan = z.infer<typeof heldAction>;
 export type CheckDeclaration = z.infer<typeof declaration>;

@@ -87,6 +87,15 @@ function event<K extends string, S extends z.ZodRawShape>(type: K, payload: S) {
   });
 }
 
+const initial = object({
+  weapons: z.array(WeaponInstanceSchema), ammunition: z.array(AmmunitionStackSchema), loadout: EquipmentLoadoutSchema,
+}).optional();
+const mode = z.enum(["manual", "automatic"]);
+const face = z.int().min(1).max(10);
+const shotCheck = object({
+  actorId: id, skill: id, base: int, modifiers: z.array(object({ source: z.string(), value: int })),
+  luckBefore: count, luckSpent: count, mode, initialRoll: face, additionalRoll: face.nullable(), total: int,
+});
 const transaction = object({
   id, encounterId: id, actorId: id.optional(), createdAt: time, beforeSnapshotId: id, afterSnapshotId: id,
   description: id, kind: z.enum(["setup", "initiative", "movement", "action", "turn-progression",
@@ -108,12 +117,21 @@ const transaction = object({
       declarationId: id, state: z.enum(["locked", "cancelled"]), choice: attackChoiceSchema,
       weapon: id, targetName: id, distance: count, dv: count.positive().nullable(),
     }),
+    event("ranged.shot", {
+      declarationId: id, targetId: id, weaponId: id, name: id, attack: shotCheck, evasion: shotCheck.nullable(),
+      dv: int, hit: z.boolean(), loadedBefore: count, malfunction: z.boolean(), rof: z.union([z.literal(1), z.literal(2)]),
+      number: count, damageDice: count, initial,
+    }),
+    event("ranged.damage", {
+      declarationId: id, targetId: id, mode, dice: z.array(z.int().min(1).max(6)).min(2).max(5),
+      total: count, sp: count, layers: z.array(object({ id, before: count, after: count })),
+      hpBefore: count.positive(), hpAfter: int, critical: z.boolean(), mortal: z.boolean(),
+    }),
+    event("attack.forgone", { turnId: id }),
     event("weapon.handled", {
       weaponId: id, name: z.string(), handling: handlingSchema, position: point,
       cost: z.enum(["use-object", "reload", "clear-malfunction"]).nullable(),
-      initial: object({
-        weapons: z.array(WeaponInstanceSchema), ammunition: z.array(AmmunitionStackSchema), loadout: EquipmentLoadoutSchema,
-      }).optional(),
+      initial,
       transfer: object({
         ammunitionId: id, loadedBefore: count, loadedAfter: count, reserveBefore: count, reserveAfter: count,
       }).optional(),

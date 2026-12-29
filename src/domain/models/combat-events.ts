@@ -111,6 +111,9 @@ export interface AttackDeclarationRecord {
 }
 
 export interface CombatEventPayloadMap {
+  "ranged.shot": import("./ranged").RangedShot;
+  "ranged.damage": import("./ranged").BodyDamage;
+  "attack.forgone": { turnId: string };
   "attack.declaration": AttackDeclarationRecord;
   "weapon.handled": import("./weapons").WeaponHandlingRecord;
   "task.changed": { task: OngoingCombatTask; decision: "progress" | "completed" | "retain" | "cancel" };

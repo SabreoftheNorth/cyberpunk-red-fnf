@@ -4,6 +4,7 @@ export * from "./skills";
 export * from "./roles";
 export * from "./equipment";
 export * from "./weapons";
+export * from "./ranged";
 export * from "./ammunition";
 export * from "./armor";
 export * from "./attachments";
