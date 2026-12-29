@@ -48,10 +48,12 @@ export function CombatantResources({
 
       <p className="text-[11px] text-fnf-muted">
         {formatStateLabel(wound.state)} · Serious below {wound.seriousThreshold} HP
-        <br />Base Death Save {combatant.stats.base.BODY}
-        {health.hitPoints.current < wound.seriousThreshold && (
-          <span className="block text-fnf-warning">Review wound effects manually (Core p. 186).</span>
-        )}
+        <br />Death Save penalty · Base {health.deathSave.basePenalty} + accumulated {health.deathSave.accumulatedPenalty}
+        <br />{health.lifeState} · {health.consciousness}
+        {health.stabilization.unconsciousUntilElapsedSeconds !== undefined &&
+          " · until " + health.stabilization.unconsciousUntilElapsedSeconds + " s"}
+        {health.lifeState === "alive" && health.hitPoints.current < wound.seriousThreshold &&
+          <span className="block text-fnf-warning">Actions {health.hitPoints.current < 1 ? "−4" : "−2"} · Core p. 186</span>}
         {humanity && humanity.current < 0 && (
           <span className="block text-fnf-warning">Review negative Humanity manually (Core p. 80).</span>
         )}

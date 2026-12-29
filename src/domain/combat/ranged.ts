@@ -1,10 +1,11 @@
+import { traumaModifiers } from "../rules/trauma";
 import { RED_ATTACK_ACTION_CAPACITY } from "../models";
 import type {
   AttackDeclarationRecord, BodyDamage, CheckModifier, CombatantInstance, Encounter, RangedPending,
   RangedShot, SectionDamage, ShotCheck, TurnActionState,
 } from "../models";
 import {
-  calculateCheckTotal, getWoundSummary, resolveCheckModifiers, resolveCriticalRoll,
+  calculateCheckTotal, resolveCheckModifiers, resolveCriticalRoll,
   resolveSheet, rollCriticalD10, type CriticalRollResult,
 } from "../rules";
 import type { CatalogIndex } from "../validation";
@@ -24,16 +25,13 @@ type Context = Pick<CommandContext, "encounter" | "index" | "catalog">;
 
 // Core pp. 130, 172, 186, 342. Reactive Evasion is a Skill Check outside
 // the defender's Action. Recorded Skill Bases already include their STAT.
-function side(actor: CombatantInstance, index: CatalogIndex, skill: string, luckSpent: number, excellent: boolean) {
+function side(actor: CombatantInstance, index: CatalogIndex, skill: string, luckSpent: number, excellent: boolean, hands: string[] = []) {
   const attacking = skill !== "evasion";
   const def = index.skills?.get(skill);
   requireValid(def, "Missing attack or Evasion skill.");
   const base = resolveSheet(actor, index.armor).skill(def).finalBase;
   const entry = actor.skills.find(s => s.skillId === skill);
-  const additionalModifiers: CheckModifier[] = [];
-  if (attacking && getWoundSummary(actor.health).state === "seriously-wounded") {
-    additionalModifiers.push({ id: "core:serious", source: "Seriously Wounded", scope: "all-actions", value: -2 });
-  }
+  const additionalModifiers: CheckModifier[] = traumaModifiers(actor, hands);
   if (excellent) {
     additionalModifiers.push({ id: "core:excellent", source: "Excellent quality", scope: "attack", value: 1 });
   }
@@ -65,7 +63,7 @@ export function prepareShot(ctx: Context, actorId: string, record: AttackDeclara
     choice.target.type === "object" ? { sectionId: choice.target.sectionId } : {};
   const weapon = actor.inventory.weapons.find(w => w.id === choice.weaponId)!;
   const profile = ctx.index.weapons.get(weapon.definitionId)!.attackProfiles.find(p => p.id === choice.profileId)!;
-  const attack = side(actor, ctx.index, profile.skillId, choice.luck, weapon.quality === "excellent");
+  const attack = side(actor, ctx.index, profile.skillId, choice.luck, weapon.quality === "excellent", aim.grip);
   const evade = choice.defense.type === "evasion" ?
     side(participant(ctx.encounter, targetId), ctx.index, "evasion", choice.defense.luck, false) : null;
   const loadedBefore = weapon.loadedAmmo.reduce((sum, stack) => sum + stack.quantity, 0);
@@ -127,6 +125,8 @@ export function bodyDamage(target: CombatantInstance, pending: Extract<RangedPen
   const layers = armor.map(a => ({ id: a.id, before: a.currentSP, after: Math.max(0, a.currentSP - ablation) }));
   return {
     declarationId: pending.declarationId, targetId: target.id, mode, dice, total, sp, layers, hpBefore, hpAfter,
+    ...(hpAfter < hpBefore && target.health.stabilization.stabilized ?
+      { priorStabilization: structuredClone(target.health.stabilization) } : {}),
     critical: dice.filter(d => d === 6).length >= 2, mortal: hpAfter < 1,
   };
 }
@@ -135,7 +135,12 @@ export function applyBodyDamage(target: CombatantInstance, result: BodyDamage): 
   target.health.hitPoints.current = result.hpAfter;
   for (const layer of result.layers) target.inventory.armor.find(a => a.id === layer.id)!.currentSP = layer.after;
   const { critical, mortal, declarationId, targetId } = result;
-  if (critical || mortal) return { type: "consequences", declarationId, targetId, critical, mortal };
+  if (result.priorStabilization) target.health.stabilization.stabilized = false;
+  const extra = result.hpBefore < 1 && result.hpAfter < result.hpBefore;
+  if (extra) target.health.deathSave.accumulatedPenalty++;
+  if (critical || extra || (mortal && result.hpBefore >= 1)) {
+    return { type: "consequences", declarationId, targetId, critical, mortal, ...(extra ? { extra: true } : {}) };
+  }
 }
 
 // Core p. 182. Only the selected section takes damage. Excess is lost.
@@ -218,5 +223,5 @@ export function rangedCommand(ctx: CommandContext, session: CombatSession, cmd: 
 export function guardRanged(encounter: Encounter, command: string) {
   const pending = encounter.combat.rangedPending;
   if (pending?.type === "damage") requireValid(command === "damage", "Resolve the committed damage roll first.");
-  if (pending?.type === "consequences") requireValid(command === "abandon", "Pending Batch F consequences. Only abandonment is available.");
+  if (pending?.type === "consequences") requireValid(command === "consequence" || command === "abandon", "Resolve the pending consequences first.");
 }

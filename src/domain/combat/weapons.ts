@@ -3,6 +3,7 @@ import type {
   WeaponHandlingRecord, WeaponInstance, WeaponState,
 } from "../models";
 import type { CatalogIndex } from "../validation";
+import { disabledHand } from "../rules/trauma";
 import { getEffectiveStat } from "../rules/effective-stats";
 import { canUseOneHand } from "../rules/weapon-preparation";
 import { participant, requireValid, type CommandContext, type TurnCommand } from "./contracts";
@@ -14,7 +15,7 @@ export function weaponState(actor: CombatantInstance): WeaponState {
 }
 
 export function drawGrips(actor: CombatantInstance, def: WeaponDefinition) {
-  const free = (["left", "right"] as const).filter(side => !actor.loadout.hands.some(h => h.hand === side));
+  const free = (["left", "right"] as const).filter(side => !disabledHand(actor, side) && !actor.loadout.hands.some(h => h.hand === side));
   const grips: ("left" | "right" | "both")[] = canUseOneHand(def, getEffectiveStat(actor.stats, "BODY")) ? free : [];
   if (def.handsRequired === 2 && free.length === 2) grips.push("both");
   return grips;

@@ -2,6 +2,7 @@ import type {
   ArmorDefinition, CombatantInstance, HealthState, SkillDefinition, StatBlock,
   StatModifier, WoundState,
 } from "../models";
+import { moveLoss } from "./trauma";
 import { STAT_KEYS } from "../models";
 import { resolveEffectiveStats, type EffectiveStatBlockOptions } from "./effective-stats";
 import { resolveSkillBase } from "./skill-base";
@@ -59,6 +60,11 @@ export function resolveSheet(
     if (adjustment !== 0) {
       extra.push({ id: "current-humanity", stat: "EMP", value: adjustment, source: "Humanity" });
     }
+  }
+  const loss = moveLoss(actor);
+  if (loss) {
+    extra.push({ id: "medical:move", stat: "MOVE", value: -loss, source: "Wounds and injuries" });
+    options.MOVE = { additionalModifiers: extra, minimum: 1 };
   }
   const stats = resolveEffectiveStats(actor.stats, options);
   const skillModifiers = [

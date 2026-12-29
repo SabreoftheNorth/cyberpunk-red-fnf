@@ -146,7 +146,7 @@ export const EncounterCombatStateSchema =
       z.strictObject({ type: z.literal("damage"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
         count: z.int().min(1).max(5), melee: z.literal(true).optional(), sectionId: EntityIdSchema.optional() }),
       z.strictObject({ type: z.literal("consequences"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
-        critical: z.boolean(), mortal: z.boolean() }),
+        critical: z.boolean(), mortal: z.boolean(), extra: z.literal(true).optional(), rolled: z.int().min(2).max(12).optional() }),
     ]).optional(),
     clock: CombatClockSchema,
 

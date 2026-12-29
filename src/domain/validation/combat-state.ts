@@ -85,6 +85,7 @@ export function validateCombatState(
         !(turn.action.status === "attacking" || (turn.action.status === "spent" && turn.action.kind === "attack")) ||
         invalidTarget || invalidDice ||
         (ranged.type === "consequences" && (!target || (!ranged.critical && !ranged.mortal) ||
+          (ranged.extra && !ranged.mortal) || (ranged.rolled && !ranged.critical && !ranged.extra) ||
           ranged.mortal !== (target.health.hitPoints.current < 1)))) {
       collector.error("INVALID_RANGED_PENDING", "combat.rangedPending", "Inconsistent pending attack.");
     }

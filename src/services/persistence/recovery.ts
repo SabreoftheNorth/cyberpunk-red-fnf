@@ -1,3 +1,5 @@
+import { medicalPages, medicalTransition, openingAction, repeatedDamage, validateCare, wakeDue } from "../../domain/combat/medical";
+import { mortal, conscious } from "../../domain/rules/trauma";
 import {
   sectionHP, damageSection, meleeDamagePages, meleePages, coverPages, applyBodyDamage,
   bodyDamage, damagePages, forfeit, payShot, pendingDamage, prepareShot, shotPages,
@@ -60,11 +62,11 @@ function validateQueue(encounter: Encounter) {
   check(activeCombatantId === (turn?.combatantId ?? null));
   check(!!encounter.conclusion === (encounter.status === "completed"));
   if (turn) {
-    check(turn.stage === "acting" && turn.startOfTurnResolved && !turn.endOfTurnResolved &&
+    check(turn.stage === (turn.startOfTurnResolved ? "acting" : "start") && !turn.endOfTurnResolved &&
       turn.roundNumber === clock.roundNumber);
     const actor = deployed.find(c => c.id === turn.combatantId);
     check(actor && entries[clock.totalTurnsCompleted % entries.length].combatantId === actor.id);
-    const move = resolveSheet(actor, WORKSPACE_INDEX.armor).stats.MOVE.effectiveValue;
+    const move = turn.movement.standard.grantedSquares;
     const { standard, run } = turn.movement;
     for (const pool of [standard, run]) {
       if (pool) check(pool.grantedSquares === move && pool.started === (pool.spentSquares > 0) &&
@@ -113,6 +115,16 @@ function targetingRoster(encounter: Encounter, transactions: EncounterTransactio
     for (const event of tx.events.toReversed()) {
       const actor = event.actorId && roster.get(event.actorId);
       if (!actor) continue;
+      if (event.type === "medical.resolved") {
+        actor.health = structuredClone(event.payload.before);
+        if (event.payload.step.kind === "apply-injury") actor.injuries = actor.injuries.filter(i => i.id !== tx.id);
+        if (event.payload.grip) {
+          const { weapons, ammunition, loadout } = structuredClone(event.payload.grip);
+          actor.inventory.weapons = weapons;
+          actor.inventory.ammunition = ammunition;
+          actor.loadout = loadout;
+        }
+      }
       if (event.type === "movement.resolved") actor.position = event.payload.result.origin;
       if (event.type === "check.resolved") actor.luck.remaining = event.payload.luck.before;
       if (event.type === "ranged.shot" || event.type === "melee.strike") {
@@ -124,6 +136,8 @@ function targetingRoster(encounter: Encounter, transactions: EncounterTransactio
         const { targetId, hpBefore, layers } = event.payload;
         const target = roster.get(targetId)!;
         target.health.hitPoints.current = hpBefore;
+        if (event.payload.priorStabilization) target.health.stabilization = structuredClone(event.payload.priorStabilization);
+        if (hpBefore < 1 && event.payload.hpAfter < hpBefore) target.health.deathSave.accumulatedPenalty--;
         for (const layer of layers) target.inventory.armor.find(a => a.id === layer.id)!.currentSP = layer.before;
       }
       if ((event.type === "weapon.handled" || event.type === "ranged.shot" || event.type === "melee.strike") && event.payload.initial) {
@@ -135,10 +149,10 @@ function targetingRoster(encounter: Encounter, transactions: EncounterTransactio
     }
   }
   // Eligibility applies at deployment. An otherwise valid save may end
-  // with a mortally wounded target awaiting the next rules batch.
+  // with injured, unconscious, mortally wounded or dead participants.
   for (const actor of roster.values()) {
     if (actor.participation === "deployed") check(!eligibility(actor));
-    check(actor.health.hitPoints.current <= actor.health.hitPoints.maximum &&
+    check(actor.health.deathSave.accumulatedPenalty >= 0 && actor.health.hitPoints.current <= actor.health.hitPoints.maximum &&
       actor.luck.remaining <= actor.luck.maximum && validateEquipment(actor, WORKSPACE_INDEX).valid);
   }
   return roster;
@@ -179,12 +193,20 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
     return resolveCriticalRoll(side.initialRoll, side.additionalRoll);
   }
   let action: TurnActionState = { status: "available" };
+  let needsSave = false, footSquares = 0, openingMove = 0;
   let standard = 0, run = 0, granted: number | undefined;
   for (const [txIndex, tx] of transactions.entries()) {
     check(tx.encounterId === encounter.id && tx.beforeSnapshotId === snapshot &&
       tx.actorId === tx.events.find(e => e.actorId)?.actorId);
     if (pending?.type === "damage") check(tx.description === "damage");
-    if (pending?.type === "consequences") {
+    if (needsSave) check(tx.description === "death-save" || (tx.description === "abandon" &&
+      tx.kind === "encounter-lifecycle" && txIndex === transactions.length - 1 && encounter.status === "abandoned"));
+    if (tx.description === "death-save" || tx.description === "consequence") {
+      check(tx.kind === "manual-adjustment" && tx.events[0].type === "medical.resolved" &&
+        (tx.description === "consequence" ? tx.events.length === 1 :
+          tx.events[0].payload.step.kind === "death-save" && tx.events.slice(1).every(e => e.type === "held-action.changed")));
+    }
+    if (pending?.type === "consequences" && tx.description !== "consequence") {
       check(tx.description === "abandon" && tx.kind === "encounter-lifecycle" &&
         txIndex === transactions.length - 1 && encounter.status === "abandoned" &&
         tx.events.every(e => e.type === "encounter.status-changed" || e.type === "held-action.changed" || e.type === "task.changed"));
@@ -221,8 +243,12 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
         check(!turn && actorId === event.payload.combatantId && actorId === initiative.entries[turns % participants.size].combatantId);
         active = actorId;
         turn = event.payload.turnId;
-        standard = run = 0;
-        action = { status: "available" };
+        standard = run = footSquares = 0;
+        const actor = roster.get(actorId)!;
+        check(![...roster.values()].some(a => a.participation === "deployed" && wakeDue(a, completed * RED_ROUND_DURATION_SECONDS)));
+        openingMove = resolveSheet(actor,WORKSPACE_INDEX.armor).stats.MOVE.effectiveValue;
+        needsSave = mortal(actor);
+        action = openingAction(encounter,actor,round);
         granted = undefined;
       }
       check(context.turnId === turn && context.roundNumber === round && context.activeCombatantId === active &&
@@ -235,12 +261,56 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
       }
       if (attackEvent || event.type === "attack.declaration" || event.type === "weapon.handled") {
         const slot = initiative.entries.findIndex(e => e.combatantId === active) + 1;
-        check(transactions[txIndex - 1]?.description !== "declare" &&
+        check(active && conscious(roster.get(active)!) && transactions[txIndex - 1]?.description !== "declare" &&
           ![...holds.values()].some(h => h.status === "triggered" ||
             (h.status === "waiting" && h.declaredAtRound === round &&
               h.trigger.type === "initiative-position" && h.trigger.initiativePosition === slot)));
       }
       switch (event.type) {
+        case "medical.resolved": {
+          check(actorId && phase === "active" && event.origin === "rule-engine");
+          same(event.ruleReferences, core(medicalPages));
+          const { step } = event.payload;
+          const actor = roster.get(actorId)!;
+          if ("mode" in step) validateMode(encounter, step.mode);
+          switch (step.kind) {
+            case "death-save":
+              check(needsSave && tx.description === "death-save" && actorId === active);
+              needsSave = false;
+              break;
+            case "overexertion":
+              check(tx.description === "end-turn" && actorId === active && step.squares === footSquares);
+              footSquares = 0;
+              break;
+            case "wake":
+              check(tx.description === "end-turn" && !active);
+              break;
+            case "stabilize": {
+              const previous = events.at(-1);
+              const report = reports.find(r => r.actor.id === step.checkId);
+              check(tx.description === "resolve" && previous?.type === "check.resolved" && previous.transactionId === tx.id &&
+                previous.payload.result.id === step.checkId && previous.actorId === active && report &&
+                report.check.declaration.useSkill?.turnId === turn && action.status === "available" &&
+                (report.actor.finalTotal > step.dv) === step.success && (report.actor.outcome === "success") === step.success);
+              const care = validateCare(view.encounter, WORKSPACE_CONTENT, report.check.declaration);
+              check(care.patient.id === actorId && care.dv === step.dv);
+              action = { status: "spent", kind: "stabilize" };
+              break;
+            }
+            default:
+              check(!!active && tx.description === "consequence" && pending?.type === "consequences");
+          }
+          const result = medicalTransition({ actor, active: active ?? actorId, index: WORKSPACE_INDEX, round,
+            elapsed: completed * RED_ROUND_DURATION_SECONDS, time: tx.createdAt, transactionId: tx.id, pending },step);
+          if (result.record.grip) {
+            result.record.grip.weapons = result.record.grip.weapons.map(w => WeaponInstanceSchema.parse(w));
+          }
+          same(result.record, event.payload);
+          pending = result.pending;
+          if (result.record.grip) equipment.set(actor.id,actor);
+          if (step.kind === "death-save" && !conscious(actor)) action = { status: "spent", kind: "custom" };
+          break;
+        }
         case "encounter.status-changed":
           check(event.payload.previous === phase);
           phase = event.payload.current;
@@ -248,6 +318,7 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           break;
         case "turn.ended":
           check(turn === event.payload.turnId && active === actorId && actorId === event.payload.combatantId);
+          check(!needsSave && !repeatedDamage(roster.get(actorId)!, footSquares));
           turn = active = null;
           turns++;
           break;
@@ -356,6 +427,8 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           const r = event.payload.result;
           check(actorId === active && r.combatantId === actorId && r.movementSpent === r.path.movementCost);
           if (positions.has(actorId)) same(positions.get(actorId), r.origin);
+          check(conscious(roster.get(actorId!)!));
+          footSquares += r.path.positions.length - 1;
           if (r.movementBudget === "standard") standard += r.movementSpent;
           else run += r.movementSpent;
           positions.set(actorId, r.destination);
@@ -405,8 +478,14 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
           const dice = events.at(-1);
           check(dice?.type === "dice.rolled" && dice.transactionId === tx.id);
           same(dice.payload.roll, event.payload.result.roll);
+          const care = reports.find(r => r.actor.id === event.payload.result.id)?.check.declaration.useSkill;
+          if (care?.source === "stabilize") {
+            const last = tx.events.at(-1);
+            check(tx.kind === "action" && last?.type === "medical.resolved" && last.payload.step.kind === "stabilize" &&
+              last.payload.step.checkId === event.payload.result.id);
+          }
           const actor = roster.get(event.payload.result.actorId)!;
-          check(actor.luck.remaining === event.payload.luck.before);
+          check(conscious(actor) && actor.luck.remaining === event.payload.luck.before);
           actor.luck.remaining = event.payload.luck.after;
           break;
         }
@@ -420,7 +499,8 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
     clock.completedRounds === completed && clock.totalTurnsCompleted === turns);
   if (currentTurn) {
     same(action, currentTurn.action);
-    check(standard === currentTurn.movement.standard.spentSquares && run === (currentTurn.movement.run?.spentSquares ?? 0) &&
+    check(needsSave === !currentTurn.startOfTurnResolved && openingMove === currentTurn.movement.standard.grantedSquares &&
+      standard === currentTurn.movement.standard.spentSquares && run === (currentTurn.movement.run?.spentSquares ?? 0) &&
       granted === currentTurn.movement.run?.grantedSquares);
   }
   for (const entry of initiative.entries) same(rolls.get(entry.combatantId), entry.initialRoll ? entry : undefined);
@@ -428,7 +508,9 @@ function validateJournal(encounter: Encounter, transactions: EncounterTransactio
   for (const actor of encounter.combatants) {
     const projected = roster.get(actor.id)!;
     same(projected.inventory.armor, actor.inventory.armor);
-    check(projected.health.hitPoints.current === actor.health.hitPoints.current && projected.luck.remaining === actor.luck.remaining);
+    same(projected.health,actor.health);
+    same(projected.injuries,actor.injuries);
+    check(projected.luck.remaining === actor.luck.remaining);
     const draft = equipment.get(actor.id);
     if (draft) {
       // Normalize optional droppedAt key order to match the strict wire schema.

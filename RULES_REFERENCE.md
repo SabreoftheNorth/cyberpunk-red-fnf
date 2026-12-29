@@ -199,3 +199,37 @@ Verified against the locally supplied Core Rulebook by printed page.
 - **Application conventions.** Require an explicit damage step for each hit. Preserve the section at zero HP for identity, history and map rendering. Its existing geometry stops blocking movement, sight and attacks. No shields, vehicle extrapolation, unarmed attacks, special modes, Held Attacks or injury processing.
 
 See [owner checks](docs/phase-3-batch-e-acceptance.md).
+
+## Phase 3 Batch F · Body injuries, mortality and stabilization
+
+Verified against printed Core pp. 186–188 and 220–223. This batch completes the temporary Batch D and E consequence gates. Use the [owner checks](docs/phase-3-batch-f-acceptance.md) and `tests/integration/domain/medical.test.ts` for reproducible examples.
+
+### Official rules
+
+- **Wounds, pp. 186, 220.** Below maximum HP is Lightly Wounded. Below half maximum rounded up is Seriously Wounded (−2 to Actions). At less than 1 HP Mortally Wounded replaces the previous effect (−4 to Actions and −6 MOVE, minimum 1). Losing ordinary HP while already mortal from a melee or ranged attack gives another Critical Injury and +1 Death Save penalty.
+- **Body, pp. 187, 221.** At least two sixes on the damage dice cause one injury even through stopping armor. Roll 2d6, repeating a result already suffered until distinct. Each new injury deals 5 direct HP damage regardless of armor and causes no further ablation. The effects below remain untreated in this batch.
+
+| Sum | Injury | Combat effect | Added base Death Save penalty |
+|---|---|---|---|
+| 2 | Dismembered Arm | Lose arm and release its grip | 1 |
+| 3 | Dismembered Hand | Lose hand and release its grip | 1 |
+| 4 | Collapsed Lung | −2 MOVE | 1 |
+| 5 | Broken Ribs | Repeat 5 direct damage at turn end after moving over 4 m/yd on foot | 0 |
+| 6 | Broken Arm | Arm unusable, release its grip | 0 |
+| 7 | Foreign Object | Same movement damage as Broken Ribs | 0 |
+| 8 | Broken Leg | −4 MOVE | 0 |
+| 9 | Torn Muscle | −2 melee attacks | 0 |
+| 10 | Spinal Injury | No Action on the next turn, Move Action remains | 1 |
+| 11 | Crushed Fingers | −4 to Actions involving the affected hand | 0 |
+| 12 | Dismembered Leg | −6 MOVE, no dodging attacks | 1 |
+
+- **Death Saves, pp. 188, 222.** At the beginning of every mortal turn roll one d10. The face plus base and accumulated penalties must be strictly below BODY. Natural 10 always fails. Every roll increases the penalty for future saves by one. One failure means death. No Skill Check critical die or LUCK.
+- **Stabilization, pp. 222–223.** Spend one Action and beat DV 10, 13 or 15 for light, serious or mortal respectively with TECH and First Aid or Paramedic. Only successful mortal stabilization immediately sets HP to 1, resets accumulated penalty while preserving base, and causes one minute of unconsciousness. New mortal wounds during unconsciousness still require Death Saves.
+
+### Owner rulings and application conventions
+
+- Use the pre-hit HP for decision 8. Commit ordinary damage, armor and any already-mortal +1 once. Resolve the double-six injury first, then any separate injury for ordinary HP loss while already mortal. A threshold crossing alone never earns that second trigger. Direct bonus and repeated movement damage never trigger new injuries. Count traversed grid squares across movement segments, including Run, independently of terrain cost. More than two squares triggers each applicable injury at turn end.
+- The owner chooses the affected side after rolling. Release the whole weapon at the current square, including both grips if required. Use the actual attack grip for Crushed Fingers and the owner’s hand selection for other checks. A disabled hand cannot draw or be marked for a check. Use the most severe wound and all applicable injury effects with a MOVE floor of one for those losses.
+- Reactive Evasion remains outside the defender’s Action. Apply no all-Action wound penalty to that reaction. Unconscious and Dismembered Leg defenders cannot dodge. Ranged DV remains available. Core pp. 176, 187 and 223 provide no general replacement melee DV here, so melee stays gated. Dead actors cannot act, receive stabilization or be attacked.
+- Stabilize self or an adjacent patient with clear movement access. Treat the same rescuer and patient as a retry across either skill using p. 130 improved chances and the existing enforcement modes. New HP loss clears stabilization. Retain any running unconsciousness timer. Keep all initiative slots. Require explicit End turn even when incapacitated. Wake living patients at the first round boundary reaching the deadline, using completed three-second rounds (p. 168).
+- Only new injuries during play are supported. No head results, Quick Fixes, Surgery, treatment, natural healing or Held Attacks. No alternate result is invented when the entire body table is exhausted. That case remains blocked pending adjudication.

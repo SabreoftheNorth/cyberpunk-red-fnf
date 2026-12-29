@@ -37,6 +37,17 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
   Pick<CombatLogEntry, "category" | "message" | "details"> {
   const actor = event.actorId ? name(event.actorId) + " · " : "";
   switch (event.type) {
+    case "medical.resolved": {
+      const { step, before, after, message, declarationId } = event.payload;
+      return { category: step.kind === "injury-roll" || step.kind === "apply-injury" ? "injury" : "health",
+        message: actor + message, details: [
+          "HP " + before.hitPoints.current + " → " + after.hitPoints.current + " · " + after.lifeState + " · " + after.consciousness,
+          "Death Save penalty · base " + after.deathSave.basePenalty + " · accumulated " + after.deathSave.accumulatedPenalty,
+          ...("mode" in step ? ["Dice · " + step.mode] : []),
+          ...(step.kind === "stabilize" ? ["Action spent · check " + step.checkId] : []),
+          ...(declarationId ? ["Declaration · " + declarationId] : []),
+        ] };
+    }
     case "encounter.status-changed":
       return { category: "system", message: "Encounter " + event.payload.current, details: [event.payload.previous + " → " + event.payload.current] };
     case "round.started":
@@ -100,11 +111,12 @@ function describe(event: CombatEvent, name: (id: string) => string, encounter: E
     case "ranged.damage": {
       const d = event.payload;
       return { category: "damage", message: actor + name(d.targetId) + " · " + d.total + (event.type === "melee.damage" ? " vs half body SP " : " vs body SP ") + d.sp +
-        " · HP " + d.hpBefore + " → " + d.hpAfter + (d.critical || d.mortal ? " · Play suspended" : ""), details: [
+        " · HP " + d.hpBefore + " → " + d.hpAfter + (d.critical || (d.mortal && d.hpAfter < d.hpBefore) ? " · Check consequences" : ""), details: [
           d.mode + " · " + d.dice.length + "d6 · " + d.dice.join(" + ") + " = " + d.total,
           ...d.layers.map(l => "Body SP " + l.before + " → " + l.after + " · " + l.id),
           ...(d.critical ? ["Critical Injury and bonus damage pending"] : []),
-          ...(d.mortal ? ["Mortality processing pending"] : []),
+          ...(d.mortal ? ["Mortally Wounded"] : []),
+          ...(d.hpBefore < 1 && d.hpAfter < d.hpBefore ? ["Additional injury and +1 Death Save penalty"] : []),
           "Declaration · " + d.declarationId,
         ] };
     }

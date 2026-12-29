@@ -1,3 +1,4 @@
+import { validateCare } from "./medical";
 import { completeSkill, skillIntent } from "./execution";
 import type { CheckResolutionRecord, DiceRollRecord } from "../models";
 import {
@@ -110,6 +111,7 @@ export function checkCommand(ctx: CommandContext, session: CombatSession,
   if (command.type === "declare") {
     requireValid(!pending, "Finish the current check first.");
     skillIntent(ctx.encounter, command.check);
+    if (command.check.useSkill?.source === "stabilize") validateCare(ctx.encounter, ctx.catalog, command.check);
     return { ...session, pending: declareCheck(ctx, command.check, reports) };
   }
   requireValid(pending?.id === command.checkId, "No matching locked declaration.");

@@ -1,3 +1,5 @@
+import { medicalCommand } from "./medical";
+import { conscious } from "../rules/trauma";
 import { guardRanged, rangedCommand } from "./ranged";
 import { attackDeclaration } from "./attack-declaration";
 import { guardInterruption, turnCommand } from "./execution";
@@ -57,6 +59,7 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   // The recovery journal shares one namespace for snapshot, transaction and
   // event IDs. validateHistory only sees the suffix since the last restore.
   const used = new Set<string>();
+  let footSquares = 0;
   let firstWeaponChange = true;
   if (state.session) {
     used.add(state.session.history.initialSnapshotId);
@@ -66,8 +69,11 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
       used.add(tx.id);
       for (const event of tx.events) {
         used.add(event.id);
+        if (event.type === "movement.resolved" && event.context.turnId === encounter.combat.currentTurn?.id) {
+          footSquares += event.payload.result.path.positions.length - 1;
+        }
         if ((command.type === "weapon" || resolvesAttack) &&
-            (event.type === "weapon.handled" || event.type === "melee.strike" || event.type === "ranged.shot") &&
+            ((event.type === "medical.resolved" && event.payload.grip) || event.type === "weapon.handled" || event.type === "melee.strike" || event.type === "ranged.shot") &&
             event.actorId === command.actorId) firstWeaponChange = false;
       }
     }
@@ -94,7 +100,7 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   const previous = history.transactions.at(-1) ?? session.archivedTransactions?.at(-1);
   let sequence = previous?.events.at(-1)?.sequence ?? 0;
   const ctx: CommandContext = {
-    ...factory, encounter, index, engine, firstWeaponChange, catalog: services.catalog, revision: state.revision,
+    ...factory, transactionId, footSquares, encounter, index, engine, firstWeaponChange, catalog: services.catalog, revision: state.revision,
     emit(type, payload, pages, actorId, origin = "rule-engine") {
       const { currentTurn, clock, initiative } = encounter.combat;
       events.push({
@@ -108,11 +114,23 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
       } as CombatEvent);
     },
   };
-  guardInterruption(encounter, command);
+  const turn = encounter.combat.currentTurn;
+  if (turn?.stage === "start" && encounter.status === "active") {
+    requireValid(command.type === "death-save" || command.type === "abandon", "Resolve the Death Save first.");
+  } else guardInterruption(encounter, command);
+  if (turn && !conscious(encounter.combatants.find(a => a.id === turn.combatantId)!)) {
+    requireValid(["death-save","abandon","complete","pause","resume","end-turn","trigger","forgo","execute-held",
+      "resolve","cancel-check"].includes(command.type) ||
+      (command.type === "declare" && command.check.useSkill?.source === "held"), "This combatant cannot act.");
+  }
   guardRanged(encounter, command.type);
   let kind: EncounterTransactionKind;
   requireValid(!session.pendingAttack || resolvesAttack || command.type === "cancel-attack", "Resolve or cancel the pending attack declaration first.");
-  if (resolvesAttack || command.type === "damage" || command.type === "forgo-attack") {
+  if (command.type === "death-save" || command.type === "consequence") {
+    requireValid(!session.pending, "Finish the locked check first.");
+    medicalCommand(ctx, command);
+    kind = "manual-adjustment";
+  } else if (resolvesAttack || command.type === "damage" || command.type === "forgo-attack") {
     kind = "action";
     session = rangedCommand(ctx, session, command);
   } else if (command.type === "declare-attack" || command.type === "cancel-attack") {

@@ -1,6 +1,7 @@
+import { conscious, disabledHand, traumaModifiers } from "../rules/trauma";
 import type { CheckModifier } from "../models";
 import {
-  authorizeRuleOverride, calculateCheckTotal, evaluateRuleEnforcement, getWoundSummary,
+  authorizeRuleOverride, calculateCheckTotal, evaluateRuleEnforcement,
   resolveCheckModifiers, resolveLuckExpenditure, resolveSheet, type RuleViolation, type SkillCheckAuthorization,
 } from "../rules";
 import {
@@ -27,6 +28,7 @@ export function availableBonuses(reports: CheckReport[]) {
 
 function lockSide(ctx: CommandContext, input: CheckSide, reports: CheckReport[]): LockedSide {
   const actor = participant(ctx.encounter, input.actorId);
+  requireValid(conscious(actor), "Only a conscious, living combatant can make a Skill Check.");
   validateMode(ctx.encounter, input.mode);
   const definition = ctx.index.skills?.get(input.skillId);
   requireValid(definition, "Unknown skill.");
@@ -38,9 +40,9 @@ function lockSide(ctx: CommandContext, input: CheckSide, reports: CheckReport[])
   const additionalModifiers: CheckModifier[] = input.modifiers.map(({ source, value }, i) =>
     ({ source, value, id: "owner:" + i, scope: "skill-check" }));
   // Core p. 186. Only apply all-Action modifiers where the owner identifies an Action.
-  if (getWoundSummary(actor.health).state === "seriously-wounded") {
-    additionalModifiers.push({ id: "core:serious", source: "Seriously Wounded", scope: "all-actions", value: -2 });
-  }
+  const hands = input.hand === "both" ? ["left","right"] : input.hand ? [input.hand] : [];
+  requireValid(!hands.some(h => disabledHand(actor,h)), "This hand is unusable.");
+  additionalModifiers.push(...traumaModifiers(actor, hands));
   const bonus = input.complementaryId;
   if (bonus) requireValid(availableBonuses(reports).some(r => r.id === bonus), "Choose an unused successful check.");
   const modifiers = resolveCheckModifiers({

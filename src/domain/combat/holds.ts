@@ -1,4 +1,5 @@
 import type { Encounter, HeldActionState, HeldActionStatus } from "../models";
+import { conscious } from "../rules/trauma";
 import { participant, requireValid, type CommandContext, type TurnCommand } from "./contracts";
 import { actionResult, makeIntent } from "./turn-actions";
 
@@ -86,6 +87,7 @@ export function finishHold(ctx: CommandContext, hold: HeldActionState, status: "
 export function resolveHold(ctx: CommandContext, command: Extract<TurnCommand, { type: "execute-held" | "forgo" }>) {
   const hold = triggered(ctx.encounter, command.heldId);
   if (command.type === "forgo") return finishHold(ctx, hold, "forgone");
+  requireValid(conscious(participant(ctx.encounter, hold.ownerCombatantId)), "Incapacitated owner must forgo.");
   const intent = hold.intendedAction;
   if (intent.kind === "get-up") {
     const actor = participant(ctx.encounter, hold.ownerCombatantId);

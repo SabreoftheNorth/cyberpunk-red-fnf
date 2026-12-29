@@ -59,6 +59,12 @@ The full check passed 1,979 tests across 68 files. Two isolated 1920 × 1080 bro
 
 Melee weapon strikes and ranged attacks against destructible sections now resolve through the shared Attack Action. The current implementation supports mixed ROF 2, half body SP rounded up for strikes, actual layer ablation, section HP, discarded excess and changing obstruction during recovery. Stationary melee cover, injury processing and Held Attacks remain deferred. Full verification passed 1,996 tests in 69 files. See the [12 owner checks](docs/phase-3-batch-e-acceptance.md). The owner confirmed 12/12 checks and authorized the Batch E commit and Batch F only.
 
+### Phase 3 · Batch F accepted
+
+Batch E is committed locally at `aa5fc59`. Batch F allows existing consequence gates to continue with explicit injury rolls, side adjudication, forced releases, wound penalties, start-of-turn Death Saves and basic stabilization. Waking follows completed rounds. Keep control of every slot, including End turn for incapacitated actors. See [rules and owner decisions](RULES_REFERENCE.md#phase-3-batch-f--body-injuries-mortality-and-stabilization), [recovery](docs/encounter-recovery.md) and [13 manual checks](docs/phase-3-batch-f-acceptance.md).
+
+The complete check passed 2,027 tests across 70 files. A 1920 × 1080 Brave smoke run compared encounter state across six actual reloads. Owner passed 13/13 checks and authorized the local commit and Batch G only. Deployment of pre-existing injuries, melee against a defender unable to dodge, advanced treatment and head injuries remain outside this implementation.
+
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
 

@@ -45,7 +45,7 @@ function Summary({ aim }: { aim: Assessment }) {
       {aim.melee ? "Melee reach 2 m/yd" : "Range DV " + (aim.dv ?? "N/A")}</strong>
     <p>Sight · {aim.sightBlocker ?? "Clear"}　 Attack line · {aim.attackBlocker ?? "Clear"}</p>
     {aim.reflex !== undefined && <p>Defender REF {aim.reflex} · {aim.melee ? "Opposed Evasion" :
-      aim.canEvade ? "Owner chooses range DV or Evasion" : "Ranged Evasion requires REF 8+"}</p>}
+      aim.canEvade ? "Owner chooses range DV or Evasion" : "Evasion unavailable · check REF, injuries and consciousness"}</p>}
     {aim.issues.map(issue => <strong key={issue} className="text-fnf-warning">{issue}</strong>)}
   </div>;
 }
@@ -104,7 +104,7 @@ export function DamageDialog(props: CommandProps & { session: CombatSession }) {
     <RollFields label="Damage" mode={encounter.settings.diceMode} role={pending.count} />
     {section ? <p>Core p. 182 · Only this section takes damage. Excess damage is lost.</p> : <>
     {pending.melee && <p>Core pp. 175–176 · Use half body SP rounded up. Penetration ablates actual SP.</p>}
-    <p>Core pp. 184–187 · Two or more sixes or HP below 1 will suspend this encounter for pending injury or mortality rules.</p></>}
+    <p>Core pp. 184–187 · Two or more sixes or mortal damage can require a follow-up step.</p></>}
   </CommandDialog>;
 }
 

@@ -231,7 +231,7 @@ Owner confirmed all 12 checks passed and committed Batch D manually as `a80ce6fb
 
 ## Phase 3 Batch E · Melee and destructible cover
 
-Implemented locally after the accepted Batch D checkpoint. [Owner acceptance](docs/phase-3-batch-e-acceptance.md) remains pending.
+Implemented locally after the accepted Batch D checkpoint. [Owner acceptance](docs/phase-3-batch-e-acceptance.md) passed 12/12.
 
 - Verified local printed pp. 175–176 and 182–183 against the existing catalog and reviewed the shared rulings on pp. 130, 169, 172–173, 184–187 and 342. No new mechanical interpretation was required. The p. 175 worked example establishes effective SP 6 from SP 11. Section destruction loses excess damage. Stationary melee against cover remains gated.
 - Extended combat contracts, command routing, lifecycle typing, attack and event models, combat validation and the existing ranged pipeline. Added dedicated strike and fire-cover operations, shared ROF and melee damage, section HP changes and historical validation on an isolated map. Updated attack and equipment dialogs, live log, recovery schemas, architecture, rules, roadmap and acceptance documentation.
@@ -241,4 +241,19 @@ Implemented locally after the accepted Batch D checkpoint. [Owner acceptance](do
 
 ## Phase 3 Batch E accepted
 
-Owner confirmed 12/12 manual checks. Verified the 24 scoped changes against a80ce6f and reran all 1,996 tests in 69 files successfully before the local commit. Authorization extends through Batch F only.
+Owner confirmed 12/12 manual checks. Verified the 24 scoped changes against a80ce6f and reran all 1,996 tests in 69 files successfully before the local commit `aa5fc599dd2e9e33d5236c1b282c5706ceb62353`. Authorization extends through Batch F only.
+
+## 2026-12-29 — Phase 3 Batch F · Essential injury, wound and mortality consequences
+
+Implemented locally on `aa5fc59`. [13 manual checks](docs/phase-3-batch-f-acceptance.md) passed owner acceptance.
+
+- Verified local printed pp. 186–188 and 220–223. See [mechanics and rulings](RULES_REFERENCE.md#phase-3-batch-f--body-injuries-mortality-and-stabilization). The owner gated melee when dodging is impossible, retained ranged DV, chose manual limb sides, whole-weapon release and grip-specific penalties, required adjacent clear access or self-care and improved chances on retries, and retained initiative slots with explicit turn endings and round-boundary waking.
+- Added `domain/rules/trauma.ts`, `domain/models/medical.ts` and `domain/combat/medical.ts`. Extended the existing combat, sheet, event, validator and recovery code. Connected the medical dialog, check and attack dialogs, toolbar, combatant inspector and live log. Updated architecture, recovery, rules, roadmap and project context.
+- Both injury triggers use the pre-hit state. The already-mortal penalty is independent of injury-specific base penalties. A committed sum survives an interrupted limb choice. The recovery projection verifies forced drops, injury order, timed effects, medical checks and Action costs without touching live state. Focused testing exposed a positive-only pre-hit HP constraint in recovery. Signed HP now works for repeated character hits. Section HP validation remains unchanged.
+- Added 31 deterministic cases in `tests/integration/domain/medical.test.ts`. Focused attack, cover, lifecycle and recovery regressions passed 79/79. The final focused medical run passed 31/31. Complete `npm run check` passed both TypeScript projects, Oxlint, 2,027/2,027 tests in 70 files and production build. All 1,996 baseline cases remain. Existing Vite chunk warning unchanged.
+- Headless Brave at 1920 × 1080 used an isolated profile with a synthetic warehouse encounter and initiative dispatched through the store. Rendered controls resolved a Medium melee strike, double sixes, right arm loss, weapon release, Death Save and self-stabilization. Compared full encounter equality across six IndexedDB reloads, including the committed roll before side choice and pending save. A repeat harness run after development hot reload landed in the preview. Restarting Vite and repeating with a clean profile passed all six checks.
+- Existing pre-combat eligibility remains. No fallback for a fully exhausted injury table. Recovery depends on a successful local write and journal validation grows with encounter length. No new dependency, tag, template version or warning configuration. Head injuries, advanced treatment and Held Attacks remain deferred. Stop for owner acceptance and explicit authorization before committing Batch F or starting Batch G.
+
+## Phase 3 Batch F accepted
+
+Owner accepted all 13 checks. Reverified 2,027 tests across 70 files on the scoped changes against aa5fc59. Local commit and Batch G only authorized.

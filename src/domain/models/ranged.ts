@@ -42,13 +42,14 @@ export interface BodyDamage {
   layers: { id: string; before: number; after: number }[];
   hpBefore: number;
   hpAfter: number;
+  priorStabilization?: import("./health").StabilizationState;
   critical: boolean;
   mortal: boolean;
 }
 
 export type RangedPending =
   | { type: "damage"; declarationId: string; targetId: string; count: number; melee?: true; sectionId?: string }
-  | { type: "consequences"; declarationId: string; targetId: string; critical: boolean; mortal: boolean };
+  | { type: "consequences"; declarationId: string; targetId: string; critical: boolean; mortal: boolean; extra?: true; rolled?: number };
 
 export interface SectionDamage {
   declarationId: string;

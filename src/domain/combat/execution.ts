@@ -3,6 +3,7 @@ import {
   requireValid, type CheckDeclaration, type CheckReport, type CombatCommand,
   type CommandContext, type TurnCommand,
 } from "./contracts";
+import { applyMedical, validateCare } from "./medical";
 import { dueHolds, finishHold, holdAction, resolveHold, triggered, triggerHold } from "./holds";
 import { handleWeapon } from "./weapons";
 import { move } from "./movement";
@@ -101,6 +102,12 @@ export function completeSkill(ctx: CommandContext, report: CheckReport) {
   const use = declaration.useSkill;
   if (!use) return;
   const { actor, opposition } = declaration;
+  if (use.source === "stabilize") {
+    const { patient, dv } = validateCare(ctx.encounter, ctx.catalog, declaration);
+    ctx.encounter.combat.currentTurn!.action = { status: "spent", kind: "stabilize" };
+    applyMedical(ctx, patient, { kind: "stabilize", dv, checkId: report.actor.id, success: report.actor.outcome === "success" });
+    return;
+  }
   const intent: CombatActionIntent = skillIntent(ctx.encounter, declaration) ?? {
     id, actorId: actor.actorId, kind: "use-skill", notes: declaration.task,
     skillId: actor.skillId, specialization: actor.specialization,

@@ -34,10 +34,10 @@ export function eligibility(actor: CombatantInstance) {
   if (!actor.position) return "Missing position";
   if (actor.controlMode !== "manual") return "Manual control required";
   if (actor.health.lifeState === "dead") return "Dead";
-  if (actor.health.hitPoints.current < 1) return "Mortally wounded · Death Saves unavailable";
+  if (actor.health.hitPoints.current < 1) return "Start with positive HP";
   if (actor.health.consciousness === "unconscious") return "Unconscious";
   if (soloPoints(actor).duplicate) return "Duplicate Initiative Reaction allocation";
-  if (actor.injuries.length) return "Critical Injury handling unavailable";
+  if (actor.injuries.length) return "Pre-existing injuries unavailable during setup";
   return null;
 }
 

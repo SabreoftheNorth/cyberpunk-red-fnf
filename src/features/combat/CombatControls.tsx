@@ -1,3 +1,5 @@
+import { conscious, spinalTurn } from "../../domain/rules/trauma";
+import { MedicalDialog } from "./MedicalDialog";
 import { AttackDialog, DamageDialog } from "./AttackDialog";
 import { WeaponDialog } from "./WeaponDialog";
 import { useState } from "react";
@@ -19,14 +21,14 @@ import { MovementControls } from "./MovementControls";
 import type { MovementPlan } from "./useMovementPlan";
 import { ActionsDialog, EndDialog, HoldsDialog } from "./ActionDialogs";
 
-type Panel = "damage" | "attack" | "weapons" | "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
+type Panel = "medical" | "damage" | "attack" | "weapons" | "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
 
 function interrupted(encounter: Encounter) {
   return !!encounter.combat.pendingHeldAction || dueHolds(encounter).length > 0;
 }
 
 function CloseDialog(props: CommandProps) {
-  const onlyAbandon = props.encounter.status === "initiative" || props.encounter.combat.rangedPending?.type === "consequences";
+  const onlyAbandon = props.encounter.combat.currentTurn?.stage === "start" || props.encounter.status === "initiative" || props.encounter.combat.rangedPending?.type === "consequences";
   const [abandon, setAbandon] = useState(onlyAbandon);
   return <CommandDialog {...props} title="Finish encounter"
     actions={<Button type="submit" variant={abandon ? "danger" : "friendly"}>
@@ -91,6 +93,8 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
       default: {
         const next = encounterStore.getState().encounter;
         if (next.combat.rangedPending?.type === "damage") open("damage", result.revision);
+        else if (next.status === "active" && (next.combat.rangedPending?.type === "consequences" ||
+          next.combat.currentTurn?.stage === "start")) open("medical", result.revision);
         else if (next.status === "active" && interrupted(next)) open("holds", result.revision);
         else close();
       }
@@ -114,6 +118,10 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
             : status === "initiative" ? combat.initiative.status : "Session closed"}
         </p>
         {turn && actor?.posture === "prone" && <p className="text-xs text-fnf-warning">Prone · Use Get Up before moving</p>}
+        {actor && turn && <p className="text-xs text-fnf-warning">
+          {!conscious(actor) ? actor.health.lifeState === "dead" ? "Dead · End turn" : "Unconscious · End turn" :
+            spinalTurn(encounter,actor,turn.roundNumber) ? "Spinal Injury · No Action this turn" : ""}
+        </p>}
         {!!tasks.length && <p className="truncate text-xs text-fnf-friendly">
           {tasks.map(t => t.action.notes + " · " + t.investedSeconds + "/" + t.requiredSeconds + " s").join(" / ")}
         </p>}
@@ -122,10 +130,10 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
       {status === "preparation" ? <Button variant="friendly" onClick={() => open("prepare")}>Prepare initiative</Button>
         : step?.type === "damage" ? <Button variant="primary" onClick={() => open("damage")}>
           Resolve damage · {step.count}d6</Button>
-        : step?.type === "consequences" ? <>
-          <p role="alert" className="text-sm text-fnf-warning">Play suspended · {encounter.combatants.find(c => c.id === step.targetId)?.identity.name}
-            {step.critical && " · Critical Injury and bonus damage pending"}
-            {step.mortal && " · Mortality pending"} · Requires Batch F</p>
+        : step?.type === "consequences" || turn?.stage === "start" ? <>
+          <Button variant="primary" onClick={() => open("medical")}>
+            {turn?.stage === "start" ? "Death Save" : "Resolve consequences"}
+          </Button>
           <Button variant="danger" onClick={() => open("close")}>Abandon</Button>
         </>
         : session?.pendingAttack ? <Button variant="primary" onClick={() => open("attack")}>Pending attack</Button>
@@ -134,7 +142,8 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
           <Button onClick={() => open("queue")}>{status === "initiative" ? "Resolve initiative" : "Queue"}</Button>
           {!!reports.length && <Button onClick={() => open("reports")}>Results</Button>}
           {status === "active" && turn && <>
-            {blocked ? <Button variant="primary" onClick={() => open("holds")}>Resolve Held Action</Button> : <>
+            {blocked ? <Button variant="primary" onClick={() => open("holds")}>Resolve Held Action</Button> :
+              actor && !conscious(actor) ? <Button variant="primary" onClick={() => open("end")}>End turn</Button> : <>
               <Button variant="friendly" disabled={actor?.posture === "prone" || !(standard || run)}
                 onClick={() => movement.begin(standard ? "standard" : "run")}>Move</Button>
               <Button onClick={() => open("weapons")}>Weapons</Button>
@@ -143,6 +152,8 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
                 Forgo second attack</Button>}
               <Button variant="friendly" disabled={turn.action.status !== "available"}
                 onClick={() => open("action")}>Actions</Button>
+              {turn.action.status === "available" && <Button onClick={() => open("check", revision,
+                { source:"stabilize", turnId:turn.id, targetId:"" })}>Stabilize</Button>}
               {!!holds.length && <Button variant="primary" onClick={() => open("holds")}>Held Actions · {holds.length}</Button>}
               <Button title="Standalone adjudication without Action cost" onClick={() => open("check")}>Skill Check</Button>
               <Button variant="primary" onClick={() => open("end")}>End turn</Button>
@@ -156,6 +167,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         </>}
     </div>
     {panel === "prepare" && <PrepareDialog {...props} />}
+    {panel === "medical" && session && <MedicalDialog key={revision} {...props} session={session} />}
     {panel === "damage" && session && <DamageDialog {...props} session={session} />}
     {panel === "attack" && <AttackDialog {...props} pending={session?.pendingAttack} />}
     {panel === "weapons" && <WeaponDialog {...props} />}
