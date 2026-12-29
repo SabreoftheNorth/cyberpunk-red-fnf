@@ -1,3 +1,4 @@
+import { completeSkill, skillIntent } from "./execution";
 import type { CheckResolutionRecord, DiceRollRecord } from "../models";
 import {
   createAutomaticCheckDice, createManualCheckDice, executeDifficultySkillCheck, executeOpposedSkillCheck,
@@ -103,6 +104,7 @@ export function checkCommand(ctx: CommandContext, session: CombatSession,
   const { pending, reports } = session;
   if (command.type === "declare") {
     requireValid(!pending, "Finish the current check first.");
+    skillIntent(ctx.encounter, command.check);
     return { ...session, pending: declareCheck(ctx, command.check, reports) };
   }
   requireValid(pending?.id === command.checkId, "No matching locked declaration.");
@@ -110,5 +112,8 @@ export function checkCommand(ctx: CommandContext, session: CombatSession,
     ctx.emit("system.note", { message: "Check cancelled · " + pending.declaration.task }, [], pending.actor.input.actorId, "player");
     return { ...session, pending: null };
   }
-  return { ...session, pending: null, reports: [...reports, resolve(ctx, pending, command)] };
+  skillIntent(ctx.encounter, pending.declaration);
+  const report = resolve(ctx, pending, command);
+  completeSkill(ctx, report);
+  return { ...session, pending: null, reports: [...reports, report] };
 }

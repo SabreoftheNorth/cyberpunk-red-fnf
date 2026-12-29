@@ -94,6 +94,7 @@ export interface CombatActionIntent {
   equipmentInstanceId?: EquipmentInstanceId;
 
   skillId?: SkillId;
+  specialization?: string;
 
   customHandlerId?: string;
 
@@ -111,6 +112,7 @@ export interface OngoingCombatTask {
 
   requiredSeconds: number;
   investedSeconds: number;
+  lastInvestedTurnId?: EntityId;
 
   status:
     | "in-progress"

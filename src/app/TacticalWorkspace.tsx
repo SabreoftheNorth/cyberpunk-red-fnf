@@ -1,3 +1,4 @@
+import { useMovementPlan } from "../features/combat/useMovementPlan";
 import { CombatControls } from "../features/combat/CombatControls";
 import { sessionLog } from "../features/combat-log/session-log";
 import { RED_ROUND_DURATION_SECONDS } from "../domain/models";
@@ -75,6 +76,7 @@ export function TacticalWorkspace({
     (state) => state.mode,
   );
 
+  const movement = useMovementPlan(encounter);
   const { initiative, clock } = encounter.combat;
 
   // Presentation state
@@ -203,6 +205,7 @@ export function TacticalWorkspace({
           }
         >
           <BattlefieldViewport
+            movement={movement}
             key={encounter.id}
             encounter={encounter}
             catalog={WORKSPACE_CONTENT}
@@ -228,7 +231,7 @@ export function TacticalWorkspace({
         mode === "edit" ? (
           <EditorToolbar />
         ) : !preview ? (
-          <CombatControls key={encounter.id} />
+          <CombatControls key={encounter.id} movement={movement} />
         ) : (
           <ActionToolbar
             encounter={encounter}

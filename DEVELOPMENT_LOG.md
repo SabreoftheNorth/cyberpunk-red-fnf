@@ -77,3 +77,29 @@ Session history, locks and reports are in memory. Reloading loses them. Combat u
 ## 2026-12-28 — Phase 2 Batch B accepted
 
 The owner confirmed all 20 manual checks passed and authorized the local Batch B commit and Batch C implementation only. Updated the acceptance checklist, project context and roadmap. The pre-commit baseline rerun passed 1,813 tests across 60 files. No Batch C commit or Batch D work is authorized.
+
+## 2026-12-29 — Phase 2 Batch C implemented, owner acceptance pending
+
+Verified the accepted Batch B checkpoint `11a37a4` on `phase-2-combat-execution`. The previous session stopped after the domain work and partial UI integration. On resumption, 11 tracked files differed from Batch B and eight new files were present. These included the movement preview, viewport integration, Action dialogs, check bindings and 15 execution tests. CombatControls still lacked its movement prop, dialog wiring and interruption prompts. The log still used fallback labels. Preserved the in-progress work and finished those connections.
+
+### Files and decisions
+
+- `src/domain/combat/` adds `movement.ts`, `turn-actions.ts`, `execution.ts`, `tasks.ts` and `holds.ts`. Updated `contracts.ts`, `commands.ts`, `checks.ts` and `lifecycle.ts`. Extended `src/domain/models/actions.ts`, `combat-events.ts` and `src/domain/validation/schemas/actions.ts` for specialization, installment identity, supported targets and task events.
+- `src/app/TacticalWorkspace.tsx`, `src/features/battlefield/BattlefieldScene.tsx` and `BattlefieldViewport.tsx` connect the existing canvas and path overlay. Combat UI changes include `CombatControls.tsx`, `CheckDialog.tsx`, `ActionDialogs.tsx`, `MovementControls.tsx`, `useMovementPlan.ts` and `turn-presentation.ts`. The existing `src/features/combat-log/session-log.ts` displays the new event types.
+- `tests/integration/domain/combat-execution.test.ts` covers 20 movement, Action, interruption and boundary scenarios. Added one integration case to `tests/integration/ui/session-log.test.ts`. Updated project context, roadmap, rules reference, toolbar, roster and skill pipeline notes. Added the [20-item manual checklist](docs/phase-2-batch-c-acceptance.md).
+- Rechecked printed Core pp. 127–128 and 168–169. Continued the Batch B check pipeline (pp. 128–130, 186). Run is available after at least one committed standard square and leaves the rest of that allowance available. Movement recomputes the route at commit. Holds lock trigger, action and target, support explicitly marked events at segment stops, and prompt at queue positions. The owner orders simultaneous holds. Missed installments require a logged retain or cancel ruling. See RULES_REFERENCE.md for the distinctions between Core mechanics, owner decisions and app restrictions.
+
+### Verification
+
+- On resume all 36 combat integration tests passed. TypeScript found the missing movement prop. After wiring the toolbar, Oxlint identified a test helper named like a React hook and a mixed component/hook module. Renamed the helper and split out the movement hook. The original 15 test cases and assertions were retained.
+- Focused Vitest runs passed 37 combat/log tests, then 117 and finally **122 across six files** including pathfinding and spatial index. Counts overlap. Review corrected an inaccurate Run detail label and excluded zero-cost terrain from supported routes.
+- Two temporary headless Brave runs on loopback Vite at 1920×1080 passed without uncaught browser exceptions. Used synthetic Warehouse preparation data with two and three actors. Exercised real canvas clicks, invalid and cancelled previews, segmented movement, Run, prone Get Up, queue and event holds, held opposed checks, LUCK, pause and resume, quick and multi-turn object and skill use, mandatory interruption decisions, hold expiry, conclusion and standalone checks. The expanded run covered the expiry warning, simultaneous triggers, forgoing and task cancellation. No browser tooling was installed. The local server was stopped afterward.
+- Complete `npm run check` passed both TypeScript checks, Oxlint, **1,834/1,834 tests across 61 files** (1,813 baseline plus 21 new) and the production build. The existing Vite chunk warning remains, with 937.07 kB minified JS. No warning configuration changes. `git diff --check` passed.
+
+### Boundaries
+
+Ordinary movement only. Special traversal, elevation changes, hazards, automatic object effects, weapon attacks and damage remain outside this batch. Holds support quick Skill or Object use and Get Up. Combat sessions remain in memory. No persistence or Batch D changes, dependencies, tags, PostScript edits or Batch C commit. Stop for owner acceptance and explicit approval.
+
+## 2026-12-29 — Phase 2 Batch C accepted
+
+The owner confirmed all 20 manual checks passed with no outstanding defects. Updated the checklist, project context and roadmap. Verified the expected 32-file working tree against Batch B at `11a37a4`. The pre-commit Vitest rerun passed 1,834/1,834 tests in 61 files and `git diff --check` passed. Owner authorized a local Batch C commit and Batch D implementation only.

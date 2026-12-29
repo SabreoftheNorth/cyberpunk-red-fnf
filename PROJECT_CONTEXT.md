@@ -27,6 +27,8 @@ React + TypeScript + Vite; Tailwind CSS; React Konva/Konva canvas; Zustand store
 
 Deploy participants and switch to Combat Mode. Prepare initiative locks the editor for the lifetime of the session. The Warehouse fixture remains a preview. Live commands use `dispatchCombat(expectedRevision, command)` and a separate combat history. Closing an encounter permits starting a new battlefield. Refreshing the page loses the session. See DEVELOPMENT_LOG.md and RULES_REFERENCE.md for implementation details and scope.
 
+**2026-12-29 update** — Batch B was committed locally at `11a37a4`. Batch C adds committed movement segments, Get Up, Run, Held Actions and quick or multi-turn Skill and Object Actions. Use the live toolbar in a fresh encounter. Actions → Use a Skill spends the active participant's Action upon resolution. Skill Check remains standalone adjudication. Object effects and event triggers require owner input. The full check passed 1,834 tests. [Batch C owner acceptance](docs/phase-2-batch-c-acceptance.md) passed 20/20. The owner approved a local Batch C commit and Batch D implementation only.
+
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.
 
@@ -40,7 +42,7 @@ Battlefield templates clone layout, regenerate object/section/cover/background i
 
 ## Important technical debt / review targets
 - Batch A replaced the temporary faction heuristic with directed relationships viewed from the first faction. The owner can change perspective in Manage factions.
-- Deployment validation and spatial index may disagree on open doors, destroyed cover or edge sections. Unify authoritative validation during movement work after rule review.
+- Deployment validation and spatial index may disagree on open doors, destroyed cover or edge sections. Committed movement and its preview both use the spatial index. The preparation gate still uses the Phase 1 deployment validator.
 - Measurement session may retain stale state on external tool changes; panel height changes may shift viewport. Verify before fixing.
 - File import uses loadEncounter then setMode(edit), not one atomic store action; evaluate if lifecycle observers make this unsafe.
 - Template normalization discards authored door configuration and deployment zones; document until explicit support is approved.

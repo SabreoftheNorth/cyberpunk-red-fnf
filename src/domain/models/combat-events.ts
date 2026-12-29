@@ -1,3 +1,4 @@
+import type { OngoingCombatTask } from "./actions";
 
 import type {
   EntityId,
@@ -94,6 +95,7 @@ export interface CombatRuleOverrideRecord {
 }
 
 export interface CombatEventPayloadMap {
+  "task.changed": { task: OngoingCombatTask; decision: "progress" | "completed" | "retain" | "cancel" };
   "encounter.status-changed": {
     previous: EncounterStatus;
     current: EncounterStatus;

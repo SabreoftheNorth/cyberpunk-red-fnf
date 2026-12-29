@@ -1,9 +1,11 @@
+import { expireHolds, promptSlot } from "./holds";
+import { interruptionRulings } from "./tasks";
 import type { EncounterStatus, EncounterTransactionKind } from "../models";
 import { resolveSheet } from "../rules";
-import { requireValid, participant, type CommandContext, type CombatCommand } from "./contracts";
+import { requireValid, participant, type CommandContext, type CombatCommand, type TurnCommand } from "./contracts";
 import { eligibility, prepareQueue, rollInitiative, isLive } from "./initiative";
 
-export type LifecycleCommand = Exclude<CombatCommand, { type: "declare" | "resolve" | "cancel-check" }>;
+export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "declare" | "resolve" | "cancel-check" }>;
 
 function status(ctx: CommandContext, current: EncounterStatus) {
   const previous = ctx.encounter.status;
@@ -32,6 +34,7 @@ function openTurn(ctx: CommandContext, index: number) {
     movement: { standard: { grantedSquares, spentSquares: 0, started: false, closed: false }, run: null },
   };
   ctx.emit("turn.started", { combatantId, turnId }, [127, 168], combatantId);
+  promptSlot(ctx);
 }
 
 export function lifecycle(ctx: CommandContext, command: LifecycleCommand): EncounterTransactionKind {
@@ -63,6 +66,8 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
         currentTurn.combatantId === command.actorId && initiative.activeCombatantId === command.actorId,
       "Only the current active turn can end.");
       const next = initiative.entries.findIndex(e => e.combatantId === command.actorId) + 1;
+      interruptionRulings(ctx, command);
+      if (next === initiative.entries.length) expireHolds(ctx);
       emit("turn.ended", { turnId: currentTurn.id, combatantId: command.actorId }, [168], command.actorId, "player");
       clock.totalTurnsCompleted++;
       combat.currentTurn = null;
@@ -88,6 +93,12 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
       requireValid(command.type === "complete" ? inProgress : isLive(encounter), "Cannot close this encounter.");
       if (command.type === "complete") {
         encounter.conclusion = { outcome: command.outcome, summary: command.summary, concludedAt: ctx.now() };
+      }
+      expireHolds(ctx);
+      for (const task of combat.ongoingTasks) {
+        if (task.status !== "in-progress") continue;
+        task.status = "cancelled";
+        emit("task.changed", { task, decision: "cancel" }, [], task.actorId, "system");
       }
       status(ctx, command.type === "complete" ? "completed" : "abandoned");
       combat.currentTurn = null;

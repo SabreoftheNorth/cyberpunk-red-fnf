@@ -1,3 +1,4 @@
+import { guardInterruption, turnCommand } from "./execution";
 import { validateDeploymentPosition } from "../validation/deployment";
 import { checkCommand } from "./checks";
 import type { DiceEngine } from "../dice";
@@ -63,7 +64,7 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   const events: CombatEvent[] = [];
   let sequence = history.transactions.at(-1)?.events.at(-1)?.sequence ?? 0;
   const ctx: CommandContext = {
-    ...factory, encounter, index, engine, revision: state.revision,
+    ...factory, encounter, index, engine, catalog: services.catalog, revision: state.revision,
     emit(type, payload, pages, actorId, origin = "rule-engine") {
       const { currentTurn, clock, initiative } = encounter.combat;
       events.push({
@@ -77,13 +78,15 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
       } as CombatEvent);
     },
   };
+  guardInterruption(encounter, command);
   let kind: EncounterTransactionKind;
   if (command.type === "declare" || command.type === "resolve" || command.type === "cancel-check") {
+    kind = (command.type === "declare" ? command.check : session.pending?.declaration)?.useSkill
+      ? "action" : "manual-adjustment";
     session = checkCommand(ctx, session, command);
-    kind = "manual-adjustment";
   } else {
     requireValid(!session.pending, "Resolve or cancel the declared check first.");
-    kind = lifecycle(ctx, command);
+    kind = "turnId" in command && command.type !== "end-turn" ? turnCommand(ctx, command) : lifecycle(ctx, command);
   }
   encounter.metadata.updatedAt = createdAt;
   validate(encounter, services);

@@ -14,6 +14,16 @@ A fresh preparation encounter uses CombatControls in Combat Mode. The active too
 
 The existing log panel displays `sessionLog` entries projected from committed events. Each event carries its own actor, round, turn, elapsed time and transaction context. Preparation starts empty. Only the development fixture uses the preview messages. Persistence, recovery and expanded log work remain deferred.
 
+## Phase 2 Batch C
+
+The live toolbar follows the current actor. **Move** opens a preview using the selected allowance. Click a stopping square on the map and choose **Commit move** or **Cancel move**. The path overlays the battlefield. A change to another viewport tool cancels plotting. The normal measurement tools remain independent. The store recalculates each route from the current revision.
+
+**Actions** offers Get Up, Run and Use a Skill. The **Action plan** selector offers quick object use, multi-turn tasks, holds and continuing a task. **Skill Check** on the main toolbar remains a standalone adjudication tool. Object rulings are recorded without inventory or map changes. On a missed installment, End turn requires a separate owner decision for each task.
+
+**Held Actions** lists waiting holds and allows the owner to mark a specified event. A later queue position prompts at the start of that turn. Resolve or forgo each triggered hold before continuing. Closing a prompt keeps it pending. Use **Resolve Held Action** to reopen it. At the last position, End turn warns about expiring holds.
+
+The existing log displays movement paths, costs, Action outcomes, task progress, interruption rulings and hold status changes. Combat history remains in memory. See the [Batch C checklist](phase-2-batch-c-acceptance.md).
+
 ## Development fixture toolbar
 
 The toolbar follows the active initiative

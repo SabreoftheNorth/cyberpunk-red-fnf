@@ -74,7 +74,7 @@ The clock does not advance in real time.
 
 ## Current Limitations
 
-- Standalone checks leave the turn budget intact. Movement and Action execution remain deferred.
+- Batch C binds movement and turn Actions to the active actor. Standalone checks leave the turn budget intact. A triggered hold uses the declaring actor’s reserved Action. Selection remains independent throughout.
 - Sessions are in memory. Reloading discards the roster, queue and rolls.
 - The inspector displays selection only.
 - Owner accepted the preparation workflow on 2026-12-28 (16/16).

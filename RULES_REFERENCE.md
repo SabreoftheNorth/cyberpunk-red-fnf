@@ -71,3 +71,32 @@ Printed Core pages in the local rulebook. The initiative and lifecycle commands 
 - A standalone check can use any deployed participant. The owner marks Action context independently on each side for modifier scope. Serious wounds do not affect initiative. Checks spend declared LUCK on resolution, including failures. They never advance time or spend the turn Action. Extra time is attested by the owner. The workflow accepts at least 4× for one bonus and records both durations.
 - Task identity uses initiating actor plus task label with case and whitespace normalized. The owner identifies equivalent attempts, approves related successes and describes improved odds. Prior successful results in this session supply complementary bonuses. Named adjustments are owner input. Strict blocks retries without improvement. Assisted records a reason. Sandbox records the policy exception. Invalid data, stale commands and unavailable resources remain blocked.
 - Verification lives in `combat-lifecycle.test.ts`, `combat-checks.test.ts` and `session-log.test.ts`. See the [manual cases](docs/phase-2-batch-b-acceptance.md). The Phase 1 preview and older rule notes above are historical where superseded.
+
+## Phase 2 Batch C — verified 2026-12-29
+
+Rechecked the local Core Rulebook using printed pages. Skill resolution continues to use the Batch B rules above.
+
+| Pages | Official mechanics applied |
+|---|---|
+| 126–127, 168–169 | One Move Action and one other Action per turn. Ordinary movement permits up to MOVE squares at 2 m/yd per square, including diagonals. Stop on whole squares. An Action may separate movement segments. |
+| 127, 168–169 | Prone prevents use of a Move Action until Get Up spends the Action. Run uses the Action to gain an additional Move Action and requires a prior Move Action that turn and the ability to move. |
+| 127, 169 | A hold specifies the intended Action, target and a later initiative position or event. The trigger stays fixed. Execute or forgo when triggered. Holds expire within the round. Move and NET Actions cannot be held. |
+| 128, 169 | A quick task takes up to three seconds. Pay one Action per turn toward longer Skill or Object tasks at three seconds per installment. Make a Skill Check only upon full payment. Object use covers manipulation requiring no skill or other specific Action. |
+| 128–130, 186 | Use the existing check pipeline for Skill Actions, including Action modifiers, declared LUCK, critical rolls, opposition and retries. A failed check still uses its Action. |
+
+### Owner-approved interpretations
+
+- A committed standard movement segment of at least one square qualifies for Run. Retain any unspent standard allowance. Choose one pool per segment. Spending the full standard allowance also qualifies.
+- A missed installment requires an explicit retain or cancel ruling at End turn. Each affected task receives its own logged decision. The cited pages give the payment rate and leave general interruption handling open.
+- Event triggers are marked by the owner. To interrupt movement, commit a segment to the relevant square and mark the event there. A designated queue position prompts before the arriving participant acts.
+
+### Application conventions and limits
+
+- The active actor, current turn, revision, chosen pool and destination determine a move. The domain recomputes the least-cost route against current occupancy, movement-blocking cells and edges. Conservative diagonal corner checks, authored costs, optional four-directional maps and automatic route selection are application policies. A segment never borrows from another pool. Use successive destinations for waypoints.
+- Supported routes use ordinary, level, hazard-free cells with positive whole-square costs. Other terrain, changes of elevation and special traversal such as climbing, jumping and swimming are deferred. No automatic terrain consequence or free movement is inferred.
+- A long task accepts whole seconds above three. A final partial installment costs the full Action. Displayed progress stops at the required duration. Only resolving the final Skill Check commits its last installment, LUCK and result. Cancelling before rolling leaves the installment unpaid. Approved extra time must fit the declared duration.
+- Holds support quick Skill use, manual Object use and Get Up where applicable. The owner orders simultaneous queue prompts. Triggering suspends ordinary turn commands. Closing a prompt or cancelling a check leaves the interruption pending. Resolving or forgoing preserves the interrupted participant's remaining resources. Unsupported holds include Run, long-task installments and all attack forms.
+- Object use requires a declared task, target and final owner ruling. Reach, item handling, doors and map effects remain manual. Drawing, dropping, stowing and shield rules have their own distinctions on pp. 128, 169–170. No equipment execution is implied here.
+- Batch B standalone checks still provide separate adjudication. They do not contribute to a task or replace a turn Action. Structural and unsupported-operation guards apply in every mode. No new override category was added.
+
+See [owner verification](docs/phase-2-batch-c-acceptance.md) and `tests/integration/domain/combat-execution.test.ts`.

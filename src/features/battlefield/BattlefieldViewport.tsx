@@ -1,3 +1,4 @@
+import type { MovementPlan } from "../combat/useMovementPlan";
 
 import {
   useEffect,
@@ -61,12 +62,14 @@ import { MeasurementOverlay } from "./MeasurementOverlay";
 import { MeasurementPanel } from "./MeasurementPanel";
 
 interface BattlefieldViewportProps {
+  movement?: MovementPlan;
   encounter: Encounter;
   catalog: BattlefieldCatalog;
   factions: FactionPresentationMap;
 }
 
 export function BattlefieldViewport({
+  movement,
   encounter,
   catalog,
   factions,
@@ -319,6 +322,11 @@ export function BattlefieldViewport({
 
     const cell = getCell(pointer);
 
+    if (movement?.active) {
+      if (cell) movement.choose(cell);
+      return;
+    }
+
     // Measurement takes priority over editing.
     if (measurement.enabled) {
       event.evt.preventDefault();
@@ -403,7 +411,7 @@ export function BattlefieldViewport({
       ? "grab"
       : "crosshair";
 
-  const modeLabel =
+  const modeLabel = movement?.active ? "Move" :
     tool === "pan"
       ? "pan"
       : measurement.enabled
@@ -421,6 +429,7 @@ export function BattlefieldViewport({
         showCoordinates={showCoordinates}
         onToolChange={(next) => {
           stopInteraction();
+          if (movement?.active && next !== "inspect") movement.cancel();
 
           if (next !== tool) {
             measurement.clear();
@@ -457,9 +466,19 @@ export function BattlefieldViewport({
                 encounter={encounter}
                 catalog={catalog}
                 factions={factions}
+                moving={!!movement?.active}
                 hoveredCell={hoveredCell}
               />
             </Layer>
+
+            {movement?.route && (
+              <Layer listening={false}>
+                <Group x={camera.x} y={camera.y} scaleX={camera.zoom} scaleY={camera.zoom}>
+                  <MeasurementOverlay origin={movement.route.origin} destination={movement.route.destination}
+                    result={{ type: "path", result: movement.route.result }} locked />
+                </Group>
+              </Layer>
+            )}
 
             {measurement.enabled && (
               <Layer listening={false}>

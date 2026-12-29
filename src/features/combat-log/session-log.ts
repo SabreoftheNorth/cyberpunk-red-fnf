@@ -1,7 +1,8 @@
+import { holdLabel, planLabel } from "../combat/turn-presentation";
 import type { CombatEvent, CombatLogEntry, CombatLogState, Encounter } from "../../domain/models";
 import type { CombatSession } from "../../domain/combat/contracts";
 
-function describe(event: CombatEvent, name: (id: string) => string):
+function describe(event: CombatEvent, name: (id: string) => string, encounter: Encounter):
   Pick<CombatLogEntry, "category" | "message" | "details"> {
   const actor = event.actorId ? name(event.actorId) + " · " : "";
   switch (event.type) {
@@ -19,6 +20,30 @@ function describe(event: CombatEvent, name: (id: string) => string):
       const { initiativeValue, tieBreakRolls } = event.payload.entry;
       return { category: "initiative", message: actor + "Initiative " + initiativeValue +
         tieBreakRolls.map(r => " · tie " + r.total).join("") };
+    }
+    case "movement.resolved": {
+      const { result: r } = event.payload;
+      return { category: "movement", message: actor + r.movementBudget + " · " + r.movementSpent +
+        " sq spent · " + r.movementRemaining + " left · stopped at " + r.destination.x + ", " + r.destination.y,
+        details: [r.path.positions.map(p => p.x + ", " + p.y).join(" → ")] };
+    }
+    case "action.declared":
+      return { category: "action", message: actor + "Declared · " + planLabel(encounter, event.payload.intent) };
+    case "action.resolved": {
+      const { intent, notes } = event.payload.result;
+      return { category: "action", message: actor + [intent.kind, intent.notes, notes].filter(Boolean).join(" · "),
+        details: [planLabel(encounter, intent)] };
+    }
+    case "task.changed": {
+      const { task, decision } = event.payload;
+      const label = { retain: "Retain progress", cancel: "Cancelled", progress: "Progress", completed: "Completed" };
+      return { category: "action", message: actor + label[decision] + " · " + task.action.notes + " · " +
+        task.investedSeconds + "/" + task.requiredSeconds + " s", details: [planLabel(encounter, task.action)] };
+    }
+    case "held-action.changed": {
+      const held = encounter.combat.heldActions.find(h => h.id === event.payload.heldActionId);
+      return { category: "action", message: "Held Action " + event.payload.current + " · " +
+        (held ? holdLabel(encounter, held) : actor) };
     }
     case "check.resolved": {
       const { result } = event.payload;
@@ -51,7 +76,7 @@ export function sessionLog(encounter: Encounter, session: CombatSession | null):
       actorId: event.actorId, eventType: event.type, sequence: event.sequence, createdAt: event.createdAt,
       roundNumber: event.context.roundNumber, turnId: event.context.turnId, targetIds: [],
       severity: event.type === "rule.overridden" ? "warning" : "info",
-      ...describe(event, id => names.get(id) ?? id),
+      ...describe(event, id => names.get(id) ?? id, encounter),
     }))) ?? [],
   };
 }
