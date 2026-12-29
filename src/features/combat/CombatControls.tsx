@@ -1,3 +1,5 @@
+import { AttackDialog, DamageDialog } from "./AttackDialog";
+import { WeaponDialog } from "./WeaponDialog";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import type { CombatCommand, SkillUse } from "../../domain/combat/contracts";
@@ -17,14 +19,15 @@ import { MovementControls } from "./MovementControls";
 import type { MovementPlan } from "./useMovementPlan";
 import { ActionsDialog, EndDialog, HoldsDialog } from "./ActionDialogs";
 
-type Panel = "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
+type Panel = "damage" | "attack" | "weapons" | "action" | "holds" | "prepare" | "queue" | "check" | "dice" | "reports" | "end" | "close" | "new";
 
 function interrupted(encounter: Encounter) {
   return !!encounter.combat.pendingHeldAction || dueHolds(encounter).length > 0;
 }
 
 function CloseDialog(props: CommandProps) {
-  const [abandon, setAbandon] = useState(props.encounter.status === "initiative");
+  const onlyAbandon = props.encounter.status === "initiative" || props.encounter.combat.rangedPending?.type === "consequences";
+  const [abandon, setAbandon] = useState(onlyAbandon);
   return <CommandDialog {...props} title="Finish encounter"
     actions={<Button type="submit" variant={abandon ? "danger" : "friendly"}>
       {abandon ? "Confirm abandonment" : "Confirm conclusion"}
@@ -34,7 +37,7 @@ function CloseDialog(props: CommandProps) {
       summary: data.get("summary")?.toString().trim() || undefined,
     })}>
     <p>This closes the session permanently. Partial rounds add no time. Unfinished tasks are cancelled and waiting holds expire. History remains with this encounter until you replace it.</p>
-    {props.encounter.status !== "initiative" && <label className="sheet-check">
+    {!onlyAbandon && <label className="sheet-check">
       <input type="checkbox" checked={abandon} onChange={e => setAbandon(e.target.checked)} />Abandon without an outcome
     </label>}
     {!abandon && <>
@@ -54,6 +57,8 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
   const [error, setError] = useState("");
   const { status, combat, settings } = encounter;
   const turn = combat.currentTurn;
+  const step = combat.rangedPending;
+  const split = turn?.action.status === "attacking";
   const actor = encounter.combatants.find(c => c.id === turn?.combatantId);
   const { pending, reports } = session ?? { pending: null, reports: [] };
   const panel = dialog?.panel;
@@ -80,11 +85,13 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
     switch (command.type) {
       case "prepare":
       case "initiative": open("queue", result.revision); break;
+      case "declare-attack": open("attack", result.revision); break;
       case "declare": open("dice", result.revision); break;
       case "resolve": open("reports", result.revision); break;
       default: {
         const next = encounterStore.getState().encounter;
-        if (next.status === "active" && interrupted(next)) open("holds", result.revision);
+        if (next.combat.rangedPending?.type === "damage") open("damage", result.revision);
+        else if (next.status === "active" && interrupted(next)) open("holds", result.revision);
         else close();
       }
     }
@@ -101,7 +108,7 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         </strong>
         <p className="truncate font-data text-xs text-fnf-muted">
           {turn ? "Move " + standard + " sq" + (turn.movement.run ? " · Run " + run + " sq" : "") +
-            " · Action " + turn.action.status + " · " + settings.diceMode + " · " + settings.ruleMode
+            " · Action " + (split ? "1 ROF 2 attack left" : turn.action.status) + " · " + settings.diceMode + " · " + settings.ruleMode
             : status === "preparation" ? deployed + " deployed · Edit mode for setup"
             : encounter.conclusion ? encounter.conclusion.outcome + " · " + (encounter.conclusion.summary ?? "")
             : status === "initiative" ? combat.initiative.status : "Session closed"}
@@ -113,6 +120,15 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         {!dialog && error && <p role="alert" className="text-xs text-fnf-warning">{error}</p>}
       </div>
       {status === "preparation" ? <Button variant="friendly" onClick={() => open("prepare")}>Prepare initiative</Button>
+        : step?.type === "damage" ? <Button variant="primary" onClick={() => open("damage")}>
+          Resolve damage · {step.count}d6</Button>
+        : step?.type === "consequences" ? <>
+          <p role="alert" className="text-sm text-fnf-warning">Play suspended · {encounter.combatants.find(c => c.id === step.targetId)?.identity.name}
+            {step.critical && " · Critical Injury and bonus damage pending"}
+            {step.mortal && " · Mortality pending"} · Requires Batch F</p>
+          <Button variant="danger" onClick={() => open("close")}>Abandon</Button>
+        </>
+        : session?.pendingAttack ? <Button variant="primary" onClick={() => open("attack")}>Pending attack</Button>
         : pending ? <Button variant="primary" onClick={() => open("dice")}>Pending check</Button>
         : <>
           <Button onClick={() => open("queue")}>{status === "initiative" ? "Resolve initiative" : "Queue"}</Button>
@@ -121,6 +137,10 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
             {blocked ? <Button variant="primary" onClick={() => open("holds")}>Resolve Held Action</Button> : <>
               <Button variant="friendly" disabled={actor?.posture === "prone" || !(standard || run)}
                 onClick={() => movement.begin(standard ? "standard" : "run")}>Move</Button>
+              <Button onClick={() => open("weapons")}>Weapons</Button>
+              <Button disabled={!split && turn.action.status !== "available"} onClick={() => open("attack")}>Declare attack</Button>
+              {split && <Button onClick={() => send({ type: "forgo-attack", turnId: turn.id, actorId: turn.combatantId })}>
+                Forgo second attack</Button>}
               <Button variant="friendly" disabled={turn.action.status !== "available"}
                 onClick={() => open("action")}>Actions</Button>
               {!!holds.length && <Button variant="primary" onClick={() => open("holds")}>Held Actions · {holds.length}</Button>}
@@ -136,6 +156,9 @@ export function CombatControls({ movement }: { movement: MovementPlan }) {
         </>}
     </div>
     {panel === "prepare" && <PrepareDialog {...props} />}
+    {panel === "damage" && session && <DamageDialog {...props} session={session} />}
+    {panel === "attack" && <AttackDialog {...props} pending={session?.pendingAttack} />}
+    {panel === "weapons" && <WeaponDialog {...props} />}
     {panel === "queue" && <InitiativeDialog {...props} />}
     {panel === "action" && <ActionsDialog {...props} check={check} />}
     {panel === "holds" && <HoldsDialog key={revision} {...props} check={check} />}

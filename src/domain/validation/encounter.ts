@@ -1,3 +1,4 @@
+import { isWithinGrid } from "../geometry";
 import { validateSheet } from "./sheet";
 
 import type {
@@ -456,6 +457,15 @@ export function validateEncounter(
           options,
         ),
       );
+
+      for (const weapon of combatant.inventory.weapons) {
+        if (weapon.droppedAt && (encounter.status === "preparation" || encounter.status === "initiative" ||
+            !isWithinGrid(weapon.droppedAt, encounter.battlefield.grid.dimensions) ||
+            combatant.loadout.activeWeaponId === weapon.id ||
+            combatant.loadout.hands.some(h => h.equipmentInstanceId === weapon.id))) {
+          collector.error("INVALID_GROUND_WEAPON", path, "A dropped weapon must stay on the grid and out of the loadout.");
+        }
+      }
 
       // Equipment instances must not be shared
       // between separate combatants.

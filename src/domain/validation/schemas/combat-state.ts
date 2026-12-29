@@ -142,6 +142,12 @@ export const GrapplingStateSchema =
 
 export const EncounterCombatStateSchema =
   z.strictObject({
+    rangedPending: z.discriminatedUnion("type", [
+      z.strictObject({ type: z.literal("damage"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
+        count: z.int().min(2).max(5) }),
+      z.strictObject({ type: z.literal("consequences"), declarationId: EntityIdSchema, targetId: EntityIdSchema,
+        critical: z.boolean(), mortal: z.boolean() }),
+    ]).optional(),
     clock: CombatClockSchema,
 
     initiative: InitiativeStateSchema,

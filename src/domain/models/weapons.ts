@@ -1,5 +1,7 @@
 
-import type { DiceExpression } from "./common";
+import type { DiceExpression, GridPosition } from "./common";
+import type { AmmunitionStack } from "./ammunition";
+import type { EquipmentLoadout } from "./inventory";
 
 import type {
   EquipmentDefinition,
@@ -112,6 +114,9 @@ export interface WeaponInstance
   extends EquipmentInstance {
   quality: WeaponQuality;
 
+  // Original owner retains the identity record. Ground weapons are unavailable.
+  droppedAt?: GridPosition;
+
   loadedAmmo: LoadedAmmunition[];
 
   malfunctioned: boolean;
@@ -119,4 +124,32 @@ export interface WeaponInstance
   attachmentInstanceIds: EquipmentInstanceId[];
 
   magazineCapacityOverride?: number;
+}
+
+export type WeaponHandling =
+  | { operation: "draw"; accessible: true; grip: "left" | "right" | "both" }
+  | { operation: "select" | "drop" | "stow" | "clear-malfunction" }
+  | { operation: "reload"; ammunitionId: string };
+
+export interface WeaponState {
+  weapons: WeaponInstance[];
+  ammunition: AmmunitionStack[];
+  loadout: EquipmentLoadout;
+}
+
+export interface WeaponHandlingRecord {
+  weaponId: string;
+  name: string;
+  handling: WeaponHandling;
+  cost: "use-object" | "reload" | "clear-malfunction" | null;
+  position: GridPosition;
+  // Captured only on this actor's first change to validate subsequent deltas.
+  initial?: WeaponState;
+  transfer?: {
+    ammunitionId: string;
+    loadedBefore: number;
+    loadedAfter: number;
+    reserveBefore: number;
+    reserveAfter: number;
+  };
 }

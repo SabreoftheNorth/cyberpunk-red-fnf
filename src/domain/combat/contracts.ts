@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { DiceEngine } from "../dice";
 import type { FactoryContext } from "../factories";
 import type {
-  CheckResolutionRecord, CombatEventOrigin, CombatEventPayloadMap, CombatEventType,
+  AttackDeclarationRecord, CheckResolutionRecord, CombatEventOrigin, CombatEventPayloadMap, CombatEventType,
   Encounter, EncounterHistoryState, EncounterSnapshot, EncounterTransaction, RuleReference,
 } from "../models";
 import type { PreparedSkillCheck, RuleOverrideRecord, SkillCheckAuthorization } from "../rules";
@@ -11,6 +11,10 @@ import { GridPositionSchema, SingleActionTargetSchema, HeldActionTriggerSchema, 
 const mode = z.enum(["manual", "automatic"]);
 const d10 = z.int().min(1).max(10);
 const faces = z.strictObject({ initialRoll: d10, additionalRoll: d10.optional() });
+const shotDiceSchema = z.discriminatedUnion("mode", [
+  z.strictObject({ mode: z.literal("manual"), ...faces.shape }),
+  z.strictObject({ mode: z.literal("automatic") }),
+]);
 const id = EntityIdSchema;
 const text = z.string().trim().min(1);
 const turn = { actorId: id, turnId: id };
@@ -43,6 +47,27 @@ export const declaration = z.strictObject({
   improvedOdds: text.optional(), overrideReason: text.optional(),
 });
 
+export const attackTargetSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("combatant"), combatantId: id }),
+  z.strictObject({ type: z.literal("object"), objectId: id, sectionId: id }),
+]);
+export const attackChoiceSchema = z.strictObject({
+  weaponId: id, profileId: id, target: attackTargetSchema,
+  luck: z.int().nonnegative(),
+  defense: z.discriminatedUnion("type", [
+    z.strictObject({ type: z.literal("range") }),
+    z.strictObject({ type: z.literal("evasion"), luck: z.int().nonnegative() }),
+  ]),
+});
+export type AttackChoice = AttackDeclarationRecord["choice"];
+
+export const handlingSchema = z.discriminatedUnion("operation", [
+  z.strictObject({ operation: z.literal("draw"), accessible: z.literal(true),
+    grip: z.enum(["left", "right", "both"]) }),
+  z.strictObject({ operation: z.enum(["select", "stow", "drop", "clear-malfunction"]) }),
+  z.strictObject({ operation: z.literal("reload"), ammunitionId: id }),
+]);
+
 // Strict inputs prevent smuggling a new declaration or LUCK into the dice step.
 export const commandSchema = z.discriminatedUnion("type", [
   z.strictObject({
@@ -56,6 +81,15 @@ export const commandSchema = z.discriminatedUnion("type", [
     rulings: z.array(z.strictObject({ taskId: id, decision: z.enum(["retain", "cancel"]) })).optional(),
   }),
   z.strictObject({ type: z.literal("move"), ...turn, destination: GridPositionSchema, budget: z.enum(["standard", "run"]) }),
+  z.strictObject({ type: z.literal("fire"), ...turn, declarationId: id, attack: shotDiceSchema, evasion: shotDiceSchema.optional() }),
+  z.strictObject({ type: z.literal("damage"), ...turn, declarationId: id, dice: z.discriminatedUnion("mode", [
+    z.strictObject({ mode: z.literal("manual"), values: z.array(z.int().min(1).max(6)).min(2).max(5) }),
+    z.strictObject({ mode: z.literal("automatic") }),
+  ]) }),
+  z.strictObject({ type: z.literal("forgo-attack"), ...turn }),
+  z.strictObject({ type: z.literal("declare-attack"), ...turn, choice: attackChoiceSchema }),
+  z.strictObject({ type: z.literal("cancel-attack"), ...turn, declarationId: id }),
+  z.strictObject({ type: z.literal("weapon"), ...turn, weaponId: id, handling: handlingSchema }),
   z.strictObject({ type: z.literal("run"), ...turn }),
   z.strictObject({ type: z.literal("get-up"), ...turn }),
   z.strictObject({ type: z.literal("object"), ...turn, action: object, outcome: text }),
@@ -75,7 +109,8 @@ export const commandSchema = z.discriminatedUnion("type", [
 ]);
 
 export type CombatCommand = z.infer<typeof commandSchema>;
-export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, { type: "end-turn" }>;
+export type RangedCommand = Extract<CombatCommand, { type: "fire" | "damage" | "forgo-attack" }>;
+export type TurnCommand = Exclude<Extract<CombatCommand, { turnId: string }>, RangedCommand | { type: "end-turn" | "declare-attack" | "cancel-attack" }>;
 export type SkillUse = z.infer<typeof useSkill>;
 export type ActionPlan = z.infer<typeof heldAction>;
 export type CheckDeclaration = z.infer<typeof declaration>;
@@ -105,6 +140,11 @@ export interface CombatSession {
   history: EncounterHistoryState;
   snapshots: EncounterSnapshot[];
   pending: LockedCheck | null;
+  pendingAttack?: {
+    revision: number;
+    record: AttackDeclarationRecord;
+    assessment: ReturnType<typeof import("./targeting").validateAttack>;
+  };
   reports: CheckReport[];
 }
 export interface CommandContext extends FactoryContext {
@@ -113,6 +153,7 @@ export interface CommandContext extends FactoryContext {
   catalog: import("../geometry").SpatialCatalog;
   encounter: Encounter;
   revision: number;
+  firstWeaponChange: boolean;
   emit: <K extends CombatEventType>(
     type: K, payload: CombatEventPayloadMap[K], pages: number[], actorId?: string, origin?: CombatEventOrigin,
   ) => void;

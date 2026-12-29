@@ -28,6 +28,7 @@ export const CombatActionKindSchema =
     "hold-action",
     "human-shield",
     "reload",
+    "clear-malfunction",
     "run",
     "start-vehicle",
     "stabilize",

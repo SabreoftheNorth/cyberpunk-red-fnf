@@ -94,7 +94,28 @@ export interface CombatRuleOverrideRecord {
   ruleReferences: RuleReference[];
 }
 
+export interface AttackDeclarationRecord {
+  declarationId: EntityId;
+  state: "locked" | "cancelled";
+  choice: {
+    weaponId: EquipmentInstanceId;
+    profileId: string;
+    target: { type: "combatant"; combatantId: string } | { type: "object"; objectId: string; sectionId: string };
+    luck: number;
+    defense: { type: "range" } | { type: "evasion"; luck: number };
+  };
+  weapon: string;
+  targetName: string;
+  distance: number;
+  dv: number | null;
+}
+
 export interface CombatEventPayloadMap {
+  "ranged.shot": import("./ranged").RangedShot;
+  "ranged.damage": import("./ranged").BodyDamage;
+  "attack.forgone": { turnId: string };
+  "attack.declaration": AttackDeclarationRecord;
+  "weapon.handled": import("./weapons").WeaponHandlingRecord;
   "task.changed": { task: OngoingCombatTask; decision: "progress" | "completed" | "retain" | "cancel" };
   "encounter.status-changed": {
     previous: EncounterStatus;

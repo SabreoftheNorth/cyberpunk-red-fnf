@@ -31,7 +31,29 @@ Deploy participants and switch to Combat Mode. Prepare initiative locks the edit
 
 **2026-12-29 · Batch D** — Batch C is committed locally at `a5f1788`. The live log now includes recorded calculations, Action costs, LUCK, rule and transaction details, and participant and round filtering. [Local recovery](docs/encounter-recovery.md) uses one validated Dexie save. Wait for **Saved** before closing. Unrolled checks and unfinished edits stay in memory. Read and write failures allow in-memory play. The complete check passed 1,856 tests. [Batch D owner checks](docs/phase-2-batch-d-acceptance.md) passed 23/23. The owner authorized a local Batch D commit and Batch E verification only.
 
-**2026-12-29 · Batch E** — Batch D passed all 23 owner checks and is committed locally at `fdb5231`. Integrated verification passed 1,861 tests and a 1920 × 1080 browser run. Command IDs are checked against the restored journal as well as the live history. See the [verification report](DEVELOPMENT_LOG.md#phase-2-batch-e) and [13 final owner checks](docs/phase-2-final-acceptance.md). The owner confirmed 13/13 final checks and officially accepted Phase 2. The local checkpoint is `phase-2-complete`. The branch `phase-3-weapon-resolution` starts at the same commit. Phase 3 planning and implementation await separate authorization.
+**2026-12-29 · Batch E** — Batch D passed all 23 owner checks and is committed locally at `fdb5231`. Integrated verification passed 1,861 tests and a 1920 × 1080 browser run. Command IDs are checked against the restored journal as well as the live history. See the [verification report](DEVELOPMENT_LOG.md#phase-2-batch-e) and [13 final owner checks](docs/phase-2-final-acceptance.md). The owner confirmed 13/13 final checks and officially accepted Phase 2. The local checkpoint is `phase-2-complete`. The branch `phase-3-weapon-resolution` starts at the same commit. The accepted commit is `9029bbfd1b3f5f169f50a7d63706118cf401ba5c`.
+
+### Phase 3 · Batch A accepted
+
+The owner approved [eight batches](ROADMAP.md#phase-3--weapon-combat-basic-playable-v01-target) and [nine decisions](RULES_REFERENCE.md#phase-3--owner-decisions-and-core-references). All 12 Batch A checks passed. The equipment editor and inspector now cover standard non-explosive single-shot firearms, basic bullets and slugs, explicit melee designs, quality prices and printed DV bands. Active selection remains independent of hand assignments. Existing encounter and recovery formats and template v1 are preserved. No attack, reload, malfunction, injury or other runtime command was added. See [manual checks](docs/phase-3-batch-a-acceptance.md). The owner authorized the Batch A commit and Batch B implementation only.
+
+### Phase 3 · Batch B accepted
+
+Batch A is committed locally at `648ef0e`. Open **Weapons** during an uninterrupted active turn. Each free draw needs explicit accessibility confirmation and an available grip. Selection and dropping are free. Stowing, reloading or clearing an existing malfunction spends the Action. The owner approved legal holding without a spare hand, reloading during a malfunction, rejecting no-change reloads and leaving drops at their square without pickup. Record existing malfunctions during preparation. The Equipment log and recovery v1 retain the authoritative changes. See [rules](RULES_REFERENCE.md#phase-3-batch-b--runtime-handling-2026-12-29) and [owner checklist](docs/phase-3-batch-b-acceptance.md).
+
+The full check passed 1,907 tests across 66 files. Attacks, targeting and attack-triggered malfunctions remain disabled. Confirm malfunction shot accounting before that later implementation. The owner confirmed all 12 Batch B checks and authorized the local Batch B commit and Batch C only.
+
+### Phase 3 · Batch C accepted
+
+Batch B was committed locally as `0c3b496`. The live Declare attack dialog and authoritative commands support ordinary unrolled declarations against another deployed combatant or an intact ranged cover section. The owner confirmed clear sight and attack lines, edge targeting to the far adjoining square with tracing stopped at the edge, and an in-memory declaration lock. Close keeps the lock. Cancel releases it. Reload discards an outstanding declaration. No attacks resolve and no resources are charged.
+
+The full check passed 1,938 tests across 67 files. See [rules and decisions](RULES_REFERENCE.md#phase-3-batch-c--direct-attack-declarations) and [manual acceptance](docs/phase-3-batch-c-acceptance.md). The owner confirmed all 12 checks and authorized the Batch C commit and Batch D only.
+
+### Phase 3 · Batch D implemented, owner acceptance pending
+
+Batch C is committed locally as `3136943`. Batch D enables basic firearm single shots against combatants, with range DV or eligible reactive Evasion, independent LUCK, weapon quality, critical dice, ammunition, movement between ROF 2 attacks, HP and body armor. A Poor natural 1 pays and compares normally, then prevents reuse until cleared. A hit persists a mandatory damage step. Double sixes or HP below 1 suspend play after ordinary damage until Batch F. The owner may abandon the suspended encounter.
+
+The full check passed 1,979 tests across 68 files. Two isolated 1920 × 1080 browser scenarios verified seven IndexedDB reloads. See [owner checklist](docs/phase-3-batch-d-acceptance.md), [mechanics and decisions](RULES_REFERENCE.md#phase-3-batch-d--single-shots-against-combatants) and [recovery](docs/encounter-recovery.md). Batch D is uncommitted. Melee and cover remain declaration only. Do not commit or begin Batch E without explicit authorization.
 
 ### Phase 1 handoff baseline
 Phase 0 established domain foundation. Phase 1 delivered a usable battlefield editor. Owner confirmed 1765 passing automated tests and 24/24 final integrated manual checks; earlier 20/20 file import/export checks also passed. Phase 2 not started at handoff. Actual branch, tag and clean working tree must be verified locally. Proposed branch `phase-2-combat-execution`, previous branch `phase-1-battlefield-editor`, proposed tag `phase-1-complete`.

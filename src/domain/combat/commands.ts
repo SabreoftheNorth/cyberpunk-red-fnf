@@ -1,3 +1,5 @@
+import { guardRanged, rangedCommand } from "./ranged";
+import { attackDeclaration } from "./attack-declaration";
 import { guardInterruption, turnCommand } from "./execution";
 import { validateDeploymentPosition } from "../validation/deployment";
 import { checkCommand } from "./checks";
@@ -54,13 +56,19 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   // The recovery journal shares one namespace for snapshot, transaction and
   // event IDs. validateHistory only sees the suffix since the last restore.
   const used = new Set<string>();
+  let firstWeaponChange = true;
   if (state.session) {
     used.add(state.session.history.initialSnapshotId);
     for (const tx of committedTransactions(state.session)) {
       used.add(tx.beforeSnapshotId);
       used.add(tx.afterSnapshotId);
       used.add(tx.id);
-      for (const event of tx.events) used.add(event.id);
+      for (const event of tx.events) {
+        used.add(event.id);
+        if ((command.type === "weapon" || command.type === "fire") &&
+            (event.type === "weapon.handled" || event.type === "ranged.shot") &&
+            event.actorId === command.actorId) firstWeaponChange = false;
+      }
     }
   }
   const factory = {
@@ -85,7 +93,7 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
   const previous = history.transactions.at(-1) ?? session.archivedTransactions?.at(-1);
   let sequence = previous?.events.at(-1)?.sequence ?? 0;
   const ctx: CommandContext = {
-    ...factory, encounter, index, engine, catalog: services.catalog, revision: state.revision,
+    ...factory, encounter, index, engine, firstWeaponChange, catalog: services.catalog, revision: state.revision,
     emit(type, payload, pages, actorId, origin = "rule-engine") {
       const { currentTurn, clock, initiative } = encounter.combat;
       events.push({
@@ -100,8 +108,16 @@ export function executeCombat(state: CombatState, expectedRevision: number, inpu
     },
   };
   guardInterruption(encounter, command);
+  guardRanged(encounter, command.type);
   let kind: EncounterTransactionKind;
-  if (command.type === "declare" || command.type === "resolve" || command.type === "cancel-check") {
+  requireValid(!session.pendingAttack || command.type === "fire" || command.type === "cancel-attack", "Fire or cancel the pending attack declaration first.");
+  if (command.type === "fire" || command.type === "damage" || command.type === "forgo-attack") {
+    kind = "action";
+    session = rangedCommand(ctx, session, command);
+  } else if (command.type === "declare-attack" || command.type === "cancel-attack") {
+    kind = "action";
+    session = attackDeclaration(ctx, session, command, transactionId);
+  } else if (command.type === "declare" || command.type === "resolve" || command.type === "cancel-check") {
     kind = (command.type === "declare" ? command.check : session.pending?.declaration)?.useSkill
       ? "action" : "manual-adjustment";
     session = checkCommand(ctx, session, command);

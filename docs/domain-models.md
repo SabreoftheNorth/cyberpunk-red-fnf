@@ -759,3 +759,35 @@ serialization foundations are implemented.
 
 Subsequent development will focus on deterministic rules
 execution and the tactical application interface.
+
+## Phase 3 Batch A · Weapon preparation
+
+The Core catalog in `src/content/core` supplies definition IDs to the existing workspace index. Each supported design has one reference profile. The stable pistol IDs and profile IDs still resolve. The Training Pistol remains a separate development fixture. The shared melee type identifies weight class and the definition ID records design handedness. Instance ID, quality, condition, loaded rounds, hand references, active selection and reserves continue to live on the existing inventory and loadout models.
+
+`ranges.ts` associates five typed rows with the eight printed single-shot bands. The lookup takes an already determined whole distance. It has no geometry, targeting, dice or Action side effects. The sheet and inspector share `WeaponSummary`. They read the quality-adjusted price and profile data from content. Prices never deduct money.
+
+`canUseOneHand` is a pure rule shared by the sheet and equipment validation. A stowed weapon needs no hand slot. Both slots refer to the same instance for a two-handed grip. Effective BODY can permit a single slot only for two-handed melee. The owner may keep a stowed weapon selected. Selection conveys no permission to fire. Initial loads are sheet data and consume no Action. Combat changes remain outside this editor.
+
+## Phase 3 Batch B · Live weapon commands
+
+The strict `weapon` turn command names the actor, turn, weapon instance and one handling operation. It uses the same expected revision, private draft, validation, interruption checks and single publication boundary as movement. Free operations remain available after paying an Action. Paid operations call the normal availability guard and set the spent kind to `use-object`, `reload` or `clear-malfunction`. Clients cannot submit costs, balances, drop locations or replacement equipment.
+
+`src/domain/combat/weapons.ts` shares grip options and reload previews with the dialog. The command checks the real inventory and recalculates on the draft. For an existing load L, compatible reserves R and capacity C, move min(C − L, R) rounds. Reject nonpositive transfers and unsafe totals. Preserve partially consumed stack IDs and the relative order of unrelated stacks. Clearing changes only the malfunction flag on the instance.
+
+The original owner's inventory is the identity registry for a dropped weapon. The optional `droppedAt` location identifies a ground item. Carried weapons exclude those records. Clear hand references and the matching active selection on drop. No separate copy, deployment token, blocking tile, template content or automatic pickup is created. Future weapon consumers must check this location and actual hand assignments.
+
+## Phase 3 Batch C · Targeting and pending declarations
+
+`src/domain/combat/targeting.ts` uses the existing catalog index, effective sheet, grip rules, grid distance and spatial tracing. The shared inclusive lookup in `src/domain/rules/attack-range.ts` accepts a catalog row. The typed Core tables remain in content. The dialog can request an assessment against the current encounter. It cannot supply a calculated distance, DV, obstruction verdict, roll, cost or damage amount to the command.
+
+`declare-attack` binds the active actor, turn, weapon instance, profile, explicit combatant or exact object section, declared LUCK and defense choice. Normal command validation checks revision, lifecycle, available Action, pending checks and Held Action interruptions. The command recomputes readiness and targeting from the private draft. Its transaction ID identifies the lock. `cancel-attack` requires the same actor, turn, lock identity and revision. No other combat command can intervene. Selection and hand assignments remain unchanged.
+
+The displayed Skill Base uses the existing sheet resolver, including recorded Quick NPC bases. It is an input for a future check. No roll total, situational modifiers, quality bonus, wound penalty, critical die, hit result or resource payment is calculated here. The encounter retains its existing available Action throughout the lock.
+
+## Phase 3 Batch D · Ranged commands
+
+`src/domain/combat/ranged.ts` extends the authoritative command boundary. The lock still captures no rolled outcome. `fire` requires the current revision, actor, turn and exact declaration. It rechecks readiness, lines, distance, DV, LUCK, defense and remaining capacity. It accepts only dice instructions. Manual critical dice on both sides are validated before any automatic provider runs. The sheet, modifier, LUCK and critical-roll rules remain independent of UI and storage.
+
+The private draft commits one `ranged.shot` with the two check records when opposed, weapon instance, loaded count, quality consequence and shot ordinal. The existing turn budget spends one capacity for ROF 2 and both for ROF 1. The first ROF 2 attack leaves `attacking`. Movement and free handling remain possible once required damage is settled. A second legal ROF 2 shot or `forgo-attack` closes that budget. Ending a turn discards unused capacity. Existing interruptions continue to guard commands.
+
+A hit puts a required damage step in optional `combat.rangedPending`. Only matching `damage` can proceed. The separate `ranged.damage` record links the declaration, d6 faces, all affected layers, ordinary HP change and both consequence flags. These per-step events allow partial resolution without manufacturing a completed injury or a single combined armor record. If either flag is set the step becomes a persistent suspension. Only abandonment clears it in this batch. An abandoned journal retains the evidence. See [recovery](encounter-recovery.md) and [rules](../RULES_REFERENCE.md#phase-3-batch-d--single-shots-against-combatants).

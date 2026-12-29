@@ -5,7 +5,7 @@ import { resolveSheet } from "../rules";
 import { requireValid, participant, type CommandContext, type CombatCommand, type TurnCommand } from "./contracts";
 import { eligibility, prepareQueue, rollInitiative, isLive } from "./initiative";
 
-export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "declare" | "resolve" | "cancel-check" }>;
+export type LifecycleCommand = Exclude<CombatCommand, TurnCommand | { type: "fire" | "damage" | "forgo-attack" | "declare-attack" | "cancel-attack" | "declare" | "resolve" | "cancel-check" }>;
 
 function status(ctx: CommandContext, current: EncounterStatus) {
   const previous = ctx.encounter.status;
@@ -94,6 +94,7 @@ export function lifecycle(ctx: CommandContext, command: LifecycleCommand): Encou
       if (command.type === "complete") {
         encounter.conclusion = { outcome: command.outcome, summary: command.summary, concludedAt: ctx.now() };
       }
+      delete combat.rangedPending;
       expireHolds(ctx);
       for (const task of combat.ongoingTasks) {
         if (task.status !== "in-progress") continue;

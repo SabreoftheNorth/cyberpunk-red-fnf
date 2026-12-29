@@ -22,6 +22,7 @@ import type {
 } from "./types";
 
 export interface ValidationCatalog {
+  rangeTables?: Readonly<Record<string, readonly (number | null)[]>>;
   skills?: readonly SkillDefinition[];
   roles?: readonly RoleDefinition[];
   weapons: readonly WeaponDefinition[];
@@ -40,6 +41,7 @@ export interface ValidationCatalog {
 }
 
 export interface CatalogIndex {
+  rangeTables?: ValidationCatalog["rangeTables"];
   skills?: Map<string, SkillDefinition>;
   roles?: Map<string, RoleDefinition>;
   weapons: Map<string, WeaponDefinition>;
@@ -71,6 +73,7 @@ export function createCatalogIndex(
   catalog: ValidationCatalog,
 ): CatalogIndex {
   return {
+    rangeTables: catalog.rangeTables,
     skills: catalog.skills && indexDefinitions(catalog.skills),
     roles: catalog.roles && indexDefinitions(catalog.roles),
     weapons: indexDefinitions(catalog.weapons),
@@ -155,15 +158,50 @@ export function validateCatalog(
 
   const index = createCatalogIndex(catalog);
 
+  for (const [id, row] of Object.entries(catalog.rangeTables ?? {})) {
+    if (row.length !== 8 || row.some(dv => dv !== null && (!Number.isSafeInteger(dv) || dv <= 0))) {
+      collector.error("CATALOG_INVALID_RANGE_TABLE", "catalog.rangeTables." + id,
+        "Expected eight single-shot bands with positive integer DVs or N/A.");
+    }
+  }
+
   catalog.weapons.forEach((weapon, i) => {
+    const feed = weapon.ammunitionFeed;
+    const core = weapon.source.packId === "core" && weapon.source.origin === "official";
+    if (core && (!weapon.attackProfiles.length || ![1, 2].includes(weapon.handsRequired))) {
+      collector.error("CATALOG_INVALID_WEAPON", `catalog.weapons[${i}]`, "Missing profile or invalid design.");
+    }
     weapon.attackProfiles.forEach((profile, j) => {
       if (index.skills && !index.skills.has(profile.skillId)) {
         collector.error("CATALOG_UNKNOWN_SKILL",
           `catalog.weapons[${i}].attackProfiles[${j}].skillId`,
           "Weapon profile references an unknown skill.");
       }
+      if (!core) return;
+      const path = `catalog.weapons[${i}].attackProfiles[${j}]`;
+      if (!profile.damage || profile.damage.sides !== 6 ||
+          !Number.isSafeInteger(profile.damage.count) || profile.damage.count < 1 ||
+          ![1, 2].includes(profile.rateOfFire)) {
+        collector.error("CATALOG_INVALID_PROFILE", path, "Invalid damage dice or ROF.");
+      }
+      if (weapon.weaponCategory === "melee") {
+        if (profile.mode !== "melee" || profile.rangeTableId || feed.type !== "none" ||
+            profile.ammunitionCost !== 0 || profile.compatibleAmmoTypeIds?.length) {
+          collector.error("CATALOG_INVALID_MELEE", path, "Invalid melee profile or ammunition feed.");
+        }
+      } else {
+        if (profile.mode !== "single-shot" || !profile.rangeTableId ||
+            !Object.hasOwn(catalog.rangeTables ?? {}, profile.rangeTableId)) {
+          collector.error("CATALOG_INVALID_RANGE", path, "Missing single-shot range table.");
+        }
+        if (feed.type !== "magazine" || !feed.capacity || profile.ammunitionCost !== 1 ||
+            feed.compatibleAmmoTypeIds.length !== 1 || profile.compatibleAmmoTypeIds?.length !== 1 ||
+            profile.compatibleAmmoTypeIds[0] !== feed.compatibleAmmoTypeIds[0] ||
+            !catalog.ammunition.some(a => a.ammunitionTypeId === feed.compatibleAmmoTypeIds[0])) {
+          collector.error("CATALOG_INVALID_FEED", path, "Invalid or incompatible single-shot ammunition.");
+        }
+      }
     });
-    const feed = weapon.ammunitionFeed;
 
     if (
       feed.type === "magazine" &&

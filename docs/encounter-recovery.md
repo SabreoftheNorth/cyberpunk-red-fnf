@@ -32,3 +32,33 @@ A pre-roll declaration locks play in the current tab. Its pending revision is ex
 The store has no automatic merge, migration, deletion of rejected rows, multiple slots, named checkpoints, combat undo, external transfer or guaranteed save on tab close. Clearing site data or losing a profile removes its recovery data. The complete journal grows with play and is validated and written as a unit. Quota limits and write latency depend on browser and encounter size. A template export contains reusable battlefield data only. Existing encounter JSON codecs are unchanged.
 
 See the [owner checks](phase-2-batch-d-acceptance.md) and the focused tests under `tests/integration/persistence/` and `tests/integration/ui/session-log.test.ts`.
+
+## Phase 3 Batch A · Catalog compatibility
+
+Recovery v1 and the encounter export envelope keep their existing fields. Only definition IDs and instance data travel with the encounter. The workspace catalog supplies design, DV, skill, capacity and price references at read time. Both recovery and catalog-aware encounter import use the extended validators for unknown IDs, hand assignments, ammunition compatibility and capacity. Melee weapons cannot carry loaded rounds or magazine overrides. Existing pistol and fixture IDs still resolve. Battlefield template JSON v1 remains roster-free.
+
+No pending attack, new transaction, event, schema migration or recovery replay was introduced. When later batches add runtime commands, extend event validation, journal consistency, log rendering and interrupted-state recovery together.
+
+## Phase 3 Batch B · Equipment consistency
+
+Recovery v1 now accepts a strict `equipment-change` transaction containing one `weapon.handled` event and the optional `droppedAt` field on weapon instances. Earlier Phase 2 and Batch A snapshots require neither. An older build may reject saves containing new variants. No migration or battlefield template change is needed.
+
+The first event per actor captures that actor's original weapons, reserves and loadout. The existing transaction scan checks the archived prefix too, so restoring never resets that baseline. Later events record the explicit operation, position, instance, cost and applicable transfer. Restore validates event order, active actor, interruptions, references, grip, movement continuity and Action availability. It computes expected changes on a separate copy, checks the recorded ammunition deltas and compares final weapons, reserve stacks and loadout with the saved encounter. Optional ground fields are normalized through the strict schema before comparison. The saved encounter remains the sole authoritative state. Recovery spends nothing and rolls no dice.
+
+The extra baseline is stored once per actor who handles a weapon. Validation work grows with journal length. Later batches that change ammunition, equipment or effective BODY through other events must account for those changes in the same history checks.
+
+## Phase 3 Batch C · Unrolled attack declarations
+
+A pending attack lives in `CombatSession.pendingAttack`. Like pending Skill Checks, it prevents autosave capture. The header shows Draft · memory only. Closing the dialog keeps the lock. Reload restores the last successfully saved revision without a pending declaration. Cancelling permits autosave of the paired declaration and cancellation audit entries. Recovery never recreates the pending lock from those entries.
+
+Recovery v1 accepts strict `attack.declaration` events in matching, consecutive lock and cancel transactions. It checks actor, turn, Action availability, interruptions, transaction identity, references, choice and numerical details. A private roster uses the earliest recorded positions, LUCK and equipment then follows committed changes in sequence. This permits validation of past declarations after later movement, weapon changes or Skill Check expenditure. No attack roll is replayed. The battlefield is static during this batch. Future changes to cover, injuries or effective stats must be reflected in historical validation before those commands are enabled.
+
+Existing Phase 2 and Batch A–B saves lacking these events stay readable. Encounter JSON and battlefield template v1 gain no pending declaration fields. Long journals with many cancelled declarations require additional validation work, including spatial tracing.
+
+## Phase 3 Batch D · Paid attacks
+
+Recovery v1 accepts a lock followed immediately by either cancellation or a committed shot. Optional encounter state `combat.rangedPending` distinguishes mandatory damage from suspended consequences. It contains the declaration ID, target and either the damage count or both flags. Incomplete dice form values stay outside the save. The first handling or firing event for each actor carries the original equipment baseline. Older saves need no new fields. Older builds may reject newer events. Encounter JSON and battlefield template v1 retain their existing versions. A standalone encounter file does not include the session journal.
+
+The validator reconstructs an isolated roster using the earliest recorded positions, gear, LUCK, HP and individual SP values. Eligibility is checked at that point so a later documented mortal hit can recover. It follows events in order, checking active actor, interruptions, legal source and budget, rolled faces, critical adjustments, declared LUCK including interleaved Skill Checks, malfunctions, ammunition, penetration and every affected layer. It compares final balances, pending state and Action with the saved encounter. No RNG or command dispatch runs during restore. A paid hit can only lead to its matching damage or remain pending. A suspended encounter can only remain suspended or be abandoned.
+
+The one-slot autosave guarantee applies to successfully persisted revisions. Wait for Saved before closing. Storage failure permits memory-only play and may leave an earlier durable revision. Journal validation scales with history. Current geometry and persistent modifiers are assumed stable across the encounter except for the state changes tracked here.

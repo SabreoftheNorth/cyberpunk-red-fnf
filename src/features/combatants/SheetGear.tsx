@@ -1,7 +1,9 @@
+import { WeaponSummary } from "./WeaponSummary";
+import { canUseOneHand } from "../../domain/rules/weapon-preparation";
 import { useState } from "react";
 import { Button } from "../../components/ui";
 import { WORKSPACE_INDEX, WORKSPACE_CONTENT } from "../../content/catalog";
-import { CORE_AMMUNITION, CORE_ARMOR, CORE_PISTOLS } from "../../content/core";
+import { CORE_AMMUNITION, CORE_ARMOR, CORE_FIREARMS, CORE_MELEE } from "../../content/core";
 import { createArmorInstance, createAmmunitionStack, createWeaponInstance } from "../../domain/factories";
 import type { HitLocation, WeaponQuality } from "../../domain/models";
 import { NumberField, type SheetProps } from "./sheet-fields";
@@ -59,40 +61,52 @@ export function SheetGear({actor, change, sheet}: SheetProps) {
       </div>;
     })}
 
-    <h3>Pistols</h3>
-    <p>Standard equipment values · Core pp. 94, 341–345. Record other gear in sheet notes.</p>
+    <h3>Weapons · preparation only</h3>
+    <p>Standard prices shown below. Quality affects price and attack checks. Combat supports single shots against body targets.</p>
     <div className="flex flex-wrap gap-2">
-      {CORE_PISTOLS.map((def) => <Button key={def.id} size="sm" onClick={() => change((a) => {
+      {CORE_FIREARMS.map((def) => <Button key={def.id} size="sm" onClick={() => change((a) => {
+        a.inventory.weapons.push(createWeaponInstance(def));
+      })}>+ {def.name} · {def.costEb} eb</Button>)}
+    </div>
+    <p>Choose the actual melee design. BODY 8+ allows a two-handed melee weapon in one hand. Core pp. 175–176.</p>
+    <div className="flex flex-wrap gap-2">
+      {CORE_MELEE.map((def) => <Button key={def.id} size="sm" onClick={() => change((a) => {
         a.inventory.weapons.push(createWeaponInstance(def));
       })}>+ {def.name} · {def.costEb} eb</Button>)}
     </div>
     {weapons.map((weapon,i) => {
       const def = WORKSPACE_INDEX.weapons.get(weapon.definitionId)!;
       const feed = def.ammunitionFeed;
-      if (feed.type !== "magazine") return null;
-      const ammo = WORKSPACE_CONTENT.ammunition.find((item) => feed.compatibleAmmoTypeIds.includes(item.ammunitionTypeId))!;
-      const capacity = weapon.magazineCapacityOverride ?? feed.capacity;
-      const held = actor.loadout.hands.find((hand) => hand.equipmentInstanceId === weapon.id);
+      const ammo = feed.type === "magazine" && WORKSPACE_CONTENT.ammunition.find(
+        item => feed.compatibleAmmoTypeIds.includes(item.ammunitionTypeId));
+      const capacity = weapon.magazineCapacityOverride ?? (feed.type === "magazine" ? feed.capacity : 0);
+      const held = actor.loadout.hands.filter(h => h.equipmentInstanceId === weapon.id);
+      const others = actor.loadout.hands.filter(h => h.equipmentInstanceId !== weapon.id);
+      const oneHand = canUseOneHand(def, sheet?.stats.BODY.effectiveValue ?? 0);
       return <div className="sheet-line sheet-card" key={weapon.id}>
         <strong className="flex-1 self-center">{def.name}</strong>
         <label>Quality<select value={weapon.quality}
           onChange={(e) => change((a) => { a.inventory.weapons[i].quality = e.target.value as WeaponQuality; })}>
           <option value="poor">Poor</option><option value="standard">Standard</option><option value="excellent">Excellent</option>
         </select></label>
-        <NumberField label={"Loaded / " + capacity} min={0} max={capacity}
+        {ammo && <NumberField label={"Loaded / " + capacity} min={0} max={capacity}
           value={weapon.loadedAmmo.reduce((n,item) => n + item.quantity,0)}
           onChange={(v) => change((a) => {
             a.inventory.weapons[i].loadedAmmo = v === 0 ? [] : [{ammunitionDefinitionId:ammo.id, quantity:v}];
-          })} />
-        <label>Hand<select value={held?.hand ?? ""} onChange={(e) => change((a) => {
+          })} />}
+        <label>Hand<select value={held.length === 2 ? "both" : held[0]?.hand ?? ""} onChange={(e) => change((a) => {
           const hand = e.target.value;
           a.loadout.hands = a.loadout.hands.filter((h) => h.equipmentInstanceId !== weapon.id);
-          if (hand === "left" || hand === "right") a.loadout.hands.push({hand,equipmentInstanceId:weapon.id});
+          for (const side of ["left", "right"] as const) {
+            if (hand === "both" || hand === side) a.loadout.hands.push({hand:side,equipmentInstanceId:weapon.id});
+          }
         })}>
           <option value="">Stowed</option>
           {(["left","right"] as const).map((side) =>
             <option key={side} value={side}
-              disabled={actor.loadout.hands.some((h) => h.hand === side && h.equipmentInstanceId !== weapon.id)}>{side}</option>)}
+              disabled={!oneHand || others.some(h => h.hand === side)}>{side}</option>)}
+          {(def.handsRequired === 2 || held.length === 2) &&
+            <option value="both" disabled={others.length > 0}>Both hands</option>}
         </select></label>
         <label className="sheet-check"><input type="checkbox" checked={actor.loadout.activeWeaponId === weapon.id}
           onChange={(e) => change((a) => { a.loadout.activeWeaponId = e.target.checked ? weapon.id : null; })} />
@@ -102,10 +116,15 @@ export function SheetGear({actor, change, sheet}: SheetProps) {
           if (a.loadout.activeWeaponId === weapon.id) a.loadout.activeWeaponId = null;
           a.loadout.hands = a.loadout.hands.filter((h) => h.equipmentInstanceId !== weapon.id);
         })}>Remove</Button>
+        {held.length === 1 && !oneHand && <p role="alert">Use both hands or stow this weapon.</p>}
+        <WeaponSummary weapon={weapon} />
+        <label className="sheet-check"><input type="checkbox" checked={weapon.malfunctioned}
+          onChange={e => change(a => { a.inventory.weapons[i].malfunctioned = e.target.checked; })} />
+          Existing malfunction</label>
       </div>;
     })}
 
-    <h3>Reserve ammunition</h3>
+    <h3>Reserve ammunition · 10 eb per 10 rounds</h3>
     <div className="flex flex-wrap gap-2">
       {CORE_AMMUNITION.map((def) => <Button key={def.id} size="sm" onClick={() => change((a) => {
         a.inventory.ammunition.push(createAmmunitionStack(def, def.unitsPerPurchase));
